@@ -1,0 +1,5 @@
+# TEMPLATE only — live owners file is `.github/CODEOWNERS`.
+# Copy/adjust there only after the named teams exist and have access.
+* @bcd-Aegora/frontend-reviewers
+/src/features/policies/ @bcd-Aegora/frontend-reviewers @bcd-Aegora/backend-reviewers
+/src/features/approvals/ @bcd-Aegora/frontend-reviewers @bcd-Aegora/backend-reviewers
