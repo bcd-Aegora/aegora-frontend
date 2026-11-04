@@ -62,13 +62,21 @@ function NavLink({
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className={`flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition md:min-h-10 ${
+      className={`group flex min-h-11 items-center gap-2.5 rounded-xl p-1.5 pr-3 text-sm transition md:min-h-11 ${
         active
-          ? "bg-brand-ice font-semibold text-brand-indigo shadow-[inset_3px_0_0_var(--brand-indigo)]"
-          : "text-brand-muted hover:bg-brand-ice/60 hover:text-brand-indigo"
+          ? "bg-white font-semibold text-brand-indigo shadow-[0_1px_2px_#192b780f,0_8px_20px_#192b7814] ring-1 ring-brand-indigo/10"
+          : "text-brand-muted hover:bg-white/70 hover:text-brand-indigo"
       }`}
     >
-      <NavIcon name={item.icon} />
+      <span
+        className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg transition ${
+          active
+            ? "bg-brand-indigo text-white"
+            : "bg-brand-ice text-brand-indigo/70 group-hover:text-brand-indigo"
+        }`}
+      >
+        <NavIcon name={item.icon} />
+      </span>
       {item.label}
       {badge > 0 ? (
         <span className="ml-auto grid min-w-5 place-items-center rounded-full bg-warn px-1.5 text-[0.68rem] font-bold text-white tabular-nums">

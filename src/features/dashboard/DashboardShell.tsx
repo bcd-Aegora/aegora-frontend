@@ -46,8 +46,17 @@ export function DashboardShell({ session, children }: Props) {
         </div>
       </header>
       <div className="grid md:min-h-[calc(100dvh-90px)] md:grid-cols-[220px_1fr] lg:grid-cols-[248px_1fr]">
-        <aside className="sticky top-[52px] z-20 border-b border-brand-indigo/10 bg-white px-2 py-2 sm:top-[56px] sm:px-3 sm:py-3 md:static md:border-r md:border-b-0 md:py-5">
+        <aside className="sticky top-[52px] z-20 border-b border-brand-indigo/10 bg-white px-2 py-2 sm:top-[56px] sm:px-3 sm:py-3 md:top-[61px] md:flex md:h-[calc(100dvh-61px)] md:flex-col md:justify-between md:gap-6 md:overflow-y-auto md:border-r md:border-b-0 md:bg-[linear-gradient(180deg,#f7f9ff,#eef3ff)] md:px-3 md:py-5">
           <ConsoleNav />
+          <div className="hidden rounded-2xl border border-brand-indigo/10 bg-white/80 p-3.5 md:block">
+            <p className="flex items-center gap-2 text-xs font-semibold text-brand-indigo">
+              <span className="h-1.5 w-1.5 rounded-full bg-ok" aria-hidden="true" />
+              Test network
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-brand-muted">
+              Base Sepolia only. No real funds move in this demo.
+            </p>
+          </div>
         </aside>
         <main
           id="main"
