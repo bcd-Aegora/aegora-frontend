@@ -1,7 +1,5 @@
-import { PlaceholderPage } from "@/features/dashboard/PlaceholderPage";
+import { AgentsPage } from "@/features/agents/AgentsPage";
 
 export default function Page() {
-  return (
-    <PlaceholderPage title="Agents" body="Agent management comes next." />
-  );
+  return <AgentsPage />;
 }
