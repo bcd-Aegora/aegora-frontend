@@ -2,7 +2,7 @@
 
 Next.js web console for owners, developers, approvers, reviewers and providers.
 
-**Status:** Next.js 16 App Router with marketing landing (`/`), protected console routes (`/overview`, `/agents`, …), a **demo auth stub**, and a **mock Agents** console page (list/create/pause/revoke — not API-backed). Run `npm install` then `npm run dev` (Turbopack by default).
+**Status:** Next.js 16 App Router with marketing landing (`/`), protected console routes (`/overview`, `/agents`, …), a **demo auth stub**, and mock-data console pages for every PRD area: Overview dashboard, Agents, Policies (versioned), Approvals (approve/reject), Services, Transactions (audit timeline), Trust (risk + on-chain evidence) and Provider. None are API-backed yet; each shows loading/empty/validation states and states the money consequence. Run `npm install` then `npm run dev` (Turbopack by default).
 
 The landing page includes AERI in layered and real 3D modes, with hover reactions, scroll choreography and reduced-motion support. See [AERI behavior and verification](docs/AERI.md).
 
@@ -41,10 +41,11 @@ src/
 │   ├── providers/
 │   └── transactions/
 ├── components/
-│   ├── ui/          # Button, PageHeader, …
+│   ├── ui/          # Button, Card, Stat, Meter, Timeline, DecisionBadge, …
 │   ├── brand/
 │   └── aeri/
 └── lib/
+    ├── domain/      # ALLOW/REVIEW/BLOCK + reason-code copy
     ├── api/         # OpenAPI client boundary (stub today)
     └── auth/        # demo session stub → real auth later
 ```

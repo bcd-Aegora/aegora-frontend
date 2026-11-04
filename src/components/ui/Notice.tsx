@@ -4,9 +4,9 @@ type Tone = "info" | "success" | "warning" | "danger";
 
 const TONE: Record<Tone, string> = {
   info: "border-brand-indigo/15 bg-brand-ice/70 text-brand-indigo",
-  success: "border-[#2f8a68]/25 bg-[#e7f4ef] text-[#1d3b30]",
-  warning: "border-[#c48a12]/30 bg-[#fff6d9] text-[#644b17]",
-  danger: "border-[#c2456b]/30 bg-[#ffe9ef] text-[#7a2843]",
+  success: "border-ok/25 bg-ok-soft text-ok-ink",
+  warning: "border-warn/30 bg-warn-soft text-warn-ink",
+  danger: "border-bad/30 bg-bad-soft text-bad-ink",
 };
 
 /**

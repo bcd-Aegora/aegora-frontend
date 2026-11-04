@@ -1,0 +1,41 @@
+"use client";
+
+import { useId, type InputHTMLAttributes } from "react";
+
+type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  hint?: string;
+  error?: string | null;
+};
+
+/** Labelled input with hint + error wired through aria. */
+export function Field({ label, hint, error, className = "", ...props }: FieldProps) {
+  const id = useId();
+  const hintId = `${id}-hint`;
+  const errorId = `${id}-error`;
+  const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(" ");
+  return (
+    <div className="grid gap-1.5">
+      <label htmlFor={id} className="text-sm font-semibold">
+        {label}
+      </label>
+      <input
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy || undefined}
+        className={`min-h-11 w-full rounded-lg border border-brand-indigo/15 bg-brand-pearl px-3 text-base text-ink outline-none transition focus:border-brand-indigo focus:shadow-[0_0_0_4px_#cab2f633] aria-[invalid=true]:border-bad sm:text-sm ${className}`.trim()}
+        {...props}
+      />
+      {hint ? (
+        <p id={hintId} className="text-xs text-brand-muted">
+          {hint}
+        </p>
+      ) : null}
+      {error ? (
+        <p id={errorId} className="text-xs font-semibold text-bad-ink">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}

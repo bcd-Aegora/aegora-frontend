@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { usePendingApprovals } from "@/features/approvals/approvalsStore";
 import { NavIcon } from "./NavIcon";
 import { DASHBOARD_NAV } from "./nav";
 
@@ -13,6 +14,8 @@ const GROUPS = ["Govern", "Money", "Workspace"] as const;
  */
 export function ConsoleNav() {
   const pathname = usePathname();
+  const pendingCount = usePendingApprovals().length;
+  const badgeFor = (href: string) => (href === "/approvals" ? pendingCount : 0);
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
@@ -24,7 +27,7 @@ export function ConsoleNav() {
       <ul className="flex gap-1 md:hidden">
         {DASHBOARD_NAV.map((item) => (
           <li key={item.href} className="shrink-0">
-            <NavLink item={item} active={isActive(item.href)} />
+            <NavLink item={item} active={isActive(item.href)} badge={badgeFor(item.href)} />
           </li>
         ))}
       </ul>
@@ -36,7 +39,7 @@ export function ConsoleNav() {
           <ul className="grid gap-0.5">
             {DASHBOARD_NAV.filter((item) => item.group === group).map((item) => (
               <li key={item.href}>
-                <NavLink item={item} active={isActive(item.href)} />
+                <NavLink item={item} active={isActive(item.href)} badge={badgeFor(item.href)} />
               </li>
             ))}
           </ul>
@@ -49,9 +52,11 @@ export function ConsoleNav() {
 function NavLink({
   item,
   active,
+  badge,
 }: {
   item: (typeof DASHBOARD_NAV)[number];
   active: boolean;
+  badge: number;
 }) {
   return (
     <Link
@@ -65,6 +70,12 @@ function NavLink({
     >
       <NavIcon name={item.icon} />
       {item.label}
+      {badge > 0 ? (
+        <span className="ml-auto grid min-w-5 place-items-center rounded-full bg-warn px-1.5 text-[0.68rem] font-bold text-white tabular-nums">
+          {badge}
+          <span className="sr-only"> waiting</span>
+        </span>
+      ) : null}
     </Link>
   );
 }

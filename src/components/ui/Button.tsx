@@ -18,9 +18,9 @@ const VARIANT: Record<Variant, string> = {
   ghost:
     "min-h-11 rounded-lg border-0 bg-transparent px-3 py-2 text-sm font-medium text-brand-indigo hover:bg-brand-ice md:min-h-9",
   danger:
-    "min-h-11 rounded-lg border border-[#7a2843]/25 bg-white px-3 py-2 text-sm font-semibold text-[#7a2843] hover:bg-[#ffd8e2]/60 md:min-h-9",
+    "min-h-11 rounded-lg border border-bad-ink/25 bg-white px-3 py-2 text-sm font-semibold text-bad-ink hover:bg-bad-soft md:min-h-9",
   dangerSolid:
-    "min-h-11 rounded-lg bg-[#7a2843] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#62203a]",
+    "min-h-11 rounded-lg bg-bad-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#62203a]",
   link: "border-0 bg-transparent p-0 text-sm text-brand-indigo underline underline-offset-2",
 };
 

@@ -3,6 +3,7 @@
 import { FormEvent, useId, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FilterChips } from "@/components/ui/FilterChips";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -118,34 +119,16 @@ export function AgentsPage() {
         eyebrow={<StatusBadge tone="neutral">Demo data · changes are not saved</StatusBadge>}
       />
 
-      <div role="group" aria-label="Filter agents by status" className="flex flex-wrap gap-2">
-        {FILTERS.map((key) => {
-          const value = key === "ALL" ? agents.length : counts[key];
-          const selected = filter === key;
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setFilter(key)}
-              aria-pressed={selected}
-              className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm transition md:min-h-10 ${
-                selected
-                  ? "border-brand-indigo bg-brand-indigo font-semibold text-white"
-                  : "border-brand-indigo/15 bg-white text-brand-indigo hover:border-brand-indigo/35"
-              }`}
-            >
-              {key === "ALL" ? "All" : STATUS_LABEL[key]}
-              <span
-                className={`rounded-full px-1.5 text-xs font-semibold ${
-                  selected ? "bg-white/20" : "bg-brand-ice"
-                }`}
-              >
-                {value}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <FilterChips
+        label="Filter agents by status"
+        value={filter}
+        onChange={setFilter}
+        options={FILTERS.map((key) => ({
+          value: key,
+          label: key === "ALL" ? "All" : STATUS_LABEL[key],
+          count: key === "ALL" ? agents.length : counts[key],
+        }))}
+      />
 
       <form
         onSubmit={onCreate}
@@ -158,7 +141,7 @@ export function AgentsPage() {
           </label>
           <input
             id={nameId}
-            className="min-h-11 w-full rounded-lg border border-brand-indigo/15 bg-brand-pearl px-3 text-base font-[inherit] text-ink outline-none focus:border-brand-indigo focus:shadow-[0_0_0_4px_#cab2f633] aria-[invalid=true]:border-[#c2456b] sm:text-sm"
+            className="min-h-11 w-full rounded-lg border border-brand-indigo/15 bg-brand-pearl px-3 text-base font-[inherit] text-ink outline-none focus:border-brand-indigo focus:shadow-[0_0_0_4px_#cab2f633] aria-[invalid=true]:border-bad sm:text-sm"
             name="name"
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -255,7 +238,7 @@ export function AgentsPage() {
                   <div
                     role="alertdialog"
                     aria-label={`Confirm revoking ${agent.name}`}
-                    className="mt-4 rounded-lg border border-[#c2456b]/30 bg-[#ffe9ef] p-3 text-sm text-[#7a2843]"
+                    className="mt-4 rounded-lg border border-bad/30 bg-bad-soft p-3 text-sm text-bad-ink"
                   >
                     <p className="font-semibold">Revoke {agent.name}?</p>
                     <p className="mt-1">

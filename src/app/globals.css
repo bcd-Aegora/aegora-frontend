@@ -13,6 +13,16 @@
   --brand-ice: #e5efff;
   --brand-lilac: #cab2f6;
   --brand-cyan: #a4e8f6;
+  /* Semantic state colors: ok = ALLOW/healthy, warn = REVIEW/attention, bad = BLOCK/failure. */
+  --ok: #2f8a68;
+  --ok-soft: #e7f4ef;
+  --ok-ink: #1d3b30;
+  --warn: #c48a12;
+  --warn-soft: #fff0c4;
+  --warn-ink: #644b17;
+  --bad: #c2456b;
+  --bad-soft: #ffe9ef;
+  --bad-ink: #7a2843;
   --display: var(--font-display), "Segoe UI", sans-serif;
   --body: var(--font-body), "Segoe UI", sans-serif;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -27,6 +37,15 @@
   --color-brand-ice: var(--brand-ice);
   --color-brand-lilac: var(--brand-lilac);
   --color-brand-cyan: var(--brand-cyan);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-ok-ink: var(--ok-ink);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-ink: var(--warn-ink);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-bad-ink: var(--bad-ink);
   --font-display: var(--display);
   --font-body: var(--body);
   --ease-brand: var(--ease);

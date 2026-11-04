@@ -7,6 +7,7 @@ import { AeriMascot } from "@/components/aeri/AeriMascot";
 import { AERI_LABELS, type AeriMood } from "@/components/aeri/types";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { CHAPTERS } from "./chapters";
+import { EvidenceBento, FinalCta, Statement } from "./LandingSections";
 import { useMarketingMotion } from "./useMarketingMotion";
 
 const subscribe = () => () => {};
@@ -39,6 +40,8 @@ function Arrow() {
 
 export function MarketingFilm() {
   const trackRef = useRef<HTMLDivElement>(null);
+  const afterRef = useRef<HTMLDivElement>(null);
+  const [late, setLate] = useState(false);
   const mascotRef = useRef<HTMLButtonElement>(null);
   const progressBarRef = useRef<HTMLSpanElement>(null);
   const reduced = usePrefersReducedMotion();
@@ -57,6 +60,17 @@ export function MarketingFilm() {
     },
     [],
   );
+
+  // Past the film: hide the floating AERI panel so it never sits on top of later sections.
+  useEffect(() => {
+    const el = afterRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) => setLate(entry.boundingClientRect.top < window.innerHeight * 0.6), {
+      threshold: [0, 0.01, 1],
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const changed = useCallback((i: number) => {
     setActiveChapter(i);
@@ -89,6 +103,7 @@ export function MarketingFilm() {
       data-paused={paused}
       data-copy-right={[1, 4, 6].includes(activeChapter) && !paused}
       data-dark={false}
+      data-late={late}
       onPointerMove={(e) => {
         if (
           !paused &&
@@ -188,7 +203,6 @@ export function MarketingFilm() {
             <div className="copy">
               {i === 0 ? (
                 <>
-                  <p className="eyebrow">{item.kicker}</p>
                   <p className="heroBrand" aria-hidden="true">
                     Aegora
                   </p>
@@ -196,7 +210,7 @@ export function MarketingFilm() {
                 </>
               ) : (
                 <>
-                  {item.kicker ? <p className="eyebrow">{item.kicker}</p> : null}
+                  {item.kicker && (i === 3 || i === 6) ? <p className="eyebrow">{item.kicker}</p> : null}
                   <h2 id={`title-${i}`}>{item.title}</h2>
                 </>
               )}
@@ -213,12 +227,9 @@ export function MarketingFilm() {
               ) : null}
               {i === 0 ? (
                 <>
-                  <p className="heroSignature">
-                    Soft presence. Steady boundaries. A little guardian for agents that want to pay.
-                  </p>
                   <div className="actions">
                     <Link href="/signup" className="primary">
-                      Meet your guardian <Arrow />
+                      Create workspace <Arrow />
                     </Link>
                     <a className="secondary" href="#decisions">
                       Watch AERI decide
@@ -260,25 +271,16 @@ export function MarketingFilm() {
               ) : null}
               {i === CHAPTERS.length - 1 ? (
                 <Link href="/signup" className="primary">
-                  Get started <Arrow />
+                  Create workspace <Arrow />
                 </Link>
               ) : null}
             </div>
-            {i === 0 ? (
-              <div className="heroFoot">
-                <p>
-                  <strong>AERI reacts to every decision.</strong>
-                  <br />
-                  <span>Allow · Review · Block — watch the mood shift as you scroll.</span>
-                </p>
-                <a className="scrollLink" href="#story">
-                  Scroll into the story <span aria-hidden="true">↓</span>
-                </a>
-              </div>
-            ) : null}
           </section>
         ))}
       </div>
+      <div ref={afterRef} className="relative z-10 bg-[#f1f4ff]">
+      <EvidenceBento />
+      <Statement />
       <section id="questions" className="questions" aria-labelledby="questions-title">
         <div>
           <h2 id="questions-title">
@@ -288,7 +290,7 @@ export function MarketingFilm() {
           </h2>
           <p>Understand the boundaries behind every decision.</p>
           <Link href="/signup" className="primary">
-            Create your workspace <Arrow />
+            Create workspace <Arrow />
           </Link>
         </div>
         <div className="answers">
@@ -300,6 +302,8 @@ export function MarketingFilm() {
           ))}
         </div>
       </section>
+      <FinalCta />
+      </div>
       <aside className="controls" aria-label="AERI playground">
         <div className="controlHeading">
           <span className="statusDot" />
