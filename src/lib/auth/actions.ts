@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { DEMO_LOGIN } from "./demo";
 import { encodeSession, safeNextPath, SESSION_COOKIE } from "./session";
 import type { Session } from "./types";
 import { validateSignIn, validateSignUp } from "./validation";
@@ -35,6 +36,13 @@ export async function signInAction(formData: FormData): Promise<{ error: string 
   const error = validateSignIn({ email, password });
   if (error) return { error };
   await writeSession(demoSession(email, "Demo workspace"));
+  redirect(next);
+}
+
+/** One-click demo session — skips typing credentials. */
+export async function enterDemoAction(formData: FormData): Promise<void> {
+  const next = safeNextPath(String(formData.get("next") || "") || null);
+  await writeSession(demoSession(DEMO_LOGIN.email, DEMO_LOGIN.workspaceName));
   redirect(next);
 }
 

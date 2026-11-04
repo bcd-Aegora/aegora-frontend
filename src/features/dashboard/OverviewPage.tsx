@@ -17,7 +17,7 @@ export function OverviewPage() {
       <p className="mt-2 text-sm text-brand-muted">
         Illustrative demo counts — not live backend data.
       </p>
-      <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3">
+      <div className="mt-4 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:mt-5 sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] sm:gap-3">
         {CARDS.map((card) => (
           <Link
             key={card.href}

@@ -78,7 +78,7 @@ export function AgentsPage() {
   };
 
   return (
-    <section className="space-y-8">
+    <section className="space-y-5 sm:space-y-7">
       <PageHeader
         title="Agents"
         description="Register and control agents that may propose payments. Status changes are demo-only until the API is connected."
@@ -87,7 +87,7 @@ export function AgentsPage() {
         Illustrative workspace data — not live agents, wallets, or preflight decisions.
       </p>
 
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] sm:gap-3">
         {(
           [
             ["ALL", agents.length],
@@ -115,12 +115,12 @@ export function AgentsPage() {
 
       <form
         onSubmit={onCreate}
-        className="grid gap-3 rounded-xl border border-brand-indigo/10 bg-white p-4 md:grid-cols-[1fr_auto] md:items-end"
+        className="grid gap-3 rounded-xl border border-brand-indigo/10 bg-white p-3 sm:p-4 md:grid-cols-[1fr_auto] md:items-end"
       >
         <label className="grid gap-2 text-sm font-semibold">
           New agent name
           <input
-            className="min-h-11 rounded-lg border border-brand-indigo/15 bg-brand-pearl px-3 font-[inherit] text-ink outline-none focus:border-brand-indigo focus:shadow-[0_0_0_4px_#cab2f633]"
+            className="min-h-11 w-full rounded-lg border border-brand-indigo/15 bg-brand-pearl px-3 text-base font-[inherit] text-ink outline-none focus:border-brand-indigo focus:shadow-[0_0_0_4px_#cab2f633] sm:text-sm"
             name="name"
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -130,7 +130,7 @@ export function AgentsPage() {
             minLength={2}
           />
         </label>
-        <Button type="submit" className="min-h-11">
+        <Button type="submit" className="min-h-11 w-full md:w-auto">
           Create agent
         </Button>
       </form>

@@ -208,13 +208,14 @@
   text-shadow: none;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .auth-split {
     grid-template-columns: 1fr;
+    min-height: auto;
   }
 
   .auth-stage {
-    min-height: 52dvh;
+    min-height: min(42dvh, 360px);
     order: -1;
   }
 
@@ -241,9 +242,9 @@
 .auth-input:focus { border-color:var(--brand-indigo); box-shadow:0 0 0 4px #cab2f633; outline:none; }
 
 /* An opal observatory around AERI, with a calm, readable form beside it. */
-.auth-split { padding:16px; gap:16px; background:#eaf0ff; }
-.auth-pane { border-radius:28px; padding:26px clamp(24px,5vw,90px) 38px; background:linear-gradient(145deg,#fff,#f4f5ff); }
-.auth-stage { min-height:calc(100dvh - 32px); border-radius:28px; background:radial-gradient(ellipse at 80% 15%,#b6e7ff,transparent 55%),radial-gradient(ellipse at 10% 65%,#c3a7f6,transparent 65%),linear-gradient(145deg,#d9e8ff,#ece1ff); }
+.auth-split { padding:clamp(8px,1.5vw,16px); gap:clamp(8px,1.5vw,16px); background:#eaf0ff; min-height:100dvh; }
+.auth-pane { border-radius:28px; padding:clamp(18px,3vh,26px) clamp(20px,5vw,72px) clamp(24px,4vh,38px); background:linear-gradient(145deg,#fff,#f4f5ff); overflow:auto; }
+.auth-stage { min-height:calc(100dvh - 32px); max-height:calc(100dvh - 32px); border-radius:28px; background:radial-gradient(ellipse at 80% 15%,#b6e7ff,transparent 55%),radial-gradient(ellipse at 10% 65%,#c3a7f6,transparent 65%),linear-gradient(145deg,#d9e8ff,#ece1ff); }
 .auth-stageHeading { position:absolute; top:7%; left:9%; z-index:4; }
 .auth-stageHeading span { font-size:.65rem; letter-spacing:.18em; font-weight:700; }
 .auth-stageHeading h2 { margin-top:18px; font-size:clamp(2rem,3.5vw,4rem); font-weight:500; line-height:1.02; }
@@ -256,8 +257,16 @@
 .auth-stageTag { display:block; margin-top:12px; color:#526492; font-size:.8rem; }
 .auth-primary { background:linear-gradient(115deg,#192b78,#4546a4); box-shadow:0 8px 20px #192b781c; transition:transform 200ms ease,box-shadow 200ms ease; }
 @media (hover:hover) { .auth-primary:hover { transform:translateY(-2px); box-shadow:0 12px 26px #192b7833; } }
-@media (max-width:900px) { .auth-split { padding:10px; gap:10px; }.auth-stage { min-height:340px; }.auth-stageHeading { top:8%; left:7%; }.auth-stageHeading h2 { font-size:1.8rem; }.auth-stageHeading span { font-size:.55rem; }.auth-mascot { width:240px; left:70%; top:53%; }.auth-stageFooter { left:7%; bottom:8%; max-width:45%; }.auth-stageFooter .auth-caption { font-size:1.1rem; }.auth-stageTag { font-size:.7rem; }.auth-pane { padding:24px; }.auth-mark { margin-bottom:30px; }.auth-sheet { margin:auto; width:100%; }.auth-orbitRing { top:45%; }.auth-pearlOne { top:20%; right:10%; } }
-@media (max-width:440px) { .auth-stage { min-height:280px; }.auth-mascot { width:195px; left:73%; top:57%; }.auth-stageHeading h2 { font-size:1.55rem; }.auth-stageFooter .auth-caption { font-size:.95rem; } }
+@media (max-width:1024px) { .auth-split { padding:10px; gap:10px; min-height:auto; }.auth-stage { min-height:300px; max-height:none; }.auth-stageHeading { top:8%; left:7%; }.auth-stageHeading h2 { font-size:clamp(1.45rem,4vw,1.8rem); }.auth-stageHeading span { font-size:.55rem; }.auth-mascot { width:min(200px,42vw); left:70%; top:53%; }.auth-stageFooter { left:7%; bottom:8%; max-width:48%; }.auth-stageFooter .auth-caption { font-size:clamp(1rem,2.8vw,1.15rem); }.auth-stageTag { font-size:.7rem; }.auth-pane { padding:22px; }.auth-mark { margin-bottom:24px; }.auth-sheet { margin:0 auto; width:100%; }.auth-orbitRing { top:45%; }.auth-pearlOne { top:20%; right:10%; } }
+@media (max-width:440px) { .auth-stage { min-height:240px; }.auth-mascot { width:min(160px,48vw); left:72%; top:56%; }.auth-stageHeading h2 { font-size:1.35rem; }.auth-stageFooter .auth-caption { font-size:.95rem; }.auth-pane { padding:18px 16px 22px; border-radius:20px; }.auth-stage { border-radius:20px; } }
+@media (max-height:780px) and (min-width:1025px) {
+  .auth-split { min-height:100dvh; }
+  .auth-stage { min-height:calc(100dvh - 24px); max-height:calc(100dvh - 24px); }
+  .auth-mascot { width:min(340px,58%); }
+  .auth-stageHeading h2 { font-size:clamp(1.7rem,3vw,2.6rem); margin-top:12px; }
+  .auth-pane { padding-block:18px 24px; }
+  .auth-mark { margin-bottom:20px; }
+}
 @media (prefers-reduced-motion:no-preference) { .auth-pearlOne { animation:pearlFloat 7s ease-in-out infinite; }.auth-pearlTwo { animation:pearlFloat 9s ease-in-out infinite reverse; } @keyframes pearlFloat { 50% { transform:translateY(-12px); } } }
 
 .auth-split[data-mode="signup"] .auth-stage { background:radial-gradient(ellipse at 75% 20%,#b2e9f7,transparent 55%),radial-gradient(ellipse at 20% 75%,#c6a5f7,transparent 60%),#e2e6ff; }

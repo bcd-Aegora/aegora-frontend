@@ -7,15 +7,15 @@ import { useId } from "react";
 export function BrandWordmark() {
   const gradientId = useId().replace(/:/g, "");
   return (
-    <span className="inline-flex items-center gap-[7px] text-brand-indigo">
+    <span className="inline-flex max-w-full items-center gap-1.5 text-brand-indigo sm:gap-[7px]">
       <Image
         src="/aeri/aegora-brand-mark.png"
         width={42}
         height={42}
         alt=""
-        className="h-[38px] w-[38px] object-contain max-md:h-8 max-md:w-8"
+        className="h-7 w-7 object-contain sm:h-[38px] sm:w-[38px]"
       />
-      <span className="font-body text-[1.95rem] font-medium leading-none tracking-tight max-md:text-[1.65rem]">
+      <span className="font-body text-[1.35rem] font-medium leading-none tracking-tight sm:text-[1.65rem] lg:text-[1.95rem]">
         aego
         <span className="relative">
           r

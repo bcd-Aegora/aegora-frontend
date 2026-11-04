@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { BrandWordmark } from "@/components/brand/BrandWordmark";
-import { signInAction, signUpAction } from "@/lib/auth/actions";
+import { enterDemoAction, signInAction, signUpAction } from "@/lib/auth/actions";
+import { DEMO_LOGIN } from "@/lib/auth/demo";
 import { safeNextPath } from "@/lib/auth/session";
 import { validateSignIn, validateSignUp } from "@/lib/auth/validation";
 import { FormEvent, useState } from "react";
@@ -174,6 +175,19 @@ export function AuthForm({ mode, onActivity }: AuthFormProps) {
         </form>
         {mode === "login" ? (
           <>
+            <form action={enterDemoAction} className="mt-3">
+              <input type="hidden" name="next" value={safeNextPath(searchParams.get("next"))} />
+              <button
+                type="submit"
+                className="min-h-11 w-full cursor-pointer rounded-full border border-brand-indigo/20 bg-white font-[inherit] text-sm font-semibold text-brand-indigo transition hover:bg-brand-ice"
+              >
+                Continue as demo
+              </button>
+            </form>
+            <p className="mt-3 rounded-lg bg-brand-ice/80 px-3 py-2 text-[0.8rem] text-brand-muted">
+              Mock login: <code className="text-brand-indigo">{DEMO_LOGIN.email}</code> /{" "}
+              <code className="text-brand-indigo">{DEMO_LOGIN.password}</code>
+            </p>
             <p className="mt-[18px] text-[0.9rem] text-brand-muted">
               New to Aegora?{" "}
               <Link className="font-semibold underline underline-offset-[3px]" href="/signup">
