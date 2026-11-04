@@ -1,0 +1,35 @@
+import type { Metadata } from "next";
+import { Bricolage_Grotesque, Hanken_Grotesk } from "next/font/google";
+import "./globals.css";
+
+const display = Bricolage_Grotesque({
+  subsets: ["latin"],
+  variable: "--font-display",
+});
+
+const body = Hanken_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-body",
+});
+
+export const metadata: Metadata = {
+  icons: {
+    icon: {
+      url: "/aeri/aegora-brand-mark.png",
+      type: "image/png",
+      sizes: "1254x1254",
+    },
+    apple: "/aeri/aegora-brand-mark.png",
+  },
+  title: "Aegora — Autonomy, without losing control",
+  description:
+    "Explore Aegora’s agent payment governance with AERI, the little guardian. Visual demonstration only.",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={`${display.variable} ${body.variable}`} suppressHydrationWarning>
+      <body suppressHydrationWarning>{children}</body>
+    </html>
+  );
+}
