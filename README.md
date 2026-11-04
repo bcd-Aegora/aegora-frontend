@@ -53,5 +53,5 @@ Feature-specific code belongs in `features/<feature>`. Truly reusable UI primiti
 
 ## Styling
 
-- **Tailwind CSS v4** everywhere (utilities + `@theme` brand tokens in `src/app/globals.css`).
-- Complex marketing/auth/AERI scene rules live in `src/styles/*.css` under Tailwind `@layer components` (not CSS modules).
+- **Tailwind CSS v4** only — see [`docs/STYLING.md`](docs/STYLING.md).
+- Tokens in `src/app/globals.css` (`@theme`); utilities for console/forms; shared `scene-*` + feature `@layer components` for animated scenery (not CSS modules).

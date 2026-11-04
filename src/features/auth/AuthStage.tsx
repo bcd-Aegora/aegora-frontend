@@ -81,19 +81,19 @@ export function AuthStage({ caption, activity = "idle" }: AuthStageProps) {
       onPointerLeave={reduced ? undefined : onLeave}
     >
       <div className="auth-stageHeading">
-        <span>MEET YOUR LITTLE GUARDIAN</span>
+        <span>MEET AERI</span>
         <h2>
           Big possibilities.
           <br />
           Little guardian.
         </h2>
       </div>
-      <div className="auth-orbitRing" />
-      <span className="auth-pearlOne" />
-      <span className="auth-pearlTwo" />
-      <div className="auth-duneFar" />
-      <div className="auth-dune" />
-      <div className="auth-water" />
+      <div className="scene-ring auth-orbitRing" />
+      <span className="scene-pearl scene-pearl--opal auth-pearlOne" data-drift="a" />
+      <span className="scene-pearl scene-pearl--opal auth-pearlTwo" data-drift="b" />
+      <div className="scene-duneFar auth-duneFar" />
+      <div className="scene-dune auth-dune" />
+      <div className="scene-water auth-water" />
       <button
         type="button"
         aria-label="Say hello to AERI"

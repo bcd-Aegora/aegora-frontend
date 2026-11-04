@@ -17,9 +17,9 @@ export const CHAPTERS: Chapter[] = [
   {
     mood: "idle",
     sky: "#e5efff",
-    kicker: "Controlled autonomy / Meet AERI",
+    kicker: "Meet AERI",
     title: "Autonomy, without losing control.",
-    sub: "Give AI agents the freedom to transact. Keep every payment governed, accountable and verifiable.",
+    sub: "Give agents room to act. Keep every payment governed, accountable, and verifiable.",
   },
   {
     mood: "idle",
@@ -83,22 +83,22 @@ export const CHAPTERS: Chapter[] = [
 export type RoutePoint = { t: number; x: number; y: number; s: number };
 
 export const DESKTOP_ROUTE: RoutePoint[] = [
-  { t: 0, x: 0.75, y: 0.43, s: 1.04 },
-  { t: 0.14, x: 0.25, y: 0.38, s: 0.72 },
-  { t: 0.28, x: 0.78, y: 0.53, s: 1.14 },
-  { t: 0.42, x: 0.68, y: 0.34, s: 0.9 },
-  { t: 0.55, x: 0.25, y: 0.43, s: 1.08 },
-  { t: 0.68, x: 0.7, y: 0.28, s: 0.76 },
-  { t: 0.8, x: 0.25, y: 0.43, s: 0.92 },
-  { t: 1, x: 0.75, y: 0.4, s: 1.06 },
+  { t: 0, x: 0.72, y: 0.48, s: 1.22 },
+  { t: 0.14, x: 0.24, y: 0.4, s: 0.78 },
+  { t: 0.28, x: 0.76, y: 0.54, s: 1.18 },
+  { t: 0.42, x: 0.7, y: 0.36, s: 0.96 },
+  { t: 0.55, x: 0.24, y: 0.44, s: 1.12 },
+  { t: 0.68, x: 0.72, y: 0.3, s: 0.84 },
+  { t: 0.8, x: 0.26, y: 0.44, s: 0.98 },
+  { t: 1, x: 0.74, y: 0.42, s: 1.14 },
 ];
 
 export const MOBILE_ROUTE: RoutePoint[] = [
-  { t: 0, x: 0.52, y: 0.28, s: 1 },
-  { t: 0.25, x: 0.58, y: 0.28, s: 0.84 },
-  { t: 0.5, x: 0.44, y: 0.27, s: 0.94 },
-  { t: 0.75, x: 0.57, y: 0.29, s: 0.86 },
-  { t: 1, x: 0.5, y: 0.27, s: 1 },
+  { t: 0, x: 0.52, y: 0.26, s: 1.12 },
+  { t: 0.25, x: 0.6, y: 0.27, s: 0.92 },
+  { t: 0.5, x: 0.44, y: 0.26, s: 1.02 },
+  { t: 0.75, x: 0.58, y: 0.28, s: 0.94 },
+  { t: 1, x: 0.5, y: 0.26, s: 1.08 },
 ];
 
 export function sampleRoute(t: number, mobile: boolean): RoutePoint {

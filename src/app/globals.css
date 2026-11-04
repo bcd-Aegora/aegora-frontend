@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../styles/scene.css";
 @import "../styles/aeri.css";
 @import "../styles/auth.css";
 @import "../styles/marketing.css";

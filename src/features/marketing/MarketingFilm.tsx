@@ -124,22 +124,23 @@ export function MarketingFilm() {
         style={{ backgroundColor: enhanced ? chapter.sky : undefined }}
         aria-hidden="true"
       >
-        <div className="horizon" />
-        <div className="duneFar" />
-        <div className="dune" />
-        <div className="water" />
-        <div className="celestialRing" />
-        <div className="aurora" />
-        <span className="sceneWord">aeri</span>
-        <span className="orbitOne" />
-        <span className="orbitTwo" />
+        <div className="scene-horizon" />
+        <div className="scene-duneFar" />
+        <div className="scene-dune" />
+        <div className="scene-water" />
+        <div className="scene-ring film-ring" />
+        <div className="scene-aurora film-aurora" />
+        <span className="scene-word film-word">aeri</span>
+        <span className="scene-pearl film-pearlOne" data-drift="a" />
+        <span className="scene-pearl film-pearlTwo" data-drift="b" />
       </div>
-      <div className="actorLayer">
+      <div className="actorLayer" data-mood={mood} data-pulse={pulse || undefined}>
         <button
           ref={mascotRef}
           className="mascot"
           type="button"
           aria-label="Say hello to AERI"
+          data-hint={activeChapter === 0 ? "true" : undefined}
           disabled={!hydrated}
           onClick={hello}
           onFocus={() => setHot(true)}
@@ -158,6 +159,7 @@ export function MarketingFilm() {
             setHot(false);
           }}
         >
+          <span className="mascotAura" aria-hidden="true" />
           <AeriMascot
             renderMode="three"
             mood={mood}
@@ -167,6 +169,11 @@ export function MarketingFilm() {
             paused={paused || reduced}
             onRendererChange={setRenderer}
           />
+          {activeChapter === 0 ? (
+            <span className="mascotHint" aria-hidden="true">
+              Tap to say hello
+            </span>
+          ) : null}
         </button>
       </div>
       <div ref={trackRef} className="track">
@@ -180,9 +187,18 @@ export function MarketingFilm() {
           >
             <div className="copy">
               {i === 0 ? (
-                <h1 id={`title-${i}`}>{item.title}</h1>
+                <>
+                  <p className="eyebrow">{item.kicker}</p>
+                  <p className="heroBrand" aria-hidden="true">
+                    Aegora
+                  </p>
+                  <h1 id={`title-${i}`}>{item.title}</h1>
+                </>
               ) : (
-                <h2 id={`title-${i}`}>{item.title}</h2>
+                <>
+                  {item.kicker ? <p className="eyebrow">{item.kicker}</p> : null}
+                  <h2 id={`title-${i}`}>{item.title}</h2>
+                </>
               )}
               {item.sub ? <p className="sub">{item.sub}</p> : null}
               {item.rows ? (
@@ -197,13 +213,15 @@ export function MarketingFilm() {
               ) : null}
               {i === 0 ? (
                 <>
-                  <p className="heroSignature">A little guardian for a world of autonomous agents.</p>
+                  <p className="heroSignature">
+                    Soft presence. Steady boundaries. A little guardian for agents that want to pay.
+                  </p>
                   <div className="actions">
                     <Link href="/signup" className="primary">
                       Meet your guardian <Arrow />
                     </Link>
                     <a className="secondary" href="#decisions">
-                      Explore the decisions
+                      Watch AERI decide
                     </a>
                   </div>
                 </>
@@ -249,12 +267,12 @@ export function MarketingFilm() {
             {i === 0 ? (
               <div className="heroFoot">
                 <p>
-                  <strong>Meet AERI.</strong> Your little guardian.
+                  <strong>AERI reacts to every decision.</strong>
                   <br />
-                  <span>Soft presence. Steady boundaries.</span>
+                  <span>Allow · Review · Block — watch the mood shift as you scroll.</span>
                 </p>
                 <a className="scrollLink" href="#story">
-                  Scroll to discover <span aria-hidden="true">↓</span>
+                  Scroll into the story <span aria-hidden="true">↓</span>
                 </a>
               </div>
             ) : null}

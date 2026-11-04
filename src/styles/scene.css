@@ -1,0 +1,126 @@
+/**
+ * Shared opal-world primitives.
+ * Used by marketing film + auth stage so dunes/pearls/rings stay one source of truth.
+ * Prefer Tailwind utilities for ordinary UI; keep animated scenery here.
+ */
+@layer components {
+  .scene-horizon {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 68% 38%, #fff9, transparent 46%),
+      radial-gradient(ellipse at 8% 70%, #bc9ef066, transparent 55%),
+      radial-gradient(ellipse at 92% 65%, #8ed9fb70, transparent 55%),
+      radial-gradient(ellipse at 62% 52%, #ffffff80, transparent 28%);
+  }
+
+  .scene-dune,
+  .scene-duneFar {
+    position: absolute;
+    pointer-events: none;
+    width: 145%;
+    left: -20%;
+    height: 28%;
+    bottom: -6%;
+    border-radius: 50% 60% 0 0 / 100% 100% 0 0;
+    transform: rotate(-5deg);
+    background: linear-gradient(175deg, #bdc8ed10, #94aed7a0);
+  }
+
+  .scene-dune {
+    left: 12%;
+    bottom: -13%;
+    transform: rotate(8deg);
+    background: linear-gradient(170deg, #f9f5ff50, #d5c9f477);
+  }
+
+  .scene-duneFar {
+    opacity: 0.25;
+  }
+
+  .scene-water {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 5%;
+    pointer-events: none;
+    background: linear-gradient(#dae4ff00, #afc7e85e);
+  }
+
+  .scene-ring {
+    position: absolute;
+    pointer-events: none;
+    border: 1px solid #fff9;
+    border-radius: 50%;
+    box-shadow:
+      0 0 50px #fff5,
+      inset 0 0 40px #b4b4ee28;
+  }
+
+  .scene-aurora {
+    position: absolute;
+    pointer-events: none;
+    width: 95vw;
+    height: 75vh;
+    left: -28vw;
+    bottom: -38vh;
+    border-radius: 50%;
+    background: conic-gradient(from 30deg, #a5e9f355, #cfb1f977, #e6caff44, #a5e9f355);
+    filter: blur(60px);
+  }
+
+  .scene-pearl {
+    position: absolute;
+    pointer-events: none;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 28% 22%, #ffffffcf, #ffffff09 25%, #aab5ec26 60%, #ffffff60 90%);
+    box-shadow:
+      inset 1px 2px 2px #fff9,
+      0 16px 24px #6478b112;
+  }
+
+  .scene-pearl--opal {
+    background: radial-gradient(circle at 30% 25%, #fff, #e7ddff 35%, #8fdaf4 75%, #fff);
+    box-shadow:
+      inset -5px -5px 12px #a790d744,
+      0 12px 20px #657bbb22;
+  }
+
+  .scene-word {
+    position: absolute;
+    pointer-events: none;
+    font-family: var(--display);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.06em;
+    color: #ffffff42;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .scene-aurora {
+      animation: sceneAuroraDrift 18s ease-in-out infinite alternate;
+    }
+
+    .scene-pearl[data-drift="a"] {
+      animation: scenePearlDrift 7s ease-in-out infinite;
+    }
+
+    .scene-pearl[data-drift="b"] {
+      animation: scenePearlDrift 9s ease-in-out infinite reverse;
+    }
+
+    @keyframes sceneAuroraDrift {
+      to {
+        transform: translate(20vw, -8vh) rotate(35deg);
+      }
+    }
+
+    @keyframes scenePearlDrift {
+      50% {
+        transform: translateY(-18px);
+      }
+    }
+  }
+}

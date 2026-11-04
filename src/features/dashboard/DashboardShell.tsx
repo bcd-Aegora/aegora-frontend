@@ -3,56 +3,55 @@ import { BrandWordmark } from "@/components/brand/BrandWordmark";
 import { Button } from "@/components/ui/Button";
 import { signOutAction } from "@/lib/auth/actions";
 import type { Session } from "@/lib/auth/types";
-import { DASHBOARD_NAV } from "./nav";
+import { ConsoleNav } from "./ConsoleNav";
 
 type Props = {
   session: Session;
-  pathname: string;
   children: React.ReactNode;
 };
 
-export function DashboardShell({ session, pathname, children }: Props) {
+export function DashboardShell({ session, children }: Props) {
   return (
     <div className="min-h-dvh bg-brand-pearl text-ink">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-brand-indigo focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+      >
+        Skip to content
+      </a>
+      <div className="border-b border-[#c48a12]/25 bg-[#fff6d9] px-4 py-1.5 text-center text-xs text-[#644b17]">
+        <strong className="font-semibold">Demo session.</strong> Data here is illustrative and no
+        payment is ever sent.
+      </div>
       <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-brand-indigo/10 bg-white/95 px-3 py-2.5 backdrop-blur-md sm:gap-4 sm:px-5 sm:py-3">
         <Link href="/overview" aria-label="Aegora overview" className="min-w-0 shrink">
           <BrandWordmark />
         </Link>
-        <p className="hidden truncate text-sm text-brand-muted sm:block sm:max-w-[40%] md:max-w-none">
-          {session.workspaceName}
-        </p>
-        <form action={signOutAction} className="shrink-0">
-          <Button variant="ghost" type="submit" className="px-2 text-sm sm:px-3">
-            Sign out
-          </Button>
-        </form>
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+          <div className="hidden min-w-0 text-right leading-tight sm:block">
+            <p className="truncate text-sm font-semibold text-ink">{session.workspaceName}</p>
+            <p className="truncate text-xs text-brand-muted">
+              {session.email} · {session.role}
+            </p>
+          </div>
+          <form action={signOutAction} className="shrink-0">
+            <Button variant="secondary" type="submit" className="min-h-10 px-3">
+              Sign out
+            </Button>
+          </form>
+        </div>
       </header>
-      <div className="grid md:min-h-[calc(100dvh-56px)] md:grid-cols-[200px_1fr] lg:grid-cols-[220px_1fr]">
-        <aside
-          className="sticky top-[52px] z-20 border-b border-brand-indigo/10 bg-white px-2 py-2 sm:top-[56px] sm:px-3 sm:py-3 md:static md:border-b-0 md:border-r md:py-4"
-          aria-label="Console"
-        >
-          <nav className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:thin] md:mx-0 md:flex-col md:overflow-visible md:px-0 md:pb-0">
-            {DASHBOARD_NAV.map((item) => {
-              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={
-                    active
-                      ? "shrink-0 rounded-lg bg-brand-ice px-3 py-2 text-sm font-semibold text-brand-indigo md:py-2.5"
-                      : "shrink-0 rounded-lg px-3 py-2 text-sm text-brand-muted hover:bg-brand-ice/60 md:py-2.5"
-                  }
-                  aria-current={active ? "page" : undefined}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
+      <div className="grid md:min-h-[calc(100dvh-90px)] md:grid-cols-[220px_1fr] lg:grid-cols-[248px_1fr]">
+        <aside className="sticky top-[52px] z-20 border-b border-brand-indigo/10 bg-white px-2 py-2 sm:top-[56px] sm:px-3 sm:py-3 md:static md:border-r md:border-b-0 md:py-5">
+          <ConsoleNav />
         </aside>
-        <main className="min-w-0 px-4 py-4 sm:px-6 sm:py-5 md:px-7 md:pb-8">{children}</main>
+        <main
+          id="main"
+          tabIndex={-1}
+          className="min-w-0 px-4 py-5 outline-none sm:px-6 sm:py-6 md:px-8 md:pb-10"
+        >
+          <div className="mx-auto w-full max-w-5xl">{children}</div>
+        </main>
       </div>
     </div>
   );

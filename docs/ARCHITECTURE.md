@@ -30,12 +30,13 @@ Rules:
 
 ## Styling
 
-**Tailwind CSS v4 only** (no CSS modules):
+**Tailwind CSS v4 only** (no CSS modules). Decision tree and file map: [`docs/STYLING.md`](./STYLING.md).
 
 | Surface | Approach |
 | --- | --- |
-| Console / forms / shared UI | Tailwind utilities + `components/ui` |
-| Marketing film, auth stage, AERI | Tailwind `@layer components` in `src/styles/*.css` (imported from `globals.css`) for nested/animated scene rules that are awkward as long utility strings |
+| Console / forms / shared UI | Tailwind **utilities** + `components/ui` |
+| Shared opal world (dunes, pearls, rings) | `src/styles/scene.css` (`scene-*`) composed by marketing + auth |
+| Marketing film / auth shell / AERI | Feature `@layer components` sheets for layout + animation that utilities can’t express cleanly |
 
 Tokens live in `src/app/globals.css` (`:root` + `@theme inline`) so utilities like `bg-brand-ice` and `text-brand-indigo` match the brand.
 

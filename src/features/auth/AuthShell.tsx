@@ -18,11 +18,11 @@ export function AuthShell({ mode }: AuthShellProps) {
         caption={
           mode === "login" ? (
             <>
-              The agent proposes. <strong>Aegora decides.</strong>
+              Return to the console. <strong>Aegora decides.</strong>
             </>
           ) : (
             <>
-              Allow. Review. <strong>Block.</strong>
+              Start with boundaries. <strong>Allow · Review · Block.</strong>
             </>
           )
         }

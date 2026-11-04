@@ -8,17 +8,7 @@ function isDashboardPath(pathname: string): boolean {
   return DASHBOARD_PREFIXES.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
-function nextWithPathname(request: NextRequest, pathname: string) {
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("x-aegora-pathname", pathname);
-  return NextResponse.next({
-    request: {
-      headers: requestHeaders,
-    },
-  });
-}
-
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const session = decodeSession(request.cookies.get(SESSION_COOKIE)?.value);
   const authed = Boolean(session);
@@ -33,7 +23,7 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/overview", request.url));
   }
 
-  return nextWithPathname(request, pathname);
+  return NextResponse.next();
 }
 
 // Matcher must be a compile-time literal array (Next cannot parse .map / spreads).

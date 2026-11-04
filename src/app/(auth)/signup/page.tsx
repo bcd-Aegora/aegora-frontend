@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function SignupPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<main className="auth-split" aria-busy="true" />}>
       <AuthShell mode="signup" />
     </Suspense>
   );
