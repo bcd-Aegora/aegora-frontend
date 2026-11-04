@@ -238,3 +238,15 @@
     }
   }
 }
+
+/* Hero: clear the fixed nav pill (about 76px tall) so the wordmark is never covered. Desktop only; mobile has its own spacing. */
+@media (min-width: 761px) {
+  .film .chapter:first-child,
+  .film[data-enhanced="true"] .chapter:first-child {
+    padding-top: max(124px, 17vh);
+    padding-bottom: 72px;
+  }
+}
+
+.motionToggle { font: inherit; font-size: .78rem; color: var(--brand-muted); text-decoration: underline; text-underline-offset: 4px; background: none; border: 0; cursor: pointer; padding: 10px 0; min-height: 44px; }
+.motionToggle:disabled { opacity: .6; cursor: default; text-decoration: none; }

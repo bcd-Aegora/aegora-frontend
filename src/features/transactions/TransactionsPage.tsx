@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import Link from "next/link";
+import { useEffect, useId, useMemo, useState } from "react";
 import {
   Button,
   Card,
@@ -23,10 +24,24 @@ import type { Transaction } from "./types";
 
 type Filter = Decision | "ALL";
 
-export function TransactionsPage() {
+export function TransactionsPage({ initialOpenId }: { initialOpenId?: string }) {
   const approvals = useApprovals();
   const [filter, setFilter] = useState<Filter>("ALL");
-  const [openId, setOpenId] = useState<string | null>(INITIAL_TRANSACTIONS[0]?.id ?? null);
+  const [openId, setOpenId] = useState<string | null>(
+    INITIAL_TRANSACTIONS.some((t) => t.id === initialOpenId)
+      ? (initialOpenId as string)
+      : (INITIAL_TRANSACTIONS[0]?.id ?? null),
+  );
+
+  // A deep link (?tx=) brings its row into view; the row opens via initial state.
+  useEffect(() => {
+    if (!initialOpenId) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById(`tx-${initialOpenId}`)?.scrollIntoView({
+      block: "center",
+      behavior: reduce ? "auto" : "smooth",
+    });
+  }, [initialOpenId]);
 
   const transactions = useMemo(
     () => INITIAL_TRANSACTIONS.map((tx) => withApproval(tx, approvals)),
@@ -93,8 +108,8 @@ function TransactionRow({
 }) {
   const panelId = useId();
   return (
-    <li>
-      <Card className="!p-0 overflow-hidden">
+    <li id={`tx-${tx.id}`} className="scroll-mt-24">
+      <Card className={`!p-0 overflow-hidden ${open ? "!border-brand-indigo/40" : ""}`}>
         <button
           type="button"
           onClick={onToggle}
@@ -133,6 +148,21 @@ function TransactionRow({
           <div id={panelId} className="grid gap-6 border-t border-brand-indigo/10 bg-brand-pearl/40 p-4 sm:p-5 lg:grid-cols-[1fr_1fr]">
             <div className="space-y-4">
               <p className="text-sm font-semibold">{OUTCOME_MONEY[tx.outcome]}</p>
+              <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold text-brand-indigo">
+                {tx.approvalId ? (
+                  <Link href="/approvals" className="underline underline-offset-2">
+                    {tx.outcome === "AWAITING_APPROVAL" ? "Decide in Approvals" : `Approval ${tx.approvalId}`}
+                  </Link>
+                ) : null}
+                {tx.txHash || tx.anchorTx ? (
+                  <Link href="/trust" className="underline underline-offset-2">
+                    See on-chain evidence
+                  </Link>
+                ) : null}
+                <Link href={`/agents`} className="underline underline-offset-2">
+                  {tx.agentName}
+                </Link>
+              </div>
               <Facts
                 items={[
                   { label: "Amount", value: formatAmount(tx.amount, tx.asset) },

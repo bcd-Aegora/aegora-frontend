@@ -163,7 +163,7 @@ export function OverviewPage() {
               {INITIAL_TRANSACTIONS.slice(0, 5).map((tx) => (
                 <li key={tx.id}>
                   <Link
-                    href="/transactions"
+                    href={`/transactions?tx=${tx.id}`}
                     className="flex flex-wrap items-center gap-3 px-4 py-3 transition-colors duration-150 first:rounded-t-xl last:rounded-b-xl hover:bg-brand-pearl"
                   >
                     <span

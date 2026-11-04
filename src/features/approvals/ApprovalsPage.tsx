@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { AeriMascot } from "@/components/aeri/AeriMascot";
 import {
   Button,
@@ -21,6 +22,7 @@ import { decideApproval, useApprovals } from "./approvalsStore";
 import type { ApprovalRequest, ApprovalStatus } from "./types";
 
 type Pending = { id: string; kind: "APPROVED" | "REJECTED" } | null;
+type Receipt = { key: number; kind: "APPROVED" | "REJECTED"; item: ApprovalRequest; by: string; at: string };
 type Feedback = { tone: "success" | "info"; text: string } | null;
 
 const STATUS_TONE: Record<ApprovalStatus, StatusTone> = {
@@ -45,6 +47,8 @@ export function ApprovalsPage({ reviewer }: { reviewer: string }) {
   const [noteError, setNoteError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const receiptCount = useRef(0);
 
   const waiting = approvals.filter((item) => item.status === "PENDING");
   const history = approvals.filter((item) => item.status !== "PENDING");
@@ -88,6 +92,8 @@ export function ApprovalsPage({ reviewer }: { reviewer: string }) {
     const index = waiting.findIndex((entry) => entry.id === item.id);
     const successor = waiting[index + 1] ?? waiting[index - 1];
     decideApproval(item.id, pending.kind, reviewer, note);
+    receiptCount.current += 1;
+    setReceipt({ key: receiptCount.current, kind: pending.kind, item, by: reviewer, at: new Date().toISOString() });
     setPending(null);
     setFocusId(successor?.id ?? null);
     setFeedback({
@@ -98,6 +104,13 @@ export function ApprovalsPage({ reviewer }: { reviewer: string }) {
           : `Rejected ${formatAmount(item.amount, item.asset)} to ${item.providerName}. No funds moved.`,
     });
   };
+
+  // The receipt is a transient confirmation; the durable record is the Decided list below.
+  useEffect(() => {
+    if (!receipt) return;
+    const timer = window.setTimeout(() => setReceipt(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [receipt]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -192,6 +205,44 @@ export function ApprovalsPage({ reviewer }: { reviewer: string }) {
           </Card>
         ) : (
           <ul className="space-y-3">
+            {receipt ? (
+              <li key={receipt.key} className="receipt sticky top-16 z-10" role="status">
+                <div>
+                  <div
+                    className={`flex items-center gap-4 rounded-xl border p-4 sm:p-5 ${
+                      receipt.kind === "APPROVED"
+                        ? "border-ok/40 bg-ok-soft text-ok-ink"
+                        : "border-bad/40 bg-bad-soft text-bad-ink"
+                    }`}
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 48 48" className="h-12 w-12 shrink-0" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="24" cy="24" r="20" className="stamp-ring" pathLength="1" />
+                      {receipt.kind === "APPROVED" ? (
+                        <path d="M14 25l7 7 13-15" className="stamp-mark" pathLength="1" />
+                      ) : (
+                        <path d="M17 17l14 14M31 17L17 31" className="stamp-mark" pathLength="1" />
+                      )}
+                    </svg>
+                    <div className="min-w-0">
+                      <p className="font-display text-lg font-semibold">
+                        {receipt.kind === "APPROVED" ? "Approved" : "Rejected"} ·{" "}
+                        <span className="tabular-nums">{formatAmount(receipt.item.amount, receipt.item.asset)}</span>
+                      </p>
+                      <p className="text-sm">
+                        {receipt.item.providerName} on {receipt.item.network}. Recorded by {receipt.by} at{" "}
+                        {formatUtc(receipt.at)}.
+                      </p>
+                      <Link
+                        href={`/transactions?tx=${receipt.item.transactionId}`}
+                        className="mt-1 inline-block text-sm font-semibold underline underline-offset-2"
+                      >
+                        See the audit trail
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              </li>
+            ) : null}
             {waiting.map((item, position) => {
               const active = pending?.id === item.id ? pending : null;
               return (
@@ -360,7 +411,13 @@ export function ApprovalsPage({ reviewer }: { reviewer: string }) {
                     <StatusBadge tone={STATUS_TONE[item.status]}>{STATUS_LABEL[item.status]}</StatusBadge>
                   </div>
                 </div>
-                <p className="mt-1.5 text-xs text-brand-muted">
+                <Link
+                  href={`/transactions?tx=${item.transactionId}`}
+                  className="mt-1.5 inline-block text-xs font-semibold text-brand-indigo underline underline-offset-2"
+                >
+                  Audit trail
+                </Link>
+                <p className="mt-1 text-xs text-brand-muted">
                   {item.status === "EXPIRED"
                     ? `No decision before ${formatUtc(item.expiresAt)}. Expired approvals cannot be reused; the agent must ask again.`
                     : `${item.decidedBy ?? "A reviewer"} · ${item.decidedAt ? formatUtc(item.decidedAt) : ""}${

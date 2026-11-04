@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BrandWordmark } from "@/components/brand/BrandWordmark";
 import { AeriMascot } from "@/components/aeri/AeriMascot";
-import { AERI_LABELS, type AeriMood } from "@/components/aeri/types";
+import type { AeriMood } from "@/components/aeri/types";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { CHAPTERS } from "./chapters";
 import { EvidenceBento, FinalCta, Statement } from "./LandingSections";
@@ -51,7 +51,7 @@ export function MarketingFilm() {
   const [override, setOverride] = useState<AeriMood | null>(null);
   const [hot, setHot] = useState(false);
   const [pulse, setPulse] = useState(false);
-  const [renderer, setRenderer] = useState<"layered" | "three" | "unavailable">("layered");
+  const [, setRenderer] = useState<"layered" | "three" | "unavailable">("layered");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
@@ -304,52 +304,6 @@ export function MarketingFilm() {
       </section>
       <FinalCta />
       </div>
-      <aside className="controls" aria-label="AERI playground">
-        <div className="controlHeading">
-          <span className="statusDot" />
-          <strong>AERI, your little guardian</strong>
-          <span className="liveLabel">Interactive demo</span>
-        </div>
-        <div className="expressions" role="group" aria-label="Preview a decision">
-          {(
-            [
-              ["happy", "Allow"],
-              ["calm", "Review"],
-              ["shut", "Block"],
-            ] as const
-          ).map(([v, label]) => (
-            <button
-              key={v}
-              type="button"
-              disabled={!hydrated}
-              data-mood={v}
-              aria-pressed={mood === v}
-              onClick={() => setOverride(v)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="preferences">
-          <span>Hover or tap to say hello.</span>
-          <button
-            disabled={!hydrated || reduced}
-            aria-pressed={paused || reduced}
-            onClick={() => setPaused((v) => !v)}
-          >
-            {paused || reduced ? "Motion off" : "Motion on"}
-          </button>
-        </div>
-        <p className="controlNote" aria-live="polite">
-          {renderer === "unavailable"
-            ? "3D unavailable. Showing a static character."
-            : reduced
-              ? "Reduced motion enabled"
-              : override
-                ? AERI_LABELS[mood]
-                : "Try a decision to see AERI react."}
-        </p>
-      </aside>
       <div className="progress" aria-hidden="true">
         <span ref={progressBarRef} />
       </div>
@@ -359,6 +313,15 @@ export function MarketingFilm() {
         </a>
         <p>Autonomy, without losing control.</p>
         <span>Illustrative demo / No live transactions</span>
+        <button
+          type="button"
+          className="motionToggle"
+          disabled={!hydrated || reduced}
+          aria-pressed={paused || reduced}
+          onClick={() => setPaused((v) => !v)}
+        >
+          {paused || reduced ? "Motion off" : "Pause motion"}
+        </button>
       </footer>
     </main>
   );
