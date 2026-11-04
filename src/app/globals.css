@@ -33,6 +33,11 @@
   --display: var(--font-display), "Segoe UI", sans-serif;
   --body: var(--font-body), "Segoe UI", sans-serif;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Deep indigo for the one dark "decision" surface per screen. */
+  --ink-deep: #121f5c;
+  --ink-deep-2: #1f2f86;
+  /* Opal hairline: cyan to lilac to periwinkle, sampled from the concept art. */
+  --opal-edge: linear-gradient(135deg, #a4e8f6 0%, #cab2f6 50%, #b3c6fb 100%);
 }
 
 @theme inline {
@@ -59,6 +64,25 @@
   --font-body: var(--body);
   --ease-brand: var(--ease);
   --background-image-opal-wash: var(--opal-wash);
+  --color-ink-deep: var(--ink-deep);
+  --color-ink-deep-2: var(--ink-deep-2);
+
+  /*
+   * Elevation scale. Every level has an offset and a soft blur, tinted from the
+   * indigo ink (never neutral black), plus a 1px top highlight so a surface reads
+   * as a lit edge rather than a flat fill.
+   *   raise-1  resting card      raise-2  hover / selected
+   *   raise-3  floating (menus, sticky bars)   raise-ink  the dark decision surface
+   */
+  --shadow-raise-1:
+    inset 0 1px 0 #ffffffe6, 0 1px 2px #192b780d, 0 6px 16px -4px #3a4aa818;
+  --shadow-raise-2:
+    inset 0 1px 0 #fffffff2, 0 2px 4px #192b7810, 0 14px 32px -8px #3a4aa830;
+  --shadow-raise-3:
+    inset 0 1px 0 #ffffffcc, 0 4px 8px #192b7812, 0 24px 48px -12px #2a3a9a3d;
+  --shadow-raise-ink:
+    inset 0 1px 0 #ffffff26, 0 2px 4px #0a113a33, 0 22px 44px -14px #121f5c80;
+  --shadow-press: inset 0 2px 4px #192b7824;
 }
 
 /* Short staggered entrance. Motion-safe only; set --i on the element for the delay step. */
@@ -223,4 +247,127 @@
   7% { grid-template-rows: 1fr; opacity: 1; }
   92% { grid-template-rows: 1fr; opacity: 1; }
   100% { grid-template-rows: 0fr; opacity: 0; }
+}
+
+/* ---------- Surfaces ---------- */
+
+/* Console backdrop: saturated colour pools that stay fixed while content scrolls.
+   Glass is only as good as what it refracts, so these carry real hue. */
+.console-backdrop {
+  background:
+    radial-gradient(46rem 30rem at 6% -6%, #c9a8ff99, transparent 62%),
+    radial-gradient(40rem 28rem at 98% 2%, #8fe3f799, transparent 60%),
+    radial-gradient(44rem 30rem at 70% 108%, #a9bcff99, transparent 62%),
+    radial-gradient(30rem 22rem at 0% 96%, #ffd9f066, transparent 64%),
+    linear-gradient(165deg, #dfe8ff 0%, #e8e4ff 55%, #dcecff 100%);
+  background-attachment: fixed;
+}
+
+/*
+ * Glass. Three weights share one recipe: a translucent white body, a saturating blur of
+ * whatever sits behind, a bright 1px rim lit from the top, a faint inner rim at the bottom,
+ * and a tinted drop shadow. Heavier glass is more opaque, so text on it keeps its contrast.
+ */
+.glass,
+.glass-strong,
+.glass-thin {
+  -webkit-backdrop-filter: blur(24px) saturate(1.7);
+  backdrop-filter: blur(24px) saturate(1.7);
+  border: 1px solid #ffffffb3;
+}
+.glass {
+  background: linear-gradient(145deg, #ffffffb8 0%, #ffffff80 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffffe6,
+    inset 0 -1px 0 #ffffff40,
+    0 1px 2px #192b780d,
+    0 14px 34px -10px #3a4aa82e;
+}
+.glass-strong {
+  background: linear-gradient(145deg, #ffffffe0 0%, #ffffffa8 100%);
+  box-shadow:
+    inset 0 1px 0 #fffffff2,
+    inset 0 -1px 0 #ffffff59,
+    0 2px 4px #192b7812,
+    0 28px 60px -16px #2a3a9a47;
+}
+.glass-thin {
+  background: linear-gradient(145deg, #ffffff73 0%, #ffffff40 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffffb3,
+    0 8px 22px -12px #3a4aa826;
+}
+
+/* No blur support, or the user asked for less transparency: fall back to near-solid white. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .glass-strong,
+  .glass-thin {
+    background: #ffffffeb;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-strong,
+  .glass-thin {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #ffffffed;
+  }
+}
+
+/* Opal hairline edge. Painted by a masked pseudo-element so the card keeps its own fill and radius. */
+.opal-edge {
+  position: relative;
+}
+.opal-edge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--opal-edge);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* The dark decision surface: depth from a light source at the top left, not from a flat fill. */
+.ink-surface {
+  background:
+    linear-gradient(180deg, #ffffff24 0%, #ffffff00 38%),
+    radial-gradient(28rem 14rem at 0% 0%, #4a5bd655, transparent 70%),
+    radial-gradient(22rem 12rem at 100% 100%, #cab2f633, transparent 70%),
+    linear-gradient(160deg, var(--ink-deep-2) 0%, var(--ink-deep) 100%);
+  color: #f5f8ff;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .lift {
+    transition:
+      transform 0.25s var(--ease),
+      box-shadow 0.25s var(--ease);
+  }
+  .lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-raise-2);
+  }
+}
+
+/* ---------- Browser surfaces ---------- */
+@layer base {
+  html {
+    scrollbar-color: #b3c6fb transparent;
+    scrollbar-width: thin;
+  }
+  input,
+  textarea {
+    caret-color: var(--brand-indigo);
+  }
+  ::placeholder {
+    color: #526492b3;
+  }
 }

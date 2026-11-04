@@ -2,22 +2,39 @@ import type { ElementType, ReactNode } from "react";
 
 type CardProps = {
   as?: ElementType;
-  /** attention = a human needs to look at this. */
-  tone?: "default" | "attention" | "danger" | "muted";
+  /**
+   * default   resting surface
+   * featured  the one card a screen is about: opal hairline edge, higher elevation
+   * attention a human needs to look at this
+   * danger    something failed closed
+   * muted     recessed, for secondary groups
+   */
+  tone?: "default" | "featured" | "attention" | "danger" | "muted";
+  /** Lifts on hover. Use only when the whole card is a target. */
+  interactive?: boolean;
   className?: string;
   children: ReactNode;
 };
 
 const TONE = {
-  default: "border-white/80 bg-white shadow-[0_1px_2px_#192b780a,0_12px_32px_#4a5bbd14]",
-  attention: "border-warn/50 bg-white shadow-[0_0_0_3px_#c48a1214,0_1px_2px_#192b780a,0_12px_32px_#c48a1214]",
-  danger: "border-bad/40 bg-white shadow-[0_0_0_3px_#d6455d14,0_1px_2px_#192b780a]",
-  muted: "border-brand-indigo/10 bg-brand-pearl/60",
+  default: "glass",
+  featured: "glass-strong opal-edge",
+  attention: "glass ring-4 ring-warn/15 !border-warn/45",
+  danger: "glass ring-4 ring-bad/15 !border-bad/40",
+  muted: "glass-thin",
 } as const;
 
-export function Card({ as: Tag = "div", tone = "default", className = "", children }: CardProps) {
+export function Card({
+  as: Tag = "div",
+  tone = "default",
+  interactive = false,
+  className = "",
+  children,
+}: CardProps) {
   return (
-    <Tag className={`rounded-xl border p-4 sm:p-5 ${TONE[tone]} ${className}`.trim()}>
+    <Tag
+      className={`rounded-3xl p-4 sm:p-5 ${TONE[tone]} ${interactive ? "lift" : ""} ${className}`.trim()}
+    >
       {children}
     </Tag>
   );
@@ -36,8 +53,8 @@ export function SectionHeading({
   return (
     <div className="flex flex-wrap items-end justify-between gap-2">
       <div>
-        <h2 className="font-display text-lg font-semibold tracking-tight">{title}</h2>
-        {hint ? <p className="mt-0.5 text-sm text-brand-muted">{hint}</p> : null}
+        <h2 className="font-display text-xl font-semibold tracking-tight">{title}</h2>
+        {hint ? <p className="mt-1 text-sm text-brand-muted">{hint}</p> : null}
       </div>
       {action}
     </div>

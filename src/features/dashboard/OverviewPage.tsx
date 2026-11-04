@@ -12,6 +12,7 @@ import { INITIAL_TRANSACTIONS } from "@/features/transactions/mockTransactions";
 import { OUTCOME_LABEL, OUTCOME_TONE } from "@/features/transactions/outcome";
 import type { Decision } from "@/lib/domain/decision";
 import { formatAmount, formatUtc, toNumber } from "@/lib/format";
+import { ActivityChart, type ActivityPoint } from "./ActivityChart";
 import { OverviewHero } from "./OverviewHero";
 
 /** The demo "today". Fixed so server and browser render identical text. */
@@ -43,6 +44,17 @@ export function OverviewPage() {
     REVIEW: count("REVIEW"),
     BLOCK: count("BLOCK"),
   };
+
+  const points: ActivityPoint[] = [...today]
+    .sort((a, b) => a.requestedAt.localeCompare(b.requestedAt))
+    .map((tx) => ({
+      id: tx.id,
+      at: tx.requestedAt,
+      amount: toNumber(tx.amount),
+      decision: tx.decision,
+      label: `${tx.agentName} to ${tx.providerName}`,
+    }));
+  const chartAsset = today[0]?.asset ?? "USDC";
 
   const activeAgents = INITIAL_AGENTS.filter((a) => a.status === "ACTIVE").length;
   const pausedAgents = INITIAL_AGENTS.filter((a) => a.status === "PAUSED");
@@ -121,6 +133,15 @@ export function OverviewPage() {
         </Card>
       </div>
 
+      {points.length > 0 ? (
+        <div className="rise space-y-3" style={step(2)}>
+          <SectionHeading title="Today's requests" hint="One bar per request. Height is the amount; each bar opens its audit trail." />
+          <Card>
+            <ActivityChart points={points} asset={chartAsset} />
+          </Card>
+        </div>
+      ) : null}
+
       {attention.length > 0 ? (
         <div className="rise space-y-3" style={step(2)}>
           <SectionHeading title="Needs attention" hint="Things only a person can resolve." />
@@ -164,7 +185,7 @@ export function OverviewPage() {
                 <li key={tx.id}>
                   <Link
                     href={`/transactions?tx=${tx.id}`}
-                    className="flex flex-wrap items-center gap-3 px-4 py-3 transition-colors duration-150 first:rounded-t-xl last:rounded-b-xl hover:bg-brand-pearl"
+                    className="flex flex-wrap items-center gap-3 px-4 py-3 transition-colors duration-150 first:rounded-t-3xl last:rounded-b-3xl hover:bg-white/60"
                   >
                     <span
                       aria-hidden="true"

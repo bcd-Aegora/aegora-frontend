@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger" | "dangerSolid" | "link";
+type Variant = "primary" | "approve" | "secondary" | "ghost" | "danger" | "dangerSolid" | "link";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: Variant;
@@ -8,19 +8,21 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const BASE =
-  "inline-flex items-center justify-center gap-2 transition duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100";
+  "inline-flex items-center justify-center gap-2 transition duration-150 ease-[var(--ease)] active:translate-y-px active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 disabled:active:translate-y-0";
+
+/* Solid buttons carry a lit top edge and a tinted drop shadow, so they read as pressable. */
+const SOLID = "min-h-11 rounded-xl border border-white/25 px-4 py-2.5 text-sm font-semibold text-white";
 
 const VARIANT: Record<Variant, string> = {
-  primary:
-    "min-h-11 rounded-lg bg-brand-indigo px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-indigo-hover",
+  primary: `${SOLID} bg-[linear-gradient(180deg,#2e43b4_0%,#192b78_100%)] shadow-[inset_0_1px_0_#ffffff33,0_1px_2px_#192b7840,0_8px_16px_-6px_#192b7866] hover:brightness-110`,
+  approve: `${SOLID} bg-[linear-gradient(180deg,#1f9fc2_0%,#157a96_100%)] shadow-[inset_0_1px_0_#ffffff40,0_1px_2px_#0b465940,0_8px_16px_-6px_#157a9680] hover:brightness-110`,
   secondary:
-    "min-h-11 rounded-lg border border-brand-indigo/20 bg-white px-4 py-2.5 text-sm font-semibold text-brand-indigo hover:bg-brand-ice",
+    "glass min-h-11 rounded-xl px-4 py-2.5 text-sm font-semibold text-brand-indigo hover:brightness-105",
   ghost:
-    "min-h-11 rounded-lg border-0 bg-transparent px-3 py-2 text-sm font-medium text-brand-indigo hover:bg-brand-ice md:min-h-9",
+    "min-h-11 rounded-xl border-0 bg-transparent px-3 py-2 text-sm font-medium text-brand-indigo hover:bg-white/70 md:min-h-9",
   danger:
-    "min-h-11 rounded-lg border border-bad-ink/25 bg-white px-3 py-2 text-sm font-semibold text-bad-ink hover:bg-bad-soft md:min-h-9",
-  dangerSolid:
-    "min-h-11 rounded-lg bg-bad-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#6f1823]",
+    "glass min-h-11 rounded-xl !border-bad-ink/25 px-3 py-2 text-sm font-semibold text-bad-ink hover:brightness-105 md:min-h-9",
+  dangerSolid: `${SOLID} bg-[linear-gradient(180deg,#b3283a_0%,#8c1f2b_100%)] shadow-[inset_0_1px_0_#ffffff33,0_1px_2px_#8c1f2b50,0_8px_16px_-6px_#8c1f2b73] hover:brightness-110`,
   link: "border-0 bg-transparent p-0 text-sm text-brand-indigo underline underline-offset-2",
 };
 

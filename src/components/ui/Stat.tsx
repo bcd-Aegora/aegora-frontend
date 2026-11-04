@@ -15,23 +15,21 @@ type StatProps = {
 export function Stat({ label, value, hint, href, attention, bare }: StatProps) {
   const body = (
     <>
-      <span className="text-sm text-brand-muted">{label}</span>
-      <strong className="font-display text-3xl font-bold tracking-tight text-brand-indigo tabular-nums sm:text-4xl">
+      <span className="text-xs font-semibold tracking-wide text-brand-muted uppercase">{label}</span>
+      <strong className="mt-1 font-display text-3xl font-bold tracking-tight text-brand-indigo tabular-nums sm:text-4xl">
         {value}
       </strong>
-      {hint ? <span className="text-xs text-brand-muted">{hint}</span> : null}
+      {hint ? <span className="mt-0.5 text-xs text-brand-muted">{hint}</span> : null}
     </>
   );
   const classes = bare
-    ? `flex h-full flex-col gap-1 px-4 py-4 text-ink ${attention ? "bg-warn-soft/50" : ""}`
-    : `flex h-full flex-col gap-1 rounded-xl border bg-white px-4 py-4 text-ink shadow-[0_1px_2px_#192b780a] ${
-        attention ? "border-warn/50" : "border-brand-indigo/10"
-      }`;
+    ? `flex h-full flex-col px-5 py-4 text-ink ${attention ? "bg-warn-soft/60" : ""}`
+    : `glass flex h-full flex-col rounded-3xl px-5 py-4 text-ink ${attention ? "!border-warn/50" : ""}`;
   if (!href) return <div className={classes}>{body}</div>;
   return (
     <Link
       href={href}
-      className={`${classes} transition duration-150 hover:border-brand-indigo/30 hover:bg-brand-pearl active:scale-[0.99]`}
+      className={`${classes} transition duration-200 ease-[var(--ease)] hover:brightness-105 active:scale-[0.99]`}
     >
       {body}
     </Link>

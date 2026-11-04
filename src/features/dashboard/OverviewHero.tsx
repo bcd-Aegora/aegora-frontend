@@ -42,7 +42,7 @@ export function OverviewHero({ pendingCount, decisionCounts, spent, dailyBudget,
       aria-labelledby="overview-title"
       onPointerMove={look}
       onPointerLeave={rest}
-      className="rise relative overflow-hidden rounded-xl border border-white/80 bg-[linear-gradient(135deg,#f9fbff_0%,#ede8ff_58%,#dcf1ff_100%)] p-5 shadow-[0_1px_2px_#192b780a,0_20px_50px_#4a5bbd1f] sm:p-7"
+      className="rise glass-strong relative overflow-hidden rounded-[2rem] p-5 sm:p-8"
     >
       <div
         aria-hidden="true"
@@ -72,13 +72,13 @@ export function OverviewHero({ pendingCount, decisionCounts, spent, dailyBudget,
             <div className="mt-4 flex flex-wrap gap-2">
               <Link
                 href="/approvals"
-                className="inline-flex min-h-11 items-center rounded-lg bg-brand-indigo px-4 text-sm font-semibold text-white transition duration-150 hover:bg-brand-indigo-hover active:scale-[0.98]"
+                className="inline-flex min-h-11 items-center rounded-xl border border-white/25 bg-[linear-gradient(180deg,#2e43b4_0%,#192b78_100%)] px-4 text-sm font-semibold text-white shadow-[inset_0_1px_0_#ffffff33,0_1px_2px_#192b7840,0_8px_16px_-6px_#192b7866] transition duration-150 hover:brightness-110 active:scale-[0.98]"
               >
                 {waiting ? `Review ${pendingCount} waiting` : "Open approvals"}
               </Link>
               <Link
                 href="/transactions"
-                className="inline-flex min-h-11 items-center rounded-lg border border-brand-indigo/20 bg-white/80 px-4 text-sm font-semibold text-brand-indigo transition duration-150 hover:bg-white active:scale-[0.98]"
+                className="glass inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold text-brand-indigo transition duration-150 hover:brightness-105 active:scale-[0.98]"
               >
                 See all requests
               </Link>
@@ -86,12 +86,12 @@ export function OverviewHero({ pendingCount, decisionCounts, spent, dailyBudget,
           </div>
         </div>
 
-        <div className="space-y-5 rounded-xl border border-white/80 bg-white/75 p-4 sm:p-5">
+        <div className="glass space-y-5 rounded-3xl p-4 sm:p-5">
           <div>
             <h2 className="mb-3 font-display text-base font-semibold tracking-tight">Decisions today</h2>
             <DecisionSplit counts={decisionCounts} />
           </div>
-          <div className="border-t border-brand-indigo/10 pt-4">
+          <div className="border-t border-white/70 pt-4">
             <Meter
               label="Daily budget used"
               used={spent}

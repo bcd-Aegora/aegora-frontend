@@ -25,7 +25,7 @@ export function Notice({
   return (
     <div
       role={tone === "danger" ? "alert" : "status"}
-      className={`rounded-lg border px-3 py-2.5 text-sm ${TONE[tone]} ${className}`.trim()}
+      className={`glass rounded-2xl px-3.5 py-3 text-sm ${TONE[tone]} ${className}`.trim()}
     >
       {children}
     </div>

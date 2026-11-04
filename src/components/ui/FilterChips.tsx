@@ -23,8 +23,8 @@ export function FilterChips<T extends string>({ label, options, value, onChange 
             aria-pressed={selected}
             className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm transition md:min-h-10 ${
               selected
-                ? "border-brand-indigo bg-brand-indigo font-semibold text-white"
-                : "border-brand-indigo/15 bg-white text-brand-indigo hover:border-brand-indigo/35"
+                ? "border-brand-indigo bg-brand-indigo font-semibold text-white shadow-[0_6px_14px_-6px_#192b7866]"
+                : "glass text-brand-indigo hover:brightness-105"
             }`}
           >
             {option.label}

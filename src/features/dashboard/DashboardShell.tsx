@@ -18,7 +18,7 @@ type Props = {
  */
 export function DashboardShell({ session, children }: Props) {
   return (
-    <div className="min-h-dvh bg-opal-wash text-ink md:grid md:grid-cols-[15rem_minmax(0,1fr)] lg:grid-cols-[16.5rem_minmax(0,1fr)]">
+    <div className="console-backdrop min-h-dvh text-ink md:grid md:grid-cols-[15rem_minmax(0,1fr)] lg:grid-cols-[16.5rem_minmax(0,1fr)]">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-brand-indigo focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
@@ -26,7 +26,7 @@ export function DashboardShell({ session, children }: Props) {
         Skip to content
       </a>
 
-      <aside className="hidden border-r border-brand-indigo/10 bg-white/90 md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:gap-8 md:overflow-y-auto md:px-3 md:py-5">
+      <aside className="hidden glass !rounded-none !border-y-0 !border-l-0 shadow-[12px_0_40px_-20px_#3a4aa83d] md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:gap-8 md:overflow-y-auto md:px-3 md:py-5">
         <Link href="/overview" aria-label="Aegora overview" className="px-3">
           <BrandWordmark />
         </Link>
@@ -43,7 +43,7 @@ export function DashboardShell({ session, children }: Props) {
           payment is ever sent.
         </p>
 
-        <div className="sticky top-0 z-30 border-b border-brand-indigo/10 bg-white/95">
+        <div className="sticky top-0 z-30 glass !rounded-none !border-x-0 !border-t-0">
           <div className="flex min-h-14 items-center justify-between gap-3 px-4 sm:px-6 md:px-8">
             <Link href="/overview" aria-label="Aegora overview" className="min-w-0 shrink md:hidden">
               <BrandWordmark />
@@ -56,7 +56,7 @@ export function DashboardShell({ session, children }: Props) {
             </div>
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
               <CommandPalette />
-              <span className="hidden items-center gap-1.5 rounded-full bg-brand-lilac-soft px-2.5 py-1 text-xs font-semibold text-brand-indigo sm:inline-flex">
+              <span className="hidden items-center gap-1.5 rounded-full bg-brand-lilac-soft px-2.5 py-1 text-xs font-semibold text-brand-indigo ring-1 ring-inset ring-brand-lilac/60 sm:inline-flex">
                 <span className="h-1.5 w-1.5 rounded-full bg-ok" aria-hidden="true" />
                 Base Sepolia
               </span>
@@ -67,7 +67,7 @@ export function DashboardShell({ session, children }: Props) {
               </form>
             </div>
           </div>
-          <div className="border-t border-brand-indigo/10 md:hidden">
+          <div className="border-t border-white/60 md:hidden">
             <ConsoleNav variant="bar" />
           </div>
         </div>
