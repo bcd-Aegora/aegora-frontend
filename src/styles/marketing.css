@@ -57,7 +57,7 @@
 .expressions svg { width: 17px; height: 17px; }
 .expressions button[data-mood="happy"][aria-pressed="true"] { background: #d0eceb; color: #184f59; }
 .expressions button[data-mood="calm"][aria-pressed="true"] { background: #f4e6bf; color: #644b17; }
-.expressions button[data-mood="shut"][aria-pressed="true"] { background: #f7dbe3; color: #7a2843; }
+.expressions button[data-mood="shut"][aria-pressed="true"] { background: #ffe5e0; color: #8c1f2b; }
 .preferences { display: flex; align-items: center; justify-content: space-between; margin-top: 9px; gap: 10px; }
 .preferences div { display: flex; }.preferences button { background: transparent; min-height: 36px; padding: 8px 10px; border-radius: 6px; font-size: .7rem; }
 .preferences button[aria-pressed="true"] { background: #dfe7f5; }

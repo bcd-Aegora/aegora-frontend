@@ -67,7 +67,7 @@ export function EvidenceBento() {
               <span className="rounded-full bg-[#fff0c4] px-4 py-1.5 text-sm font-semibold text-[#644b17]">
                 Review
               </span>
-              <span className="rounded-full bg-[#ffd8e2] px-4 py-1.5 text-sm font-semibold text-[#7a2843]">
+              <span className="rounded-full bg-[#ffe5e0] px-4 py-1.5 text-sm font-semibold text-[#8c1f2b]">
                 Block
               </span>
             </div>

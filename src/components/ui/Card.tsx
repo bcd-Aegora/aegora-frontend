@@ -9,15 +9,15 @@ type CardProps = {
 };
 
 const TONE = {
-  default: "border-brand-indigo/10 bg-white shadow-[0_1px_2px_#192b780a,0_8px_24px_#192b7808]",
-  attention: "border-warn/40 bg-white shadow-[0_1px_2px_#192b780a,0_8px_24px_#c48a1214]",
-  danger: "border-bad/30 bg-white shadow-[0_1px_2px_#192b780a]",
+  default: "border-white/80 bg-white shadow-[0_1px_2px_#192b780a,0_12px_32px_#4a5bbd14]",
+  attention: "border-warn/50 bg-white shadow-[0_0_0_3px_#c48a1214,0_1px_2px_#192b780a,0_12px_32px_#c48a1214]",
+  danger: "border-bad/40 bg-white shadow-[0_0_0_3px_#d6455d14,0_1px_2px_#192b780a]",
   muted: "border-brand-indigo/10 bg-brand-pearl/60",
 } as const;
 
 export function Card({ as: Tag = "div", tone = "default", className = "", children }: CardProps) {
   return (
-    <Tag className={`rounded-2xl border p-4 sm:p-5 ${TONE[tone]} ${className}`.trim()}>
+    <Tag className={`rounded-xl border p-4 sm:p-5 ${TONE[tone]} ${className}`.trim()}>
       {children}
     </Tag>
   );

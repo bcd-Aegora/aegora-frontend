@@ -11,31 +11,35 @@ const GROUPS = ["Govern", "Money", "Workspace"] as const;
 /**
  * Reads the live pathname so the active item updates on every client-side navigation.
  * (A server layout does not re-render between sibling pages, so it cannot do this.)
+ *
+ * `rail` = grouped vertical list for the desktop sidebar.
+ * `bar`  = one scrolling row for phones.
  */
-export function ConsoleNav() {
+export function ConsoleNav({ variant }: { variant: "rail" | "bar" }) {
   const pathname = usePathname();
   const pendingCount = usePendingApprovals().length;
   const badgeFor = (href: string) => (href === "/approvals" ? pendingCount : 0);
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
+  if (variant === "bar") {
+    return (
+      <nav aria-label="Console" className="overflow-x-auto px-2 py-1.5 [scrollbar-width:none]">
+        <ul className="flex gap-1">
+          {DASHBOARD_NAV.map((item) => (
+            <li key={item.href} className="shrink-0">
+              <NavLink item={item} active={isActive(item.href)} badge={badgeFor(item.href)} />
+            </li>
+          ))}
+        </ul>
+      </nav>
+    );
+  }
+
   return (
-    <nav
-      aria-label="Console"
-      className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:thin] md:mx-0 md:flex-col md:gap-5 md:overflow-visible md:px-0 md:pb-0"
-    >
-      {/* Mobile: one scrolling row. Desktop: grouped columns. */}
-      <ul className="flex gap-1 md:hidden">
-        {DASHBOARD_NAV.map((item) => (
-          <li key={item.href} className="shrink-0">
-            <NavLink item={item} active={isActive(item.href)} badge={badgeFor(item.href)} />
-          </li>
-        ))}
-      </ul>
+    <nav aria-label="Console" className="grid gap-6">
       {GROUPS.map((group) => (
-        <div key={group} className="hidden md:block">
-          <p className="px-3 pb-1.5 text-[0.68rem] font-semibold tracking-[0.12em] text-brand-muted uppercase">
-            {group}
-          </p>
+        <div key={group}>
+          <p className="px-3 pb-1.5 text-xs font-medium text-brand-muted">{group}</p>
           <ul className="grid gap-0.5">
             {DASHBOARD_NAV.filter((item) => item.group === group).map((item) => (
               <li key={item.href}>
@@ -62,24 +66,16 @@ function NavLink({
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className={`group flex min-h-11 items-center gap-2.5 rounded-xl p-1.5 pr-3 text-sm transition md:min-h-11 ${
+      className={`flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors duration-150 ${
         active
-          ? "bg-white font-semibold text-brand-indigo shadow-[0_1px_2px_#192b780f,0_8px_20px_#192b7814] ring-1 ring-brand-indigo/10"
-          : "text-brand-muted hover:bg-white/70 hover:text-brand-indigo"
+          ? "bg-brand-lilac-soft font-semibold text-brand-indigo"
+          : "text-brand-muted hover:bg-white/80 hover:text-brand-indigo"
       }`}
     >
-      <span
-        className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg transition ${
-          active
-            ? "bg-brand-indigo text-white"
-            : "bg-brand-ice text-brand-indigo/70 group-hover:text-brand-indigo"
-        }`}
-      >
-        <NavIcon name={item.icon} />
-      </span>
+      <NavIcon name={item.icon} />
       {item.label}
       {badge > 0 ? (
-        <span className="ml-auto grid min-w-5 place-items-center rounded-full bg-warn px-1.5 text-[0.68rem] font-bold text-white tabular-nums">
+        <span className="ml-auto grid min-w-5 place-items-center rounded-full bg-warn-soft px-1.5 text-xs font-bold text-warn-ink tabular-nums">
           {badge}
           <span className="sr-only"> waiting</span>
         </span>

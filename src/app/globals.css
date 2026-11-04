@@ -13,16 +13,23 @@
   --brand-ice: #e5efff;
   --brand-lilac: #cab2f6;
   --brand-cyan: #a4e8f6;
-  /* Semantic state colors: ok = ALLOW/healthy, warn = REVIEW/attention, bad = BLOCK/failure. */
-  --ok: #2f8a68;
-  --ok-soft: #e7f4ef;
-  --ok-ink: #1d3b30;
+  --brand-periwinkle: #b3c6fb;
+  --brand-lilac-soft: #ece5ff;
+  /* Console backdrop: the concept's periwinkle-to-lilac field, lightened so text stays AA. */
+  --opal-wash: linear-gradient(165deg, #dce6ff 0%, #e5e3ff 55%, #d9eaff 100%);
+  /*
+   * Semantic state colors, sampled from aeri-opal-approved-concept.png:
+   * ok = ALLOW (cyan), warn = REVIEW (amber), bad = BLOCK (coral).
+   */
+  --ok: #1a8fb0;
+  --ok-soft: #dcf6fb;
+  --ok-ink: #0b4659;
   --warn: #c48a12;
-  --warn-soft: #fff0c4;
+  --warn-soft: #fff1bf;
   --warn-ink: #644b17;
-  --bad: #c2456b;
-  --bad-soft: #ffe9ef;
-  --bad-ink: #7a2843;
+  --bad: #d93f45;
+  --bad-soft: #ffe5e0;
+  --bad-ink: #8c1f2b;
   --display: var(--font-display), "Segoe UI", sans-serif;
   --body: var(--font-body), "Segoe UI", sans-serif;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -37,6 +44,8 @@
   --color-brand-ice: var(--brand-ice);
   --color-brand-lilac: var(--brand-lilac);
   --color-brand-cyan: var(--brand-cyan);
+  --color-brand-periwinkle: var(--brand-periwinkle);
+  --color-brand-lilac-soft: var(--brand-lilac-soft);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
   --color-ok-ink: var(--ok-ink);
@@ -49,6 +58,70 @@
   --font-display: var(--display);
   --font-body: var(--body);
   --ease-brand: var(--ease);
+  --background-image-opal-wash: var(--opal-wash);
+}
+
+/* Short staggered entrance. Motion-safe only; set --i on the element for the delay step. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Bars and meters wipe in from the left so a change in money or decisions is noticed. */
+@keyframes reveal-x {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 0.55s var(--ease) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+
+  .reveal-x {
+    animation: reveal-x 0.9s var(--ease) 0.25s both;
+  }
+
+  .page-in {
+    animation: page-in 0.35s var(--ease) both;
+  }
+
+  .palette[open] {
+    animation: pop 0.2s var(--ease) both;
+  }
 }
 
 @layer base {
@@ -99,4 +172,19 @@
     max-width: 100%;
     display: block;
   }
+}
+
+/* Keyboard-shortcut hint chip used by queue pages. */
+.kbd {
+  display: inline-grid;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  place-items: center;
+  padding: 0 0.3rem;
+  border: 1px solid color-mix(in srgb, var(--brand-indigo) 18%, transparent);
+  border-bottom-width: 2px;
+  border-radius: 0.4rem;
+  background: #fff;
+  font: 600 0.7rem/1 var(--font-sans, inherit);
+  color: var(--brand-indigo);
 }

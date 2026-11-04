@@ -25,7 +25,7 @@ export function Meter({ label, used, limit, valueText }: MeterProps) {
         className="mt-1.5 h-2 overflow-hidden rounded-full bg-brand-ice"
       >
         <div
-          className={`h-full rounded-full transition-[width] duration-500 ${hot ? "bg-warn" : "bg-brand-indigo"}`}
+          className={`reveal-x h-full rounded-full transition-[width] duration-500 ${hot ? "bg-warn" : "bg-gradient-to-r from-brand-indigo to-[#8b8ff0]"}`}
           style={{ width: `${Math.round(ratio * 100)}%` }}
         />
       </div>

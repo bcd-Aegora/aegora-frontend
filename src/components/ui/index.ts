@@ -1,5 +1,6 @@
 export { Button } from "./Button";
 export { Card, SectionHeading } from "./Card";
+export { CountUp } from "./CountUp";
 export { DecisionBadge } from "./DecisionBadge";
 export { EmptyState } from "./EmptyState";
 export { Facts } from "./Facts";

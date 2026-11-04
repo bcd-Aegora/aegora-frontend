@@ -264,8 +264,8 @@
   }
 
   .auth-isMet {
-    background: #e7f4ef !important;
-    color: #1d3b30 !important;
+    background: #dcf6fb !important;
+    color: #0b4659 !important;
   }
 
   .auth-primary {
@@ -323,7 +323,7 @@
   }
 
   .auth-noteError {
-    color: #7a2843;
+    color: #8c1f2b;
   }
 
   .auth-footerLinks {
