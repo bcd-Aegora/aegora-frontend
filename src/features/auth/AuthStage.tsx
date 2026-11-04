@@ -6,7 +6,7 @@ import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 
 type AuthStageProps = {
   caption: React.ReactNode;
-  activity?: "idle" | "typing" | "private";
+  activity?: "idle" | "typing" | "private" | "error";
 };
 
 export function AuthStage({ caption, activity = "idle" }: AuthStageProps) {
@@ -81,7 +81,6 @@ export function AuthStage({ caption, activity = "idle" }: AuthStageProps) {
       onPointerLeave={reduced ? undefined : onLeave}
     >
       <div className="auth-stageHeading">
-        <span>MEET AERI</span>
         <h2>
           Big possibilities.
           <br />
@@ -105,11 +104,11 @@ export function AuthStage({ caption, activity = "idle" }: AuthStageProps) {
           pulseTimer.current = setTimeout(() => setPulse(false), 900);
         }}
       >
-        <AeriMascot mood={pulse ? "happy" : "idle"} pulse={pulse} motion={gaze} renderMode="three" paused={reduced} />
+        <AeriMascot mood={activity === "error" ? "calm" : pulse ? "happy" : "idle"} pulse={pulse} motion={gaze} renderMode="three" paused={reduced} />
       </button>
       <div className="auth-stageFooter">
         <p className="auth-caption">{caption}</p>
-        <span className="auth-stageTag">{activity === "private" ? "I’ll look away while your password is visible." : activity === "typing" ? "Take your time. I’m right here." : pulse ? "Hello, human. Lovely to meet you." : "Tap AERI to say hello."}</span>
+        <span className="auth-stageTag">{activity === "error" ? "Almost. Check the message, then try again." : activity === "private" ? "I’ll look away while your password is visible." : activity === "typing" ? "Take your time. I’m right here." : pulse ? "Hello, human. Lovely to meet you." : "Tap AERI to say hello."}</span>
       </div>
     </section>
   );

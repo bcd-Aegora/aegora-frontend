@@ -9,7 +9,7 @@ type AuthShellProps = {
 };
 
 export function AuthShell({ mode }: AuthShellProps) {
-  const [activity, setActivity] = useState<"idle" | "typing" | "private">("idle");
+  const [activity, setActivity] = useState<"idle" | "typing" | "private" | "error">("idle");
   return (
     <main className="auth-split" data-mode={mode}>
       <AuthForm mode={mode} onActivity={setActivity} />

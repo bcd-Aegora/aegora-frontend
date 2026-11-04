@@ -20,6 +20,15 @@ type Props = {
   onRendererChange?: (renderer: "layered" | "three" | "unavailable") => void;
 };
 
+function hasWebGL(): boolean {
+  try {
+    const probe = document.createElement("canvas");
+    return Boolean(probe.getContext("webgl2") || probe.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+
 export function AeriMascot({
   mood = "idle",
   hot = false,
@@ -52,15 +61,23 @@ export function AeriMascot({
     };
     const lightDevice =
       device.connection?.saveData ||
-      (device.hardwareConcurrency > 0 && device.hardwareConcurrency <= 4) ||
-      (device.deviceMemory !== undefined && device.deviceMemory <= 4);
+      (device.hardwareConcurrency > 0 && device.hardwareConcurrency <= 2) ||
+      (device.deviceMemory !== undefined && device.deviceMemory <= 2);
     if (renderMode === "layered" || (renderMode === "auto" && lightDevice)) {
       latest.current.onRendererChange?.("layered");
       return;
     }
+    // Skip the three.js download entirely when this browser cannot create a WebGL context.
+    if (!hasWebGL()) {
+      latest.current.onRendererChange?.("unavailable");
+      return;
+    }
     let cancelled = false;
     let instance: AeriScene | null = null;
-    import("./createAeriScene")
+    const load = () => {
+      // Fetch the model in parallel with the three.js chunk instead of after it.
+      void fetch("/aeri/aeri.glb").catch(() => undefined);
+      return import("./createAeriScene")
       .then(({ createAeriScene }) => {
         if (cancelled || !canvas.current) return;
         instance = createAeriScene(
@@ -88,7 +105,15 @@ export function AeriMascot({
           latest.current.onRendererChange?.("unavailable");
         }
       });
+    };
+    // Wait until the browser is idle so the 3D download never competes with first paint.
+    const idleId =
+      typeof window.requestIdleCallback === "function"
+        ? window.requestIdleCallback(() => void load(), { timeout: 400 })
+        : window.setTimeout(() => void load(), 150);
     return () => {
+      if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idleId);
+      else window.clearTimeout(idleId);
       cancelled = true;
       instance?.dispose();
       scene.current = null;
@@ -142,23 +167,16 @@ export function AeriMascot({
       style={{ "--ex": `${eyeOffset?.x ?? 0}px`, "--ey": `${eyeOffset?.y ?? 0}px` } as CSSProperties}
     >
       <span className="aeri-shadow" aria-hidden="true" />
-      {renderMode === "layered" ? (
-        <Image
-          className={`aeri-layer aeri-artwork ${showThree ? "aeri-concealed" : ""}`}
-          src="/aeri/aegora-brand-mark.png"
-          width={1254}
-          height={1254}
-          alt=""
-          loading="eager"
-          sizes="(max-width: 760px) 73vw, 44vw"
-          draggable={false}
-        />
-      ) : (
-        <span className={`aeri-orb ${showThree ? "aeri-concealed" : ""}`} aria-hidden="true">
-          <i />
-          <i />
-        </span>
-      )}
+      <Image
+        className={`aeri-layer aeri-artwork ${showThree ? "aeri-concealed" : ""}`}
+        src="/aeri/aegora-brand-mark.png"
+        width={1254}
+        height={1254}
+        alt=""
+        loading="eager"
+        sizes="(max-width: 760px) 73vw, 44vw"
+        draggable={false}
+      />
       <canvas
         ref={canvas}
         className={`aeri-layer ${showThree ? "aeri-visible" : "aeri-concealed"}`}

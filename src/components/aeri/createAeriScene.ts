@@ -117,7 +117,10 @@ export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, 
   const targetColor = new THREE.Color(COLORS.idle);
   const target = { x: 0, y: 0, progress: 0, hot: false, pulse: false };
   let active = true, intersecting = true, disposed = false, failed = false, frame = 0, last = 0, elapsed = 0;
-  let rendered = false;
+  let rendered = false, modelDone = false, announced = false;
+  // Reveal only once the authored model (or a definitive fallback) is on screen, so the user
+  // never sees the stand-in shape swap into the real one.
+  const announce = () => { if (!announced && rendered && modelDone) { announced = true; onReady(); } };
   // Upgrade the lightweight loading model to the authored Blender geometry.
   canvas.dataset.model = "loading";
   const release = (root: THREE.Object3D) => root.traverse(object => {
@@ -136,7 +139,7 @@ export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, 
     const authoredBody = geometry("AERI_Body"), authoredRibbon = geometry("AERI_Ribbon");
     if (!authoredBody || !authoredRibbon) {
       authoredBody?.dispose(); authoredRibbon?.dispose(); release(gltf.scene);
-      canvas.dataset.model = "fallback"; return;
+      canvas.dataset.model = "fallback"; modelDone = true; announce(); return;
     }
     shell.geometry.dispose(); shell.geometry = authoredBody; opalRim.geometry = authoredBody;
     band.geometry.dispose(); band.geometry = authoredRibbon; band.rotation.set(0, 0, 0);
@@ -147,8 +150,9 @@ export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, 
       if (shape) idle.add(new THREE.Mesh(shape, name.endsWith("glint") ? glintMaterial : eyeMaterial));
     }
     release(gltf.scene); canvas.dataset.model = "blender-glb";
-    if (!failed) renderer.render(scene, camera);
-  }, undefined, () => { if (!disposed) canvas.dataset.model = "fallback"; });
+    if (!failed) { renderer.render(scene, camera); rendered = true; }
+    modelDone = true; announce();
+  }, undefined, () => { if (!disposed) { canvas.dataset.model = "fallback"; modelDone = true; announce(); } });
 
   const draw = (now: number) => {
     frame = 0;
@@ -173,7 +177,7 @@ export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, 
     bandMaterial.color.lerp(targetColor, alpha); bandMaterial.emissive.copy(bandMaterial.color);
     try {
       renderer.render(scene, camera);
-      if (!rendered) { rendered = true; onReady(); }
+      rendered = true; announce();
     } catch { failed = true; onFailure(); return; }
     frame = requestAnimationFrame(draw);
   };
@@ -203,7 +207,7 @@ export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, 
       if (!next && !failed) {
         body.rotation.set(0, 0, 0); body.position.y = 0;
         renderer.render(scene, camera);
-        if (!rendered) { rendered = true; onReady(); }
+        rendered = true; announce();
       }
       sync();
     },

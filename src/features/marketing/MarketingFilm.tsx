@@ -61,6 +61,18 @@ export function MarketingFilm() {
     [],
   );
 
+  // A reload should open on the hero, not wherever the visitor had scrolled to in the film.
+  // A #hash link still wins, so in-page anchors keep working.
+  useEffect(() => {
+    if (!("scrollRestoration" in history)) return;
+    const previous = history.scrollRestoration;
+    history.scrollRestoration = "manual";
+    if (!window.location.hash) window.scrollTo(0, 0);
+    return () => {
+      history.scrollRestoration = previous;
+    };
+  }, []);
+
   // Past the film: hide the floating AERI panel so it never sits on top of later sections.
   useEffect(() => {
     const el = afterRef.current;
@@ -176,7 +188,7 @@ export function MarketingFilm() {
         >
           <span className="mascotAura" aria-hidden="true" />
           <AeriMascot
-            renderMode="three"
+            renderMode="auto"
             mood={mood}
             hot={hot}
             pulse={pulse}

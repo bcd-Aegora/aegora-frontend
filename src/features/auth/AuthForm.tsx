@@ -11,7 +11,7 @@ import { FormEvent, useId, useState } from "react";
 
 type AuthFormProps = {
   mode: "login" | "signup";
-  onActivity?: (activity: "idle" | "typing" | "private") => void;
+  onActivity?: (activity: "idle" | "typing" | "private" | "error") => void;
 };
 
 type Note = { tone: "error" | "info"; text: string } | null;
@@ -69,6 +69,7 @@ export function AuthForm({ mode, onActivity }: AuthFormProps) {
         : validateSignUp({ email, password, workspace });
     if (validationError) {
       setNote({ tone: "error", text: validationError });
+      onActivity?.("error");
       setPending(false);
       return;
     }
@@ -82,6 +83,7 @@ export function AuthForm({ mode, onActivity }: AuthFormProps) {
     const result = mode === "login" ? await signInAction(payload) : await signUpAction(payload);
     if (result?.error) {
       setNote({ tone: "error", text: result.error });
+      onActivity?.("error");
       setPending(false);
     }
   };
@@ -99,7 +101,6 @@ export function AuthForm({ mode, onActivity }: AuthFormProps) {
 
       <div className="auth-sheet">
         <header className="auth-intro">
-          <p className="auth-kicker">{mode === "login" ? "Welcome back" : "Get started"}</p>
           <h1>{mode === "login" ? "Sign in to your workspace" : "Create your workspace"}</h1>
           <p className="auth-lede">
             {mode === "login"
