@@ -33,7 +33,7 @@ export function Card({
 }: CardProps) {
   return (
     <Tag
-      className={`ui-card ui-card--${tone} rounded-3xl p-4 sm:p-5 ${TONE[tone]} ${interactive ? "lift" : ""} ${className}`.trim()}
+      className={`ui-card ui-card--${tone} rounded-[1.35rem] p-4 sm:p-5 ${TONE[tone]} ${interactive ? "lift" : ""} ${className}`.trim()}
     >
       {children}
     </Tag>
@@ -51,10 +51,10 @@ export function SectionHeading({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-2">
-      <div>
-        <h2 className="font-display text-xl font-semibold tracking-tight">{title}</h2>
-        {hint ? <p className="mt-1 text-sm text-brand-muted">{hint}</p> : null}
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
+        <h2 className="font-display text-xl font-semibold tracking-tight text-ink">{title}</h2>
+        {hint ? <p className="mt-1 text-sm leading-relaxed text-brand-muted">{hint}</p> : null}
       </div>
       {action}
     </div>

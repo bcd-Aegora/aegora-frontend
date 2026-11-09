@@ -142,7 +142,7 @@ export function PoliciesPage() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-xl font-semibold tracking-tight">{policy.agentName}</h2>
+                      <h2 className="font-display text-xl font-semibold tracking-tight">{policy.agentName}</h2>
                       <StatusBadge tone={AGENT_TONE[policy.agentStatus]}>
                         {AGENT_LABEL[policy.agentStatus]}
                       </StatusBadge>

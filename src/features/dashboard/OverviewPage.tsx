@@ -97,7 +97,7 @@ export function OverviewPage() {
   );
 
   return (
-    <div className="console-overview space-y-8 sm:space-y-10">
+    <div className="console-overview space-y-9 sm:space-y-11">
       <OverviewHero
         pendingCount={pending.length}
         decisionCounts={decisionCounts}
@@ -108,8 +108,8 @@ export function OverviewPage() {
       />
 
       <div className="rise" style={step(1)}>
-        <Card className="!p-0">
-          <ul className="grid grid-cols-2 divide-brand-indigo/10 max-lg:[&>li]:border-brand-indigo/10 max-lg:[&>li:nth-child(even)]:border-l max-lg:[&>li:nth-child(n+3)]:border-t lg:grid-cols-4 lg:divide-x">
+        <Card tone="featured" className="opal-edge !p-0">
+          <ul className="grid grid-cols-2 divide-[#e4e8f4]/90 max-lg:[&>li]:border-[#e4e8f4]/90 max-lg:[&>li:nth-child(even)]:border-l max-lg:[&>li:nth-child(n+3)]:border-t lg:grid-cols-4 lg:divide-x">
             <li>
               <Stat bare label="Active agents" value={<CountUp value={activeAgents} />} hint={`${INITIAL_AGENTS.length} registered`} href="/agents" />
             </li>
@@ -199,7 +199,7 @@ export function OverviewPage() {
                 <li key={tx.id}>
                   <Link
                     href={`/transactions?tx=${tx.id}`}
-                    className="flex flex-wrap items-center gap-3 px-4 py-3 transition-colors duration-150 first:rounded-t-3xl last:rounded-b-3xl hover:bg-white/60"
+                    className="flex flex-wrap items-center gap-3 px-4 py-3.5 transition-colors duration-150 first:rounded-t-[1.15rem] last:rounded-b-[1.15rem] hover:bg-[#f6f8fd]"
                   >
                     <span
                       aria-hidden="true"

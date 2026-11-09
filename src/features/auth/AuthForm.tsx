@@ -17,7 +17,7 @@ type AuthFormProps = {
 type Note = { tone: "error" | "info"; text: string } | null;
 
 const inputClass =
-  "auth-input min-h-12 w-full rounded-2xl border border-brand-indigo/15 bg-white px-4 py-3 text-base text-ink shadow-[inset_0_1px_0_#fff] outline-none transition placeholder:text-brand-muted/70 focus:border-brand-indigo focus:shadow-[0_0_0_4px_#cab2f640] sm:text-[0.95rem]";
+  "auth-input min-h-12 w-full rounded-xl border border-[#cbd2e4] bg-white px-4 py-3 text-base text-ink shadow-[inset_0_1px_2px_#192b780c] outline-none transition placeholder:text-brand-muted/70 focus:border-[#5267ba] focus:shadow-[0_0_0_3px_#5267ba24] sm:text-[0.95rem]";
 
 export function AuthForm({ mode, onActivity }: AuthFormProps) {
   const searchParams = useSearchParams();

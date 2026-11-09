@@ -124,7 +124,7 @@ function TransactionRow({
           onClick={onToggle}
           aria-expanded={open}
           aria-controls={panelId}
-          className="grid w-full gap-2 p-4 pl-6 text-left transition hover:bg-white/60 sm:grid-cols-[1fr_auto] sm:items-center sm:p-5 sm:pl-7"
+          className="grid w-full gap-2 p-4 pl-6 text-left transition hover:bg-[#f6f8fd] sm:grid-cols-[1fr_auto] sm:items-center sm:p-5 sm:pl-7"
         >
           <span className="min-w-0">
             <span className="flex flex-wrap items-center gap-2">

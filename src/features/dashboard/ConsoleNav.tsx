@@ -23,11 +23,11 @@ export function ConsoleNav({ variant }: { variant: "rail" | "bar" }) {
 
   if (variant === "bar") {
     return (
-      <nav aria-label="Console" className="overflow-x-auto px-2 py-1.5 [scrollbar-width:none]">
-        <ul className="flex gap-1">
+      <nav aria-label="Console" className="overflow-x-auto px-2 py-1 [scrollbar-width:none]">
+        <ul className="flex items-center gap-0.5">
           {DASHBOARD_NAV.map((item) => (
             <li key={item.href} className="shrink-0">
-              <NavLink item={item} active={isActive(item.href)} badge={badgeFor(item.href)} />
+              <NavLink item={item} active={isActive(item.href)} badge={badgeFor(item.href)} compact />
             </li>
           ))}
         </ul>
@@ -36,10 +36,10 @@ export function ConsoleNav({ variant }: { variant: "rail" | "bar" }) {
   }
 
   return (
-    <nav aria-label="Console" className="grid gap-6">
+    <nav aria-label="Console" className="grid gap-5">
       {GROUPS.map((group) => (
         <div key={group}>
-          <p className="px-3 pb-1.5 text-xs font-semibold tracking-wide text-brand-muted">{group}</p>
+          <p className="console-nav-group px-3 pb-1.5">{group}</p>
           <ul className="grid gap-0.5">
             {DASHBOARD_NAV.filter((item) => item.group === group).map((item) => (
               <li key={item.href}>
@@ -57,25 +57,35 @@ function NavLink({
   item,
   active,
   badge,
+  compact = false,
 }: {
   item: (typeof DASHBOARD_NAV)[number];
   active: boolean;
   badge: number;
+  compact?: boolean;
 }) {
   return (
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className={`console-nav-link flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm transition duration-200 ease-[var(--ease)] ${
+      className={`console-nav-link flex items-center text-sm ${
+        compact
+          ? "h-9 gap-1.5 whitespace-nowrap px-2.5"
+          : "min-h-10 gap-2.5 px-3"
+      } ${
         active
-          ? "console-nav-active font-semibold text-brand-indigo"
-          : "text-brand-muted hover:bg-white/70 hover:text-brand-indigo"
+          ? "console-nav-active font-semibold"
+          : "font-medium text-[#2f3f78] hover:text-brand-indigo"
       }`}
     >
       <NavIcon name={item.icon} />
-      {item.label}
+      <span className="min-w-0 truncate">{item.label}</span>
       {badge > 0 ? (
-        <span className="ml-auto grid min-w-5 place-items-center rounded-full bg-warn-soft px-1.5 text-xs font-bold text-warn-ink tabular-nums">
+        <span
+          className={`grid min-w-5 place-items-center rounded-full px-1.5 text-[0.68rem] font-bold tabular-nums ${
+            compact ? "" : "ml-auto"
+          } ${active ? "bg-white/20 text-white" : "bg-warn-soft text-warn-ink"}`}
+        >
           {badge}
           <span className="sr-only"> waiting</span>
         </span>

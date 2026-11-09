@@ -136,7 +136,7 @@ export function AgentsPage() {
       <form
         onSubmit={onCreate}
         noValidate
-        className="grid gap-3 glass rounded-3xl p-4 md:grid-cols-[1fr_auto] md:items-end"
+        className="glass-strong opal-edge grid gap-3 rounded-[1.35rem] p-5 md:grid-cols-[1fr_auto] md:items-end"
       >
         <div className="grid gap-2">
           <label htmlFor={nameId} className="text-sm font-semibold">
@@ -144,7 +144,7 @@ export function AgentsPage() {
           </label>
           <input
             id={nameId}
-            className="min-h-11 w-full rounded-lg border border-brand-indigo/15 bg-brand-pearl px-3 text-base font-[inherit] text-ink outline-none focus:border-brand-indigo focus:shadow-[0_0_0_4px_#cab2f633] aria-[invalid=true]:border-bad sm:text-sm"
+            className="ui-field min-h-11 w-full rounded-xl border border-brand-indigo/15 bg-white px-3.5 text-base font-[inherit] text-ink outline-none sm:text-sm"
             name="name"
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -153,7 +153,7 @@ export function AgentsPage() {
             aria-invalid={nameError ? true : undefined}
             aria-describedby={nameError ? errorId : undefined}
           />
-          <p className="text-xs text-brand-muted">
+          <p className="text-xs leading-relaxed text-brand-muted">
             New agents start Active on Base Sepolia with a bounded test wallet.
           </p>
         </div>
@@ -184,7 +184,7 @@ export function AgentsPage() {
             return (
               <li
                 key={agent.id}
-                className="glass lift rounded-3xl p-4"
+                className="glass lift rounded-[1.35rem] p-4 sm:p-5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">

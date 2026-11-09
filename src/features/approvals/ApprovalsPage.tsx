@@ -198,21 +198,23 @@ export function ApprovalsPage({ reviewer }: { reviewer: string }) {
       ) : null}
 
       {waiting.length === 0 ? (
-        <Card tone="featured" className="rise flex flex-col items-center gap-2 py-10 text-center">
-          <div className="h-32 w-32" aria-hidden="true">
-            <AeriMascot mood="happy" renderMode="layered" />
+        <Card tone="featured" className="opal-edge rise flex flex-col items-center gap-3 py-12 text-center">
+          <div className="h-36 w-36" aria-hidden="true">
+            <AeriMascot mood="happy" renderMode="auto" />
           </div>
-          <h2 className="font-display text-xl font-semibold">Queue is clear</h2>
-          <p className="max-w-sm text-sm text-brand-muted">
+          <h2 className="font-display text-2xl font-semibold tracking-tight">Queue is clear</h2>
+          <p className="max-w-sm text-sm leading-relaxed text-brand-muted">
             New REVIEW requests from agents appear here the moment a policy sends them to a person.
           </p>
         </Card>
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)]">
           <div className="space-y-3 lg:sticky lg:top-24">
-            <div className="rise glass rounded-3xl p-4" style={step(0)}>
-              <p className="text-xs font-semibold tracking-wide text-brand-muted uppercase">Waiting for you</p>
-              <p className="mt-1 font-display text-3xl font-bold tracking-tight text-brand-indigo tabular-nums">
+            <div className="rise glass rounded-[1.15rem] p-4" style={step(0)}>
+              <p className="text-[0.7rem] font-semibold tracking-[0.04em] text-brand-muted uppercase">
+                Waiting for you
+              </p>
+              <p className="mt-1.5 font-display text-3xl font-bold tracking-tight text-brand-indigo tabular-nums">
                 <CountUp value={waiting.length} />
                 <span className="mx-2 text-brand-muted/60" aria-hidden="true">
                   ·
@@ -240,8 +242,10 @@ export function ApprovalsPage({ reviewer }: { reviewer: string }) {
                       type="button"
                       onClick={() => selectRow(entry.id)}
                       aria-current={selected ? "true" : undefined}
-                      className={`w-full rounded-3xl p-4 text-left transition duration-300 ease-[var(--ease)] ${
-                        selected ? "glass-strong opal-edge" : "glass-thin hover:-translate-y-0.5 hover:brightness-105"
+                      className={`w-full rounded-[1.15rem] p-4 text-left transition duration-200 ease-[var(--ease)] ${
+                        selected
+                          ? "glass-strong opal-edge"
+                          : "glass-thin hover:brightness-[1.02]"
                       }`}
                     >
                       <span className="flex items-baseline justify-between gap-3">
@@ -276,14 +280,14 @@ export function ApprovalsPage({ reviewer }: { reviewer: string }) {
               id="approval-detail"
               key={item.id}
               aria-label={`${item.agentName} wants to pay ${item.providerName}`}
-              className="rise scroll-mt-24 glass-strong overflow-hidden rounded-[2rem]"
+              className="rise scroll-mt-24 glass-strong opal-edge overflow-hidden rounded-[1.35rem]"
             >
               <header className="ink-surface p-5 sm:p-7">
                 <div className="flex flex-wrap items-center gap-2">
                   <DecisionBadge decision="REVIEW" />
                   <span className="text-xs text-white/75">Requested {formatUtc(item.requestedAt)}</span>
                 </div>
-                <h2 className="mt-3 text-xl font-semibold tracking-tight break-words sm:text-2xl">
+                <h2 className="mt-3 font-display text-xl font-semibold tracking-tight break-words sm:text-2xl">
                   {item.agentName} wants to pay {item.providerName}
                 </h2>
                 <p className="text-sm text-white/75">{item.serviceName}</p>

@@ -1,84 +1,558 @@
-/* Light console only. Marketing and authentication retain their own surfaces. */
+/* Premium light console — landing-adjacent opal world, calm work UI. */
 .console-backdrop {
-  --console-line: #dce0ee;
+  --console-rail-w: 15rem;
+  --console-banner-h: 1.8125rem; /* matches .console-demo-banner py-1.5 + text-xs */
+  --console-header-h: 3.5rem;
+  --console-chrome-h: calc(var(--console-banner-h) + var(--console-header-h));
+  --console-line: #cfd6ec;
+  --console-line-soft: #e3e7f5;
   --console-surface: #ffffff;
-  background: var(--opal-wash);
+  --console-pearl: linear-gradient(160deg, #ffffff 0%, #f8faff 42%, #eef3ff 100%);
+  --console-pearl-strong: linear-gradient(155deg, #ffffff 0%, #f5f8ff 48%, #ebeffe 100%);
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(42rem 28rem at 8% -4%, #b3c6fb55, transparent 58%),
+    radial-gradient(36rem 24rem at 92% 8%, #cab2f648, transparent 55%),
+    radial-gradient(40rem 30rem at 70% 100%, #a4e8f640, transparent 60%),
+    var(--opal-wash);
   color: var(--brand-indigo);
 }
-.console-backdrop.console-backdrop::before { display: none; }
+
+@media (min-width: 1024px) {
+  .console-backdrop {
+    --console-rail-w: 16rem;
+  }
+}
+
+.console-backdrop::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(18rem 14rem at 18% 42%, #ffffff80, transparent 70%),
+    radial-gradient(14rem 12rem at 86% 68%, #cab2f622, transparent 70%);
+}
+
+.console-backdrop .console-shell {
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .console-backdrop .console-shell {
+    display: grid;
+    grid-template-columns: var(--console-rail-w) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
 .console-backdrop .console-rail {
-  border-right: 1px solid var(--console-line);
-  background: #f5f8ff;
+  display: none;
 }
+
+@media (min-width: 768px) {
+  .console-backdrop .console-rail {
+    position: sticky;
+    /* Sit under the sticky banner + topbar chrome. */
+    top: var(--console-chrome-h);
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--console-chrome-h));
+    max-height: calc(100dvh - var(--console-chrome-h));
+    overflow: hidden;
+    border-right: 1px solid #d5dcf2;
+    background: linear-gradient(180deg, #f7f9fff5 0%, #eef3fff0 100%);
+    box-shadow: inset -1px 0 0 #ffffffb8;
+  }
+}
+
+.console-backdrop .console-rail-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(16rem 12rem at 0% 0%, #a4e8f622, transparent 65%),
+    radial-gradient(14rem 14rem at 100% 18%, #cab2f628, transparent 60%);
+}
+
+.console-backdrop .console-rail-scroll {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.25rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1rem 0.75rem 1.15rem;
+  scrollbar-width: thin;
+  scrollbar-color: #b3c6fb transparent;
+}
+
+.console-backdrop .console-rail-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.console-backdrop .console-rail-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #b3c6fb88;
+}
+
+.console-backdrop .console-rail-footnote {
+  margin-top: auto;
+  flex-shrink: 0;
+  border-radius: 14px;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid #d9dff4;
+  background: linear-gradient(145deg, #ffffffd8, #eef2ffcc);
+  color: var(--brand-muted);
+  font-size: 0.72rem;
+  line-height: 1.45;
+  box-shadow: inset 0 1px 0 #fffffff0;
+}
+
+.console-backdrop .console-network-chip {
+  border-radius: 999px;
+  padding: 0.3rem 0.7rem;
+  background: linear-gradient(145deg, #ffffff, #f3f6ff);
+  color: var(--brand-indigo);
+  font-size: 0.75rem;
+  font-weight: 650;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 6px 14px -12px #192b7855;
+  border: 1px solid #d5dcf0;
+}
+
 .console-backdrop .console-topbar {
-  border-bottom: 1px solid var(--console-line);
-  background: #ffffff;
+  position: sticky;
+  top: var(--console-banner-h);
+  z-index: 40;
+  box-sizing: border-box;
+  border-bottom: 1px solid #dfe5f4;
+  background: linear-gradient(180deg, #fffffff5, #f7f9ffe8);
+  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  box-shadow: 0 10px 28px -24px #192b7833;
 }
+
+@media (min-width: 768px) {
+  .console-backdrop .console-topbar {
+    height: var(--console-header-h);
+  }
+}
+
+.console-backdrop .console-topbar-row {
+  display: flex;
+  box-sizing: border-box;
+  height: var(--console-header-h);
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0 1rem;
+}
+
+@media (min-width: 640px) {
+  .console-backdrop .console-topbar-row {
+    padding-inline: 1.5rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .console-backdrop .console-topbar-row {
+    /* Align brand with the rail column so the shell reads as one grid. */
+    padding-inline: 1.15rem 2rem;
+  }
+}
+
+.console-backdrop .console-demo-banner {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom: 1px solid color-mix(in srgb, var(--warn) 18%, transparent);
+  background: linear-gradient(180deg, #fff9ec, #fff3c8e6);
+  color: var(--warn-ink);
+  letter-spacing: 0.01em;
+}
+
 .console-backdrop :is(.glass, .glass-strong, .glass-thin) {
-  border-color: var(--console-line);
-  border-radius: 12px;
-  background: var(--console-surface);
-  box-shadow: 0 1px 2px #192b7805;
+  border-color: #ffffffd0;
+  border-radius: 22px;
+  background: var(--console-pearl);
+  box-shadow:
+    inset 0 1px 0 #fffffff2,
+    inset 0 -1px 0 #ffffff40,
+    0 1px 2px #192b780c,
+    0 22px 48px -26px #192b7855;
 }
+
+.console-backdrop .glass-strong {
+  background: var(--console-pearl-strong);
+  box-shadow:
+    inset 0 1px 0 #fffffff5,
+    inset 0 -1px 0 #ffffff50,
+    0 2px 6px #192b7812,
+    0 28px 60px -24px #192b7866;
+}
+
+.console-backdrop .glass-thin {
+  background: linear-gradient(165deg, #ffffffea, #f4f7ffd4);
+  box-shadow:
+    inset 0 1px 0 #ffffffd9,
+    0 12px 28px -20px #192b7840;
+}
+
 .console-backdrop .glass-float {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+  backdrop-filter: blur(22px) saturate(1.5);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  background: linear-gradient(145deg, #ffffffd8, #f3f6ffc2);
 }
-.console-backdrop .opal-edge::before { display: none; }
-.console-backdrop .ui-card { border-radius: 12px; }
-.console-backdrop .ui-card--muted { background: #f0f2f9; }
-.console-backdrop :is(.ui-card--attention, .ui-card--danger) { box-shadow: none; }
+
+.console-backdrop .opal-edge::before {
+  display: block;
+  opacity: 1;
+  padding: 1.5px;
+  background: linear-gradient(135deg, #7fdff5 0%, #cab2f6 45%, #9eb4f8 100%);
+}
+
+.console-backdrop .ui-card {
+  border-radius: 22px;
+}
+
+.console-backdrop .ui-card--muted {
+  background: linear-gradient(165deg, #f5f7fc, #eef2f9);
+}
+
+.console-backdrop .ui-card--featured {
+  box-shadow:
+    inset 0 1px 0 #fffffff5,
+    0 2px 6px #192b7812,
+    0 30px 64px -24px #192b7866;
+}
+
+.console-backdrop .ui-card--attention {
+  box-shadow:
+    inset 0 1px 0 #ffffffd9,
+    0 0 0 1px color-mix(in srgb, var(--warn) 30%, transparent),
+    0 22px 48px -26px #c48a1238;
+}
+
+.console-backdrop .ui-card--danger {
+  box-shadow:
+    inset 0 1px 0 #ffffffd9,
+    0 0 0 1px color-mix(in srgb, var(--bad) 30%, transparent),
+    0 22px 48px -26px #d93f4538;
+}
+
 .console-backdrop .console-nav-link {
   border: 1px solid transparent;
-  border-radius: 7px;
-  transition: background-color 140ms ease, color 140ms ease;
+  border-radius: 12px;
+  color: #2f3f78;
+  transition:
+    background-color 160ms var(--ease),
+    color 160ms var(--ease),
+    border-color 160ms var(--ease),
+    box-shadow 160ms var(--ease);
 }
+
 .console-backdrop .console-nav-active {
+  border-color: transparent;
+  background: linear-gradient(135deg, #192b78, #2a3f96);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 #ffffff2e,
+    0 10px 20px -12px #192b7870;
+}
+
+.console-backdrop .console-nav-active svg {
+  color: #d9dff8;
+}
+
+.console-backdrop .console-nav-link:hover:not(.console-nav-active) {
+  background: #ffffffd0;
   border-color: #d9dff4;
-  background: #e9edfc;
-  color: #192b78;
+  color: var(--brand-indigo);
 }
-.console-backdrop .console-nav-link:hover { background: #edf0fa; }
+
+.console-backdrop .console-nav-group {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #5b6ca8;
+}
+
 .console-backdrop .ui-button {
-  border-radius: 7px;
-  background-image: none;
-  box-shadow: none;
-  transform: none;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  border-radius: 14px;
+  transition:
+    background-color 180ms var(--ease),
+    border-color 180ms var(--ease),
+    box-shadow 180ms var(--ease),
+    filter 180ms var(--ease),
+    transform 180ms var(--ease);
 }
-.console-backdrop .ui-button--primary { background: #243a91; border: 1px solid #243a91; }
-.console-backdrop .ui-button--primary:hover { background: #192b78; }
-.console-backdrop .ui-button--approve { background: #157a96; }
-.console-backdrop .ui-button--dangerSolid { background: #8c1f2b; }
-.console-backdrop .ui-button--secondary { border-color: #cfd6e8; background: #fff; }
-.console-backdrop .ui-button--secondary:hover { background: #f0f2fa; }
+
+.console-backdrop .ui-button--primary {
+  background: linear-gradient(180deg, #3550c4 0%, #192b78 100%);
+  border: 1px solid #192b78;
+  box-shadow:
+    inset 0 1px 0 #ffffff40,
+    0 10px 22px -10px #192b7875;
+}
+
+.console-backdrop .ui-button--primary:hover {
+  filter: brightness(1.07);
+  box-shadow:
+    inset 0 1px 0 #ffffff40,
+    0 14px 28px -10px #192b7888;
+}
+
+.console-backdrop .ui-button--approve {
+  background: linear-gradient(180deg, #24acd0 0%, #157a96 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff40,
+    0 10px 22px -10px #157a9680;
+}
+
+.console-backdrop .ui-button--dangerSolid {
+  background: linear-gradient(180deg, #c43345 0%, #8c1f2b 100%);
+}
+
+.console-backdrop .ui-button--secondary {
+  border-color: #c8d0e6;
+  background: linear-gradient(180deg, #ffffff, #f7f9ff);
+  box-shadow:
+    inset 0 1px 0 #fffffff2,
+    0 8px 18px -14px #192b7840;
+}
+
+.console-backdrop .ui-button--secondary:hover {
+  background: linear-gradient(180deg, #ffffff, #eef2ff);
+  border-color: #b3bedd;
+}
+
 .console-backdrop .ui-field {
-  border-radius: 7px;
-  border-color: #cbd2e4;
+  border-radius: 14px;
+  border-color: #c5cde4;
   background: #fff;
-  box-shadow: none;
+  box-shadow: inset 0 1px 2px #192b7810;
 }
-.console-backdrop .ui-field:focus { border-color: #5267ba; box-shadow: 0 0 0 3px #5267ba20; }
-.console-backdrop .ui-field[aria-invalid="true"] { border-color: var(--bad); }
-.console-backdrop .ui-page-header h1 { font-size: clamp(1.9rem, 3vw, 2.5rem); letter-spacing: -0.035em; }
-.console-backdrop .ui-stat { min-width: 0; border-radius: 0; }
-.console-backdrop .ui-stat strong { font-size: clamp(1.55rem, 2.3vw, 2.15rem); overflow-wrap: anywhere; }
-.console-backdrop .ui-stat:hover { background: #f0f2fa; filter: none; transform: none; }
-.console-backdrop .ui-stat > span:first-child { text-transform: none; letter-spacing: 0; }
-.console-backdrop .console-overview-hero { border: 1px solid var(--console-line); border-radius: 12px; background: #fff; }
-.console-backdrop .console-overview-summary { border-top: 1px solid var(--console-line); padding-top: 1.5rem; }
-.console-backdrop .console-overview .rise { animation: none; }
-.console-backdrop table { font-variant-numeric: tabular-nums; border-collapse: collapse; width: 100%; }
-.console-backdrop thead { background: #f0f2f9; }
-.console-backdrop th { color: #4d5a7b; font-weight: 600; letter-spacing: 0; text-transform: none; }
-.console-backdrop :is(th, td) { border-bottom: 1px solid #e4e7f0; padding-block: 0.85rem; }
-.console-backdrop tbody tr:hover { background: #f7f8fd; }
-.console-backdrop :is(a, button, input, select, textarea):focus-visible { outline: 2px solid #596fc2; outline-offset: 3px; }
-@media (min-width: 1536px) {
-  .console-backdrop .console-overview-summary { border-top: 0; border-left: 1px solid var(--console-line); padding-top: 0; padding-left: 1.5rem; }
+
+.console-backdrop .ui-field:focus {
+  border-color: #5267ba;
+  box-shadow: 0 0 0 4px #5267ba22;
 }
+
+.console-backdrop .ui-field[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+
+.console-backdrop .ui-page-header h1 {
+  font-family: var(--display);
+  font-size: clamp(2rem, 3.2vw, 2.7rem);
+  letter-spacing: -0.045em;
+  font-weight: 650;
+  line-height: 1.05;
+}
+
+.console-backdrop .ui-page-next {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ece5ff, #e5efff);
+  color: var(--brand-indigo);
+  font-size: 0.62rem;
+  font-weight: 750;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  box-shadow: inset 0 1px 0 #ffffffcc;
+}
+
+.console-backdrop .ui-empty {
+  border-radius: 24px;
+  border: 1px dashed #c2cae4;
+  background:
+    radial-gradient(24rem 14rem at 50% 0%, #ffffffcc, transparent 70%),
+    linear-gradient(165deg, #ffffffea, #f2f5ffd4);
+  padding: 3rem 1.5rem;
+  box-shadow: inset 0 1px 0 #ffffffd9;
+}
+
+.console-backdrop .ui-stat {
+  min-width: 0;
+  border-radius: 20px;
+}
+
+.console-backdrop .ui-stat strong {
+  font-size: clamp(1.6rem, 2.4vw, 2.25rem);
+  overflow-wrap: anywhere;
+}
+
+.console-backdrop .ui-stat:hover {
+  filter: brightness(1.015);
+  transform: none;
+}
+
+.console-backdrop .ui-stat > span:first-child {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.console-backdrop .console-overview-hero {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 28px;
+  background:
+    linear-gradient(155deg, #ffffff 0%, #f6f9ff 48%, #eef2ff 100%) padding-box,
+    linear-gradient(135deg, #7fdff5cc, #cab2f6cc 48%, #9eb4f8cc) border-box;
+  box-shadow:
+    inset 0 1px 0 #fffffff5,
+    0 4px 10px #192b7810,
+    0 34px 70px -28px #192b7870;
+}
+
+.console-backdrop .console-overview-hero::before {
+  content: "";
+  position: absolute;
+  inset: auto -10% -35% 35%;
+  height: 70%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #cab2f633, transparent 72%);
+  pointer-events: none;
+}
+
+.console-backdrop .console-overview-hero::after {
+  content: "";
+  position: absolute;
+  width: 9rem;
+  height: 9rem;
+  right: 8%;
+  top: -2.5rem;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, #ffffffee, transparent 28%),
+    radial-gradient(circle at 50% 50%, #a4e8f688, #cab2f655 55%, transparent 70%);
+  filter: blur(0.5px);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.console-backdrop .console-overview-summary {
+  border-top: 1px solid var(--console-line-soft);
+  padding-top: 1.5rem;
+}
+
+.console-backdrop .console-overview .rise {
+  animation: none;
+}
+
+.console-backdrop .console-main {
+  position: relative;
+}
+
+.console-backdrop .console-table-wrap {
+  overflow-x: auto;
+  border-radius: 18px;
+  border: 1px solid var(--console-line-soft);
+  background: #fff;
+  box-shadow: inset 0 1px 0 #fffffff2;
+}
+
+.console-backdrop table {
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.console-backdrop thead {
+  background: linear-gradient(180deg, #f5f7fc, #eef2f9);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.console-backdrop th {
+  color: #3a4a78;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  text-transform: none;
+  font-size: 0.76rem;
+}
+
+.console-backdrop :is(th, td) {
+  border-bottom: 1px solid var(--console-line-soft);
+  padding: 0.95rem 1.05rem;
+  text-align: left;
+}
+
+.console-backdrop tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+
+.console-backdrop tbody tr:hover {
+  background: #f5f8fd;
+}
+
+.console-backdrop :is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid #596fc2;
+  outline-offset: 3px;
+}
+
+@media (min-width: 1280px) {
+  .console-backdrop .console-overview-summary {
+    border-top: 0;
+    padding-top: 0;
+  }
+}
+
 @media (max-width: 639px) {
-  .console-backdrop .ui-stat { padding: 1rem; }
-  .console-backdrop .ui-stat svg { max-width: 3rem; }
-  .console-backdrop .console-overview-hero { padding: 1.1rem; }
+  .console-backdrop .ui-stat {
+    padding: 1rem;
+  }
+
+  .console-backdrop .ui-stat svg {
+    max-width: 3rem;
+  }
+
+  .console-backdrop .console-overview-hero {
+    border-radius: 22px;
+    padding: 1.15rem;
+  }
+
+  .console-backdrop .console-overview-hero::after {
+    width: 5.5rem;
+    height: 5.5rem;
+    right: 4%;
+    top: -1.5rem;
+    opacity: 0.55;
+  }
+
+  .console-backdrop :is(th, td) {
+    padding: 0.75rem 0.85rem;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .console-backdrop .console-rail,
+  .console-backdrop .console-topbar,
+  .console-backdrop .glass-float {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .console-backdrop .console-rail {
+    background: #f4f7ff;
+  }
+
+  .console-backdrop .console-topbar {
+    background: #ffffff;
+  }
 }

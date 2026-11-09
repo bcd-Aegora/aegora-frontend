@@ -8,12 +8,18 @@ type EmptyStateProps = {
 
 export function EmptyState({ title, description, action }: EmptyStateProps) {
   return (
-    <div className="glass-thin rounded-3xl !border-dashed !border-brand-indigo/25 px-4 py-10 text-center">
-      <p className="font-display text-lg font-semibold text-ink">{title}</p>
+    <div className="ui-empty glass-thin rounded-[1.5rem] !border-dashed !border-brand-indigo/18 px-6 py-14 text-center">
+      <div
+        aria-hidden="true"
+        className="mx-auto mb-5 h-14 w-14 rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffffffee,#a4e8f655_45%,#cab2f640_70%,transparent_75%)]"
+      />
+      <p className="font-display text-xl font-semibold tracking-tight text-ink sm:text-2xl">{title}</p>
       {description ? (
-        <p className="mx-auto mt-1.5 max-w-md text-sm text-brand-muted">{description}</p>
+        <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-brand-muted sm:text-[0.95rem]">
+          {description}
+        </p>
       ) : null}
-      {action ? <div className="mt-4 flex justify-center">{action}</div> : null}
+      {action ? <div className="mt-6 flex justify-center">{action}</div> : null}
     </div>
   );
 }

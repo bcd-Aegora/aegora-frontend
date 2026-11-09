@@ -17,24 +17,26 @@ type StatProps = {
 export function Stat({ label, value, hint, href, attention, bare, trail }: StatProps) {
   const body = (
     <>
-      <span className="text-xs font-semibold tracking-wide text-brand-muted uppercase">{label}</span>
-      <span className="mt-1 flex items-end justify-between gap-3">
+      <span className="text-[0.7rem] font-semibold tracking-[0.04em] text-brand-muted uppercase">
+        {label}
+      </span>
+      <span className="mt-1.5 flex items-end justify-between gap-3">
         <strong className="font-display text-3xl font-bold tracking-tight text-brand-indigo tabular-nums sm:text-4xl">
           {value}
         </strong>
         {trail ? <span className="mb-1 shrink-0">{trail}</span> : null}
       </span>
-      {hint ? <span className="mt-0.5 text-xs text-brand-muted">{hint}</span> : null}
+      {hint ? <span className="mt-1 text-xs leading-relaxed text-brand-muted">{hint}</span> : null}
     </>
   );
   const classes = bare
     ? `flex h-full flex-col px-5 py-4 text-ink ${attention ? "bg-warn-soft/60" : ""}`
-    : `glass flex h-full flex-col rounded-3xl px-5 py-4 text-ink ${attention ? "!border-warn/50" : ""}`;
+    : `glass flex h-full flex-col rounded-[1.15rem] px-5 py-4 text-ink ${attention ? "!border-warn/50" : ""}`;
   if (!href) return <div className={`ui-stat ${classes}`}>{body}</div>;
   return (
     <Link
       href={href}
-      className={`ui-stat ${classes} transition duration-200 ease-[var(--ease)] hover:brightness-105 active:scale-[0.99]`}
+      className={`ui-stat ${classes} transition duration-200 ease-[var(--ease)] hover:brightness-[1.02] active:scale-[0.99]`}
     >
       {body}
     </Link>

@@ -77,7 +77,7 @@ export function TrustPage() {
             <li key={provider.providerName}>
               <Card className="h-full">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-lg font-semibold">{provider.providerName}</h3>
+                  <h3 className="font-display text-lg font-semibold tracking-tight">{provider.providerName}</h3>
                   <div className="flex flex-wrap gap-2">
                     <StatusBadge tone={VERIFICATION_TONE[provider.verification]}>
                       {VERIFICATION_LABEL[provider.verification]}
