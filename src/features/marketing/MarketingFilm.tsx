@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { BrandWordmark } from "@/components/brand/BrandWordmark";
 import { AeriMascot } from "@/components/aeri/AeriMascot";
 import type { AeriMood } from "@/components/aeri/types";
@@ -17,27 +24,27 @@ import { MiniAeri } from "./MiniAeri";
 
 const subscribe = () => () => {};
 const EMOTIONS: { mood: AeriMood; name: string; detail: string }[] = [
-  { mood: "idle", name: "Listening", detail: "Ready to hear a request. Nothing has been authorized." },
-  { mood: "happy", name: "Happy · Allow", detail: "The illustrative checks pass. Permission to proceed is not proof of payment." },
-  { mood: "calm", name: "Calm · Review", detail: "A moment to pause. A person must decide before payment can proceed." },
-  { mood: "shut", name: "Firm · Block", detail: "A boundary holds. The request stops and no payment is permitted." },
+  { mood: "idle", name: "Listening", detail: "Ready for a request. Nothing authorized yet." },
+  { mood: "happy", name: "Happy · Allow", detail: "Checks pass. This is permission to proceed — not proof of payment." },
+  { mood: "calm", name: "Calm · Review", detail: "Pause. A person must decide before payment can continue." },
+  { mood: "shut", name: "Firm · Block", detail: "A boundary holds. The request stops. No payment." },
 ];
 const questions = [
   [
     "What does Aegora do?",
-    "Aegora evaluates an agent payment request against its pinned policy before settlement can proceed. The result can be Allow, Review, or Block.",
+    "It checks an agent payment against your policy before settlement. Result: Allow, Review, or Block.",
   ],
   [
     "What is AERI?",
-    "AERI is your visual guide to decisions. Its expression and ribbon color explain the state; the policy determines the actual outcome.",
+    "A visual guide. Its look explains the moment; the policy still decides the outcome.",
   ],
   [
-    "Does this demonstration move money?",
-    "No. These requests and decisions are illustrative. The playground does not initiate a transaction.",
+    "Does this demo move money?",
+    "No. Everything here is illustrative. No live payment is started.",
   ],
   [
-    "What happens during review?",
-    "A reviewer must decide before payment can proceed. Awaiting review is not permission to settle.",
+    "What happens in Review?",
+    "A person must decide first. Waiting is not permission to pay.",
   ],
 ];
 
@@ -46,6 +53,17 @@ function Arrow() {
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" strokeWidth="1.5" />
     </svg>
+  );
+}
+
+function PrimaryCta({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} className="primary">
+      <span>{children}</span>
+      <span className="primary-orb" aria-hidden="true">
+        <Arrow />
+      </span>
+    </a>
   );
 }
 
@@ -153,12 +171,18 @@ export function MarketingFilm() {
         </a>
         <nav className="nav" aria-label="Main navigation">
           <a href="#story">The idea</a>
-          <a href="#playground">How it works</a>
+          <a href="#playground">Try a request</a>
+          <a href="#product">Console</a>
           <a href="#questions">Questions</a>
         </nav>
-        <Link className="signin" href="/login">
-          Sign in <Arrow />
-        </Link>
+        <div className="header-actions">
+          <Link className="header-demo" href="/preflight">
+            Guided demo
+          </Link>
+          <Link className="signin" href="/login">
+            Sign in <Arrow />
+          </Link>
+        </div>
       </header>
       <div
         className="scene"
@@ -174,6 +198,8 @@ export function MarketingFilm() {
         <span className="scene-word film-word">aeri</span>
         <span className="scene-pearl film-pearlOne" data-drift="a" />
         <span className="scene-pearl film-pearlTwo" data-drift="b" />
+        <span className="scene-pearl scene-pearl--opal film-pearlThree" data-drift="a" />
+        <span className="scene-spark" />
       </div>
       <div className="actorLayer" data-mood={mood} data-pulse={pulse || undefined}>
         <button
@@ -227,7 +253,8 @@ export function MarketingFilm() {
             className={`chapter${item.light ? " light" : ""}`}
             aria-labelledby={`title-${i}`}
           >
-            <div className="copy">
+            <div className={`copy${i > 0 ? " copy-panel" : ""}`}>
+              {item.kicker ? <p className="eyebrow">{item.kicker}</p> : null}
               {i === 0 ? (
                 <>
                   <p className="heroBrand" aria-hidden="true">
@@ -236,19 +263,26 @@ export function MarketingFilm() {
                   <h1 id={`title-${i}`}>{item.title}</h1>
                 </>
               ) : (
-                <>
-                  {item.kicker && (i === 3 || i === 6) ? <p className="eyebrow">{item.kicker}</p> : null}
-                  <h2 id={`title-${i}`}>{item.title}</h2>
-                </>
+                <h2 id={`title-${i}`}>{item.title}</h2>
               )}
               {item.sub ? <p className="sub">{item.sub}</p> : null}
-              {i === 2 ? <div className="emotion-studio">
-                <div className="emotion-options" aria-label="Explore AERI expressions">
-                  {EMOTIONS.map(emotion => <button type="button" key={emotion.mood} aria-pressed={mood === emotion.mood} onClick={() => { setOverride(emotion.mood); setPulse(true); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => setPulse(false), 600); }}><span className={`emotion-dot emotion-dot-${emotion.mood}`} aria-hidden="true" />{emotion.name}</button>)}
-                </div>
-                <p className="emotion-caption" aria-live="polite">{EMOTIONS.find(emotion => emotion.mood === mood)?.detail}</p>
-                {renderer !== "three" ? <p className="emotion-fallback">Original artwork mode. State descriptions remain available; animated facial expressions need 3D support.</p> : null}
-              </div> : null}
+              {i === 0 ? (
+                <>
+                  <p className="heroSignature">
+                    Tap AERI, then try a simulated payment request below.
+                  </p>
+                  <div className="actions">
+                    <PrimaryCta href="#playground">Try a payment request</PrimaryCta>
+                    <Link href="/signup" className="secondary">
+                      Create workspace
+                    </Link>
+                  </div>
+                  <p className="heroTrust">Demo only · Test network · No funds move</p>
+                  <a className="scrollLink heroScroll" href="#story">
+                    Scroll the story <span aria-hidden="true">↓</span>
+                  </a>
+                </>
+              ) : null}
               {item.rows ? (
                 <dl className="rows">
                   {item.rows.map((row) => (
@@ -259,18 +293,6 @@ export function MarketingFilm() {
                   ))}
                 </dl>
               ) : null}
-              {i === 0 ? (
-                <>
-                  <div className="actions">
-                    <Link href="/signup" className="primary">
-                      Create workspace <Arrow />
-                    </Link>
-                    <a className="secondary" href="#playground">
-                      Try a payment request
-                    </a>
-                  </div>
-                </>
-              ) : null}
               {i === 1 ? (
                 <p className="statement">
                   The agent asks.
@@ -278,38 +300,45 @@ export function MarketingFilm() {
                   Policy sets the boundaries.
                 </p>
               ) : null}
-              {i >= 3 && i <= 5 ? (
-                <>
-                  <div className="decisionReceipt">
-                    <span>Illustrative request</span>
-                    <strong>ResearchBot / API provider</strong>
-                    <dl>
-                      <div>
-                        <dt>Amount</dt>
-                        <dd>25 USDC / Test network</dd>
-                      </div>
-                      <div>
-                        <dt>Outcome</dt>
-                        <dd>
-                          {i === 3
-                            ? "Matches the sample policy"
-                            : i === 4
-                              ? "Waiting for human approval"
-                              : "Settlement blocked"}
-                        </dd>
-                      </div>
-                    </dl>
+              {i === 2 ? (
+                <div className="emotion-studio">
+                  <div className="emotion-options" role="group" aria-label="Explore AERI expressions">
+                    {EMOTIONS.map((emotion) => (
+                      <button
+                        type="button"
+                        key={emotion.mood}
+                        aria-pressed={mood === emotion.mood}
+                        onClick={() => {
+                          setOverride(emotion.mood);
+                          setPulse(true);
+                          if (timer.current) clearTimeout(timer.current);
+                          timer.current = setTimeout(() => setPulse(false), 600);
+                        }}
+                      >
+                        <span className={`emotion-dot emotion-dot-${emotion.mood}`} aria-hidden="true" />
+                        <span>
+                          <strong>{emotion.name}</strong>
+                        </span>
+                      </button>
+                    ))}
                   </div>
-                  <p className="demoLabel">Illustrative decision / No funds move</p>
-                </>
-              ) : null}
-              {i === CHAPTERS.length - 1 ? (
-                <div className="emotion-next-step">
-                  <div className="emotion-next-actions">
-                    <a href="#playground" className="primary">Try the rules yourself <Arrow /></a>
-                    <Link href="/signup" className="emotion-workspace-link">Create workspace <Arrow /></Link>
+                  <p className="emotion-caption" aria-live="polite">
+                    {EMOTIONS.find((emotion) => emotion.mood === mood)?.detail}
+                  </p>
+                  {renderer !== "three" ? (
+                    <p className="emotion-fallback">
+                      Artwork mode is active. Descriptions still work; animated faces need 3D support.
+                    </p>
+                  ) : null}
+                  <div className="emotion-next-step">
+                    <div className="emotion-next-actions">
+                      <PrimaryCta href="#playground">Try a payment request</PrimaryCta>
+                      <Link href="/signup" className="emotion-workspace-link">
+                        Create workspace <Arrow />
+                      </Link>
+                    </div>
+                    <p>Next: pick an example and watch Allow · Review · Block.</p>
                   </div>
-                  <p>Explore a simulated payment first, or open your demo workspace.</p>
                 </div>
               ) : null}
             </div>
@@ -319,10 +348,23 @@ export function MarketingFilm() {
       <div className="film-after relative z-10">
       <div ref={afterRef} aria-hidden="true" className="pointer-events-none absolute top-0 h-px w-full" />
       <div className="film-after-sky" aria-hidden="true">
+        <span className="film-after-bridge" />
+        <span className="film-after-aurora" />
+        <span className="film-after-beam film-after-beam--a" />
+        <span className="film-after-beam film-after-beam--b" />
         <span className="film-after-glow film-after-glow--cyan" />
         <span className="film-after-glow film-after-glow--lilac" />
         <span className="film-after-glow film-after-glow--pearl" />
-        <span className="film-after-ring" />
+        <span className="film-after-glow film-after-glow--mint" />
+        <span className="film-after-ring film-after-ring--wide" />
+        <span className="film-after-ring film-after-ring--tight" />
+        <span className="scene-pearl film-after-pearl film-after-pearl--lg" data-drift="a" />
+        <span className="scene-pearl film-after-pearl film-after-pearl--md" data-drift="b" />
+        <span className="scene-pearl scene-pearl--opal film-after-pearl film-after-pearl--sm" data-drift="a" />
+        <span className="film-after-word">aeri</span>
+        <span className="film-after-dune film-after-dune--far" />
+        <span className="film-after-dune film-after-dune--near" />
+        <span className="film-after-veil" />
         <span className="film-after-grain" />
       </div>
       <div className="landing">
@@ -332,15 +374,18 @@ export function MarketingFilm() {
       </div>
       <section id="questions" className="questions" aria-labelledby="questions-title">
         <div className="questions-copy">
-          <p className="landing-eyebrow">FAQ</p>
+          <p className="landing-eyebrow">04 · FAQ</p>
           <h2 id="questions-title">
-            A little clarity.
+            Quick answers.
             <br />
-            Before you begin.
+            <span>Then start.</span>
           </h2>
-          <p>Understand the boundaries behind every decision.</p>
+          <p>Short answers before you open a workspace or try the guided demo.</p>
           <Link href="/signup" className="primary">
-            Create workspace <Arrow />
+            <span>Create workspace</span>
+            <span className="primary-orb" aria-hidden="true">
+              <Arrow />
+            </span>
           </Link>
         </div>
         <div className="answers">
@@ -366,16 +411,18 @@ export function MarketingFilm() {
           <BrandWordmark />
         </a>
         <p>Autonomy, without losing control.</p>
-        <span>Illustrative demo / No live transactions</span>
-        <button
-          type="button"
-          className="motionToggle"
-          disabled={!hydrated || reduced}
-          aria-pressed={paused || reduced}
-          onClick={() => setPaused((v) => !v)}
-        >
-          {paused || reduced ? "Motion off" : "Pause motion"}
-        </button>
+        <div className="footer-meta">
+          <span>Illustrative demo · No live transactions</span>
+          <button
+            type="button"
+            className="motionToggle"
+            disabled={!hydrated || reduced}
+            aria-pressed={paused || reduced}
+            onClick={() => setPaused((v) => !v)}
+          >
+            {paused || reduced ? "Motion off" : "Pause motion"}
+          </button>
+        </div>
       </footer>
     </main>
   );

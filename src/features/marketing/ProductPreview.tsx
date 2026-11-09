@@ -13,39 +13,37 @@ const views = [
     id: "agents",
     title: "Agent management",
     href: "/agents",
-    description: "Know who can spend. Pause or revoke delegated authority when circumstances change.",
+    description: "See who can spend. Pause or revoke when needed.",
   },
   {
     id: "policies",
     title: "Spending policies",
     href: "/policies",
-    description:
-      "Define the boundaries. Every change becomes a version; previous decisions keep their original context.",
+    description: "Set limits and review lines. Every change keeps a version.",
   },
   {
     id: "approvals",
     title: "Approval queue",
     href: "/approvals",
-    description:
-      "Focus human attention where it matters. Review the amount, provider and policy consequence together.",
+    description: "Review amount, seller, and consequence in one place.",
   },
   {
     id: "trust",
     title: "Provider trust",
     href: "/trust",
-    description: "Understand the counterparty before the payment. Inspect verification and service availability.",
+    description: "Check who you’re paying before the money moves.",
   },
   {
     id: "transactions",
     title: "Transaction history",
     href: "/transactions",
-    description: "Follow a request from its decision to its outcome, with a readable reason at every stage.",
+    description: "Follow a request from decision to outcome.",
   },
   {
     id: "evidence",
     title: "Audit evidence",
     href: "/transactions",
-    description: "Reconstruct a decision using the exact policy version, reasons and recorded outcome.",
+    description: "Replay the policy version, reasons, and result.",
   },
 ] as const;
 
@@ -82,18 +80,19 @@ export function ProductPreview() {
     <section className="landing-section product-showcase" id="product" aria-labelledby="product-title">
       <div className="landing-section-heading">
         <div>
-          <p className="landing-eyebrow">Console preview</p>
+          <p className="landing-eyebrow">02 · Console preview</p>
           <h2 id="product-title">
-            The whole picture.
+            See the workspace.
             <br />
-            <span>Without the noise.</span>
+            <span>Pick a screen.</span>
           </h2>
         </div>
-        <p>A workspace for the people accountable for autonomous spending.</p>
+        <p>Browse the console areas people use to govern autonomous spending.</p>
       </div>
 
       <div className="showcase-layout">
         <div className="showcase-nav" aria-label="Product preview screens">
+          <p className="showcase-nav-label">Screens</p>
           {views.map((view, index) => (
             <button
               type="button"
@@ -120,9 +119,7 @@ export function ProductPreview() {
           <div className="product-window-bar">
             <span className="preview-brand">aegora</span>
             <span className="preview-workspace">Demo workspace / Base Sepolia</span>
-            <span className="preview-live" aria-hidden="true">
-              Sample
-            </span>
+            <span className="preview-live">Sample</span>
           </div>
 
           <div className="product-window-content">
@@ -231,9 +228,7 @@ export function ProductPreview() {
                   <span className="preview-evidence-dot" />
                   <div>
                     <strong>Request received</strong>
-                    <p>
-                      ResearchBot → {INITIAL_TRANSACTIONS[0].providerName}
-                    </p>
+                    <p>ResearchBot → {INITIAL_TRANSACTIONS[0].providerName}</p>
                   </div>
                   <span>Sample</span>
                 </li>

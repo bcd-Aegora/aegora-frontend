@@ -2,16 +2,16 @@ import Link from "next/link";
 
 const beats = [
   {
-    title: "Give an agent an identity",
-    detail: "Know who is asking before any spend is considered.",
+    title: "Name the agent",
+    detail: "Know who is asking before any spend.",
   },
   {
-    title: "Define its spending boundaries",
-    detail: "Set the limit, review threshold, and trusted providers.",
+    title: "Set the boundaries",
+    detail: "Max spend, review line, trusted sellers.",
   },
   {
-    title: "Keep the decision in context",
-    detail: "Inspect the policy version, reasons, and recorded evidence.",
+    title: "Keep the evidence",
+    detail: "Policy version, reasons, and outcome.",
   },
 ] as const;
 
@@ -19,29 +19,32 @@ export function ClosingInvitation() {
   return (
     <section className="closing-invitation" aria-labelledby="invitation-title">
       <div className="closing-invitation-copy">
-        <p className="landing-eyebrow">Start here</p>
+        <p className="landing-eyebrow">05 · Start here</p>
         <h2 id="invitation-title">
-          Let agents ask.
+          Ready to try it
           <br />
-          <span>Keep the final say.</span>
+          <span>for real?</span>
         </h2>
         <p>
-          You’ve seen the boundaries. Now follow a request through the workspace — from first intent
-          to recorded decision.
+          Follow one request through the workspace — or open a demo workspace and explore on your
+          own.
         </p>
         <div className="closing-invitation-actions">
           <Link href="/preflight" className="primary">
-            Explore the guided demo <span aria-hidden="true">→</span>
+            <span>Explore the guided demo</span>
+            <span className="primary-orb" aria-hidden="true">
+              →
+            </span>
           </Link>
           <Link href="/signup" className="secondary">
             Create workspace
           </Link>
         </div>
-        <small>Demo workspace · Illustrative data · No funds move</small>
+        <small>Demo workspace · Sample data · No funds move</small>
       </div>
 
-      <div className="closing-receipt" aria-label="What the guided demo covers">
-        <span>Your next request</span>
+      <div className="closing-receipt" data-tilt aria-label="What the guided demo covers">
+        <span>In the guided demo</span>
         <ol>
           {beats.map((beat, index) => (
             <li key={beat.title}>

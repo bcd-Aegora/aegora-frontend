@@ -14,9 +14,32 @@ export type Chapter = {
 };
 
 export const CHAPTERS: Chapter[] = [
-  { mood: "idle", sky: "#e5efff", title: "Autonomy, without losing control.", sub: "Give AI agents the freedom to transact while keeping every payment governed, accountable and verifiable." },
-  { mood: "idle", sky: "#edf3ff", title: "Freedom needs boundaries.", sub: "An agent can buy APIs, data and compute. You decide how much it can spend, which providers it can use, and when a person needs to review.", rows: [{ label: "Set the limits", value: "Budgets and per-payment maximums" }, { label: "Choose who to trust", value: "Provider verification and restrictions" }, { label: "Keep the context", value: "Policy version, decision and outcome" }] },
-  { mood: "happy", sky: "#ece5ff", title: "A little expression. A clear decision.", sub: "Meet the four sides of AERI. Choose a state and watch the same guardian respond. Each expression explains a moment in the payment journey." },
+  {
+    mood: "idle",
+    sky: "#e5efff",
+    kicker: "Meet AERI",
+    title: "Autonomy, without losing control.",
+    sub: "Agents can act. You keep the rules — budgets, trusted sellers, and when a person must review — before any payment.",
+  },
+  {
+    mood: "idle",
+    sky: "#edf3ff",
+    kicker: "The idea",
+    title: "Freedom needs boundaries.",
+    sub: "An agent can buy APIs, data, and compute. You decide the max spend, who it can pay, and when someone must approve.",
+    rows: [
+      { label: "Set the limits", value: "Budgets and per-payment maximums" },
+      { label: "Choose who to trust", value: "Verified sellers only, if you want" },
+      { label: "Keep the context", value: "Policy version, decision, and outcome" },
+    ],
+  },
+  {
+    mood: "happy",
+    sky: "#ece5ff",
+    kicker: "Meet the moods",
+    title: "See the feeling. Trust the rule.",
+    sub: "Tap a state. AERI shows the moment; your policy still makes the call.",
+  },
 ];
 
 export type RoutePoint = { t: number; x: number; y: number; s: number };
