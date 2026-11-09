@@ -2,29 +2,19 @@
 
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { Card, CountUp, DecisionBadge, SectionHeading, Sparkline, Stat, StatusBadge, EmptyState } from "@/components/ui";
+import { Card, CountUp, SectionHeading, Sparkline, Stat, StatusBadge, EmptyState } from "@/components/ui";
 import { INITIAL_AGENTS } from "@/features/agents/mockAgents";
 import { STATUS_LABEL, STATUS_TONE } from "@/features/agents/statusStyles";
 import { usePendingApprovals } from "@/features/approvals/approvalsStore";
 import { INITIAL_POLICIES } from "@/features/policies/mockPolicies";
 import { INITIAL_SERVICES } from "@/features/providers/mockProviders";
 import { DEMO_DAY, INITIAL_TRANSACTIONS } from "@/features/transactions/mockTransactions";
-import { OUTCOME_LABEL, OUTCOME_TONE } from "@/features/transactions/outcome";
+import { RecentRequests } from "@/features/transactions/RecentRequests";
 import type { Decision } from "@/lib/domain/decision";
-import { formatAmount, formatUtc, toNumber } from "@/lib/format";
+import { toNumber } from "@/lib/format";
 import { ActivityChart, type ActivityPoint } from "./ActivityChart";
 import { HowItWorks } from "./HowItWorks";
 import { OverviewHero } from "./OverviewHero";
-
-/** Avatar tint per decision, matching AERI's ALLOW / REVIEW / BLOCK moods. */
-const AVATAR: Record<Decision, string> = {
-  ALLOW: "bg-ok-soft text-ok-ink",
-  REVIEW: "bg-warn-soft text-warn-ink",
-  BLOCK: "bg-bad-soft text-bad-ink",
-};
-
-/** Same marks as the concept art: tick, pause, cross. */
-const GLYPH: Record<Decision, string> = { ALLOW: "✓", REVIEW: "II", BLOCK: "✕" };
 
 const step = (i: number) => ({ "--i": i }) as CSSProperties;
 
@@ -191,42 +181,7 @@ export function OverviewPage() {
             }
           />
           <Card className="!p-0">
-            {INITIAL_TRANSACTIONS.length === 0 ? (
-              <EmptyState title="No requests yet" description="When an agent asks to pay, the request and its decision show up here." />
-            ) : (
-            <ul className="divide-y divide-brand-indigo/10">
-              {INITIAL_TRANSACTIONS.slice(0, 5).map((tx) => (
-                <li key={tx.id}>
-                  <Link
-                    href={`/transactions?tx=${tx.id}`}
-                    className="flex flex-wrap items-center gap-3 px-4 py-3.5 transition-colors duration-150 first:rounded-t-[1.15rem] last:rounded-b-[1.15rem] hover:bg-[#f6f8fd]"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-bold ring-4 ring-white/90 ${AVATAR[tx.decision]}`}
-                    >
-                      {GLYPH[tx.decision]}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold break-words">
-                        {tx.agentName} → {tx.providerName}
-                      </p>
-                      <p className="truncate text-xs text-brand-muted">
-                        {tx.serviceName}, {formatUtc(tx.requestedAt)}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-display text-base font-bold tracking-tight tabular-nums">{formatAmount(tx.amount, tx.asset)}</span>
-                      <DecisionBadge decision={tx.decision} />
-                      <span className="hidden 2xl:inline-flex">
-                        <StatusBadge tone={OUTCOME_TONE[tx.outcome]}>{OUTCOME_LABEL[tx.outcome]}</StatusBadge>
-                      </span>
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            )}
+            <RecentRequests transactions={INITIAL_TRANSACTIONS} limit={5} />
           </Card>
         </div>
 
