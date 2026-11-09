@@ -39,7 +39,7 @@ export function ConsoleNav({ variant }: { variant: "rail" | "bar" }) {
     <nav aria-label="Console" className="grid gap-6">
       {GROUPS.map((group) => (
         <div key={group}>
-          <p className="px-3 pb-1.5 text-xs font-semibold tracking-wide text-brand-muted/80 uppercase">{group}</p>
+          <p className="px-3 pb-1.5 text-xs font-semibold tracking-wide text-brand-muted">{group}</p>
           <ul className="grid gap-0.5">
             {DASHBOARD_NAV.filter((item) => item.group === group).map((item) => (
               <li key={item.href}>
@@ -66,9 +66,9 @@ function NavLink({
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className={`flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm transition duration-200 ease-[var(--ease)] ${
+      className={`console-nav-link flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm transition duration-200 ease-[var(--ease)] ${
         active
-          ? "glass-strong font-semibold text-brand-indigo ring-1 ring-brand-lilac/40"
+          ? "console-nav-active font-semibold text-brand-indigo"
           : "text-brand-muted hover:bg-white/70 hover:text-brand-indigo"
       }`}
     >

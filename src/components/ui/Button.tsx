@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 type Variant = "primary" | "approve" | "secondary" | "ghost" | "danger" | "dangerSolid" | "link";
@@ -8,7 +9,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const BASE =
-  "inline-flex items-center justify-center gap-2 transition duration-150 ease-[var(--ease)] active:translate-y-px active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 disabled:active:translate-y-0";
+  "ui-button inline-flex items-center justify-center gap-2 transition duration-150 ease-[var(--ease)] active:translate-y-px active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 disabled:active:translate-y-0";
 
 /* Solid buttons carry a lit top edge and a tinted drop shadow, so they read as pressable. */
 const SOLID = "min-h-11 rounded-xl border border-white/25 px-4 py-2.5 text-sm font-semibold text-white";
@@ -34,8 +35,27 @@ export function Button({
   ...props
 }: ButtonProps) {
   return (
-    <button type={type} className={`${BASE} ${VARIANT[variant]} ${className}`.trim()} {...props}>
+    <button type={type} className={`${BASE} ui-button--${variant} ${VARIANT[variant]} ${className}`.trim()} {...props}>
       {children}
     </button>
+  );
+}
+
+/** A link that looks like a Button. Use it for navigation so the element stays an anchor. */
+export function ButtonLink({
+  href,
+  variant = "primary",
+  className = "",
+  children,
+}: {
+  href: string;
+  variant?: Variant;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Link href={href} className={`${BASE} ui-button--${variant} ${VARIANT[variant]} ${className}`.trim()}>
+      {children}
+    </Link>
   );
 }

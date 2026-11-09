@@ -3,6 +3,8 @@
 @import "../styles/aeri.css";
 @import "../styles/auth.css";
 @import "../styles/marketing.css";
+@import "../styles/landing.css";
+@import "../styles/console.css";
 
 :root {
   --ink: #192b78;
@@ -16,7 +18,14 @@
   --brand-periwinkle: #b3c6fb;
   --brand-lilac-soft: #ece5ff;
   /* Console backdrop: the concept's periwinkle-to-lilac field, lightened so text stays AA. */
-  --opal-wash: linear-gradient(165deg, #dce6ff 0%, #e5e3ff 55%, #d9eaff 100%);
+  --opal-wash: linear-gradient(
+    165deg,
+    #e8efff 0%,
+    #e4e9ff 28%,
+    #ebe4ff 58%,
+    #dff0ff 82%,
+    #e8f3ff 100%
+  );
   /*
    * Semantic state colors, sampled from aeri-opal-approved-concept.png:
    * ok = ALLOW (cyan), warn = REVIEW (amber), bad = BLOCK (coral).
@@ -253,30 +262,44 @@
 
 /* Console backdrop: saturated colour pools that stay fixed while content scrolls.
    Glass is only as good as what it refracts, so these carry real hue. */
+/*
+ * The colour pools live on one fixed layer behind the page. Painting them with
+ * background-attachment: fixed repainted five gradients on every scroll frame, and the blurred
+ * sidebar and top bar re-sampled them each time. A fixed layer paints once and just composites.
+ */
 .console-backdrop {
+  position: relative;
+  isolation: isolate;
+}
+.console-backdrop::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background:
     radial-gradient(46rem 30rem at 6% -6%, #c9a8ff99, transparent 62%),
     radial-gradient(40rem 28rem at 98% 2%, #8fe3f799, transparent 60%),
     radial-gradient(44rem 30rem at 70% 108%, #a9bcff99, transparent 62%),
     radial-gradient(30rem 22rem at 0% 96%, #ffd9f066, transparent 64%),
     linear-gradient(165deg, #dfe8ff 0%, #e8e4ff 55%, #dcecff 100%);
-  background-attachment: fixed;
+  transform: translateZ(0);
 }
 
 /*
- * Glass. Three weights share one recipe: a translucent white body, a saturating blur of
- * whatever sits behind, a bright 1px rim lit from the top, a faint inner rim at the bottom,
- * and a tinted drop shadow. Heavier glass is more opaque, so text on it keeps its contrast.
+ * Surfaces. Content sits on near-opaque white so money, names and numbers stay easy to read;
+ * only floating chrome (sidebar, top bar, sticky receipt) is real glass.
+ *   .glass / .glass-strong / .glass-thin   content surfaces, three weights
+ *   .glass-float                            translucent blurred layer; add alongside .glass
+ * Every surface has a bright 1px rim lit from the top and a soft indigo-tinted shadow.
  */
 .glass,
 .glass-strong,
 .glass-thin {
-  -webkit-backdrop-filter: blur(24px) saturate(1.7);
-  backdrop-filter: blur(24px) saturate(1.7);
   border: 1px solid #ffffffb3;
 }
 .glass {
-  background: linear-gradient(145deg, #ffffffb8 0%, #ffffff80 100%);
+  background: #ffffffe8;
   box-shadow:
     inset 0 1px 0 #ffffffe6,
     inset 0 -1px 0 #ffffff40,
@@ -284,7 +307,7 @@
     0 14px 34px -10px #3a4aa82e;
 }
 .glass-strong {
-  background: linear-gradient(145deg, #ffffffe0 0%, #ffffffa8 100%);
+  background: #fffffff5;
   box-shadow:
     inset 0 1px 0 #fffffff2,
     inset 0 -1px 0 #ffffff59,
@@ -292,24 +315,25 @@
     0 28px 60px -16px #2a3a9a47;
 }
 .glass-thin {
-  background: linear-gradient(145deg, #ffffff73 0%, #ffffff40 100%);
+  background: #ffffffb8;
   box-shadow:
     inset 0 1px 0 #ffffffb3,
     0 8px 22px -12px #3a4aa826;
 }
+.glass-float {
+  -webkit-backdrop-filter: blur(24px) saturate(1.7);
+  backdrop-filter: blur(24px) saturate(1.7);
+  background: linear-gradient(145deg, #ffffffb8 0%, #ffffff80 100%);
+}
 
 /* No blur support, or the user asked for less transparency: fall back to near-solid white. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass,
-  .glass-strong,
-  .glass-thin {
+  .glass-float {
     background: #ffffffeb;
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .glass,
-  .glass-strong,
-  .glass-thin {
+  .glass-float {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: #ffffffed;
@@ -370,4 +394,57 @@
   ::placeholder {
     color: #526492b3;
   }
+}
+
+/* Ring gauge: the arc draws itself once on load. Reduced motion shows it already drawn. */
+@keyframes ring-draw {
+  from { stroke-dashoffset: var(--ring-len); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ring-fill { animation: ring-draw 1100ms var(--ease, cubic-bezier(.22, 1, .36, 1)) both; }
+}
+
+/* Term: a dotted underline, and a small glass note on hover or focus. Hint only. */
+.term {
+  position: relative;
+  cursor: help;
+  text-decoration: underline dotted color-mix(in srgb, var(--brand-indigo) 45%, transparent);
+  text-underline-offset: 3px;
+  border-radius: 4px;
+}
+.term-tip {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 8px);
+  z-index: 40;
+  width: max-content;
+  max-width: min(20rem, 80vw);
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.9rem;
+  background: var(--ink-deep, #131c4f);
+  color: #eef1ff;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-decoration: none;
+  text-align: left;
+  box-shadow: 0 18px 40px -16px #0b1240cc;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-3px);
+  pointer-events: none;
+  transition: opacity 140ms ease, transform 140ms ease, visibility 0s linear 140ms;
+}
+.term:hover .term-tip,
+.term:focus .term-tip,
+.term:focus-visible .term-tip {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+.term-tip strong { color: #fff; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) {
+  .term-tip { transition: none; }
 }

@@ -21,6 +21,7 @@ export const DASHBOARD_NAV: readonly NavItem[] = [
   { href: "/overview", label: "Overview", icon: "overview", group: "Govern" },
   { href: "/agents", label: "Agents", icon: "agents", group: "Govern" },
   { href: "/policies", label: "Policies", icon: "policies", group: "Govern" },
+  { href: "/preflight", label: "Preflight demo", icon: "trust", group: "Govern" },
   { href: "/approvals", label: "Approvals", icon: "approvals", group: "Govern" },
   { href: "/services", label: "Services", icon: "services", group: "Money" },
   { href: "/transactions", label: "Transactions", icon: "transactions", group: "Money" },

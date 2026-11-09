@@ -33,7 +33,7 @@ export function Card({
 }: CardProps) {
   return (
     <Tag
-      className={`rounded-3xl p-4 sm:p-5 ${TONE[tone]} ${interactive ? "lift" : ""} ${className}`.trim()}
+      className={`ui-card ui-card--${tone} rounded-3xl p-4 sm:p-5 ${TONE[tone]} ${interactive ? "lift" : ""} ${className}`.trim()}
     >
       {children}
     </Tag>

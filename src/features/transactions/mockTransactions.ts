@@ -1,5 +1,8 @@
 import type { Transaction } from "./types";
 
+/** The demo "today". Fixed so server and browser render identical text. */
+export const DEMO_DAY = "2026-11-04";
+
 /** Illustrative ledger. Not backed by the API. */
 export const INITIAL_TRANSACTIONS: readonly Transaction[] = [
   {

@@ -11,6 +11,7 @@ import {
   PageHeader,
   StatusBadge,
   type FilterOption,
+  Term,
 } from "@/components/ui";
 import { formatAmount } from "@/lib/format";
 import { INITIAL_SERVICES } from "./mockProviders";
@@ -18,6 +19,9 @@ import { HEALTH_LABEL, HEALTH_TONE, VERIFICATION_LABEL, VERIFICATION_TONE } from
 import type { Service } from "./types";
 
 type Filter = "ALL" | "ALLOWED" | "NOT_ALLOWED";
+
+/** Colour stripe down the left edge of a service card; the verification badge says it in words. */
+const RAIL = { VERIFIED: "bg-ok", PENDING: "bg-warn", UNVERIFIED: "bg-bad" } as const;
 
 export function ServicesPage() {
   const [services, setServices] = useState<Service[]>(INITIAL_SERVICES);
@@ -60,7 +64,8 @@ export function ServicesPage() {
     <section className="space-y-6">
       <PageHeader
         title="Services"
-        description="Providers and endpoints your agents may pay. Check price, asset and network before you allow one."
+        description={<>The <Term id="provider">providers</Term> and services your agents may pay. Check the price, <Term id="asset" /> and <Term id="network" /> before you allow one.</>}
+        next="Allow only providers you trust. Prefer ones marked Verified."
         eyebrow={<StatusBadge tone="neutral">Demo data · changes are not saved</StatusBadge>}
       />
 
@@ -71,6 +76,23 @@ export function ServicesPage() {
         </Notice>
       ) : null}
 
+      <Card tone="featured" className="sm:!p-6">
+        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {[
+            { label: "Services", value: services.length, note: "In this workspace" },
+            { label: "Allowed", value: services.filter((s) => s.allowed).length, note: "Agents may propose payments" },
+            { label: "Verified", value: services.filter((s) => s.verification === "VERIFIED").length, note: "Identity confirmed" },
+            { label: "Not healthy", value: services.filter((s) => s.health !== "HEALTHY").length, note: "Degraded or down" },
+          ].map((item) => (
+            <div key={item.label}>
+              <dt className="text-xs font-semibold tracking-wide text-brand-muted uppercase">{item.label}</dt>
+              <dd className="mt-1 font-display text-3xl font-bold tracking-tight text-brand-indigo tabular-nums">{item.value}</dd>
+              <dd className="text-xs text-brand-muted">{item.note}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+
       <FilterChips label="Filter services" options={options} value={filter} onChange={setFilter} />
 
       <div className="min-h-5" aria-live="polite">
@@ -79,8 +101,8 @@ export function ServicesPage() {
 
       {visible.length === 0 ? (
         <EmptyState
-          title="No services here"
-          description="Try a different filter."
+          title={services.length === 0 ? "No services yet" : "No services here"}
+          description={services.length === 0 ? "Providers register their services before agents can pay them." : "Try a different filter."}
           action={
             <Button variant="secondary" onClick={() => setFilter("ALL")}>
               Show all services
@@ -91,7 +113,8 @@ export function ServicesPage() {
         <ul className="grid gap-3 lg:grid-cols-2">
           {visible.map((service) => (
             <li key={service.id}>
-              <Card className="flex h-full flex-col gap-4" tone={service.verification === "UNVERIFIED" ? "danger" : "default"}>
+              <Card className="relative flex h-full flex-col gap-4 overflow-hidden pl-6 sm:pl-7" tone={service.verification === "UNVERIFIED" ? "danger" : "default"}>
+                <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${RAIL[service.verification]}`} />
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h2 className="text-lg font-semibold tracking-tight break-words">{service.name}</h2>

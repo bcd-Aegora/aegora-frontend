@@ -10,8 +10,9 @@ import {
   PageHeader,
   StatusBadge,
   type StatusTone,
-} from "@/components/ui";
+  Term, EmptyState } from "@/components/ui";
 import { formatUtc, shortHash, toNumber } from "@/lib/format";
+import { LimitScale } from "./LimitScale";
 import { INITIAL_POLICIES } from "./mockPolicies";
 import type { AgentPolicy, PolicyRules, PolicyVersion } from "./types";
 
@@ -118,7 +119,8 @@ export function PoliciesPage() {
     <section className="space-y-6">
       <PageHeader
         title="Policies"
-        description="Rules that decide whether an agent payment is allowed, sent for review, or blocked. Every change is a new immutable version."
+        description={<>A <Term id="policy" /> is the spending rules for one agent. Every change is saved as a new <Term id="policy-version" />, never edited in place.</>}
+        next="Check the strip to see where a payment lands, then publish a new version if a limit is wrong."
         eyebrow={<StatusBadge tone="neutral">Demo data · changes are not saved</StatusBadge>}
       />
 
@@ -126,6 +128,9 @@ export function PoliciesPage() {
         {feedback ? <Notice tone="success">{feedback}</Notice> : null}
       </div>
 
+      {policies.length === 0 ? (
+        <EmptyState title="No policies yet" description="A policy is created for each agent. Create an agent first, then set its limits here." />
+      ) : (
       <ul className="space-y-4">
         {policies.map((policy) => {
           const [current, ...older] = policy.versions;
@@ -156,6 +161,8 @@ export function PoliciesPage() {
                   ) : null}
                 </div>
 
+                {editable ? <LimitScale rules={current.rules} /> : null}
+
                 <div className="mt-4">
                   <Facts columns={3} items={ruleFacts(current.rules)} />
                 </div>
@@ -175,7 +182,7 @@ export function PoliciesPage() {
                   <form
                     onSubmit={(event) => publish(event, policy)}
                     noValidate
-                    className="mt-4 grid gap-4 rounded-xl border border-brand-indigo/15 bg-brand-pearl/70 p-4"
+                    className="mt-4 grid gap-4 glass-thin rounded-2xl p-4"
                   >
                     <div>
                       <p className="text-sm font-semibold">
@@ -221,7 +228,7 @@ export function PoliciesPage() {
                 ) : null}
 
                 {older.length > 0 ? (
-                  <details className="group mt-4 rounded-xl border border-brand-indigo/10">
+                  <details className="group glass-thin mt-4 rounded-2xl">
                     <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-semibold marker:hidden">
                       <span>Version history ({older.length} earlier)</span>
                       <span aria-hidden="true" className="transition group-open:rotate-180">
@@ -251,6 +258,7 @@ export function PoliciesPage() {
           );
         })}
       </ul>
+      )}
     </section>
   );
 }

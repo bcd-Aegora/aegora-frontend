@@ -21,9 +21,9 @@ export const metadata: Metadata = {
     },
     apple: "/aeri/aegora-brand-mark.png",
   },
-  title: "Aegora — Autonomy, without losing control",
+  title: "Aegora: Autonomy, without losing control",
   description:
-    "Explore Aegora’s agent payment governance with AERI, the little guardian. Visual demonstration only.",
+    "Give AI agents bounded spending authority with policy-driven decisions, human review and traceable evidence. Explore Aegora’s simulated workspace.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

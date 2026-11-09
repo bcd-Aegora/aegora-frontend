@@ -1,4 +1,4 @@
-import { Card, Facts, Notice, PageHeader, SectionHeading, StatusBadge } from "@/components/ui";
+import { Card, Facts, Notice, PageHeader, SectionHeading, StatusBadge, EmptyState } from "@/components/ui";
 import { formatAmount, formatUtc, shortHash } from "@/lib/format";
 import { INITIAL_SERVICES } from "./mockProviders";
 import { HEALTH_LABEL, HEALTH_TONE, VERIFICATION_LABEL, VERIFICATION_TONE } from "./statusStyles";
@@ -43,24 +43,47 @@ export function ProviderPage() {
   const services = INITIAL_SERVICES.filter((s) => s.providerName === PROVIDER);
   const verification = "VERIFIED" as const;
   const health = "HEALTHY" as const;
+  // Display-only totals of the demo rows (all USDC). The provider's ledger is the record.
+  const total = (status: string) =>
+    INCOMING.filter((p) => p.status === status).reduce((sum, p) => sum + Number(p.amount), 0);
+  const settled = total("Settled");
+  const confirming = total("Confirming");
 
   return (
     <section className="space-y-8">
       <PageHeader
         title="Provider"
-        description="What a service provider sees: the services it sells, verified usage and where funds settle."
+        description="The other side of the payment: what a service provider sees. Its services, prices, and the money it has received."
+        next="Nothing to do here in the demo. It shows what a provider would see."
         eyebrow={<StatusBadge tone="neutral">{`Demo view · ${PROVIDER}`}</StatusBadge>}
       />
 
-      <Card>
+      <Card tone="featured" className="sm:!p-6">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-xl font-semibold tracking-tight">{PROVIDER}</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-brand-indigo">{PROVIDER}</h2>
           <StatusBadge tone={VERIFICATION_TONE[verification]}>{VERIFICATION_LABEL[verification]}</StatusBadge>
           <StatusBadge tone={HEALTH_TONE[health]}>{HEALTH_LABEL[health]}</StatusBadge>
         </div>
         <p className="mt-1 text-sm text-brand-muted">
           Verified providers can be paid by agents whose policies require verification.
         </p>
+        <dl className="mt-5 grid gap-3 sm:grid-cols-3">
+          {[
+            { label: "Settled", value: settled, tone: "bg-ok" },
+            { label: "Confirming", value: confirming, tone: "bg-warn" },
+            { label: "Payments", value: null, tone: "bg-brand-periwinkle" },
+          ].map((item) => (
+            <div key={item.label} className="glass-thin rounded-2xl px-4 py-3">
+              <dt className="flex items-center gap-2 text-xs font-semibold text-brand-muted">
+                <span aria-hidden="true" className={`h-2 w-2 rounded-full ${item.tone}`} />
+                {item.label}
+              </dt>
+              <dd className="mt-1 font-display text-2xl font-bold tracking-tight tabular-nums">
+                {item.value === null ? INCOMING.length : formatAmount(item.value.toFixed(2), "USDC")}
+              </dd>
+            </div>
+          ))}
+        </dl>
         <div className="mt-4">
           <Facts
             columns={3}
@@ -75,6 +98,9 @@ export function ProviderPage() {
 
       <div className="space-y-3">
         <SectionHeading title="Services and prices" hint="Agents see this price before any payment is proposed." />
+        {services.length === 0 ? (
+          <EmptyState title="No services listed" description="This provider has not registered a service yet." />
+        ) : (
         <ul className="grid gap-2.5">
           {services.map((service) => (
             <li key={service.id}>
@@ -93,14 +119,22 @@ export function ProviderPage() {
             </li>
           ))}
         </ul>
+        )}
       </div>
 
       <div className="space-y-3">
         <SectionHeading title="Incoming payments" hint="Verified usage with settlement status." />
+        {INCOMING.length < 1 ? (
+          <EmptyState title="No incoming payments" description="Verified payments from agents will appear here with their settlement status." />
+        ) : (
         <ul className="grid gap-2.5">
           {INCOMING.map((payment) => (
             <li key={payment.id}>
-              <Card className="!p-4">
+              <Card className="relative overflow-hidden !p-4 pl-6">
+                <span
+                  aria-hidden="true"
+                  className={`absolute inset-y-0 left-0 w-1.5 ${payment.tone === "success" ? "bg-ok" : "bg-warn"}`}
+                />
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-semibold">
                     {payment.service}{" "}
@@ -120,6 +154,7 @@ export function ProviderPage() {
             </li>
           ))}
         </ul>
+        )}
       </div>
 
       <Notice>

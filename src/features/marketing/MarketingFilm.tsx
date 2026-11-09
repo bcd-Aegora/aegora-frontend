@@ -7,10 +7,21 @@ import { AeriMascot } from "@/components/aeri/AeriMascot";
 import type { AeriMood } from "@/components/aeri/types";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { CHAPTERS } from "./chapters";
-import { EvidenceBento, FinalCta, Statement } from "./LandingSections";
+import { ClosingInvitation } from "./ClosingInvitation";
+import { useHoverMotion } from "./useHoverMotion";
 import { useMarketingMotion } from "./useMarketingMotion";
+import { DeveloperIntegration } from "./DeveloperIntegration";
+import { GovernanceDemo } from "./GovernanceDemo";
+import { ProductPreview } from "./ProductPreview";
+import { MiniAeri } from "./MiniAeri";
 
 const subscribe = () => () => {};
+const EMOTIONS: { mood: AeriMood; name: string; detail: string }[] = [
+  { mood: "idle", name: "Listening", detail: "Ready to hear a request. Nothing has been authorized." },
+  { mood: "happy", name: "Happy · Allow", detail: "The illustrative checks pass. Permission to proceed is not proof of payment." },
+  { mood: "calm", name: "Calm · Review", detail: "A moment to pause. A person must decide before payment can proceed." },
+  { mood: "shut", name: "Firm · Block", detail: "A boundary holds. The request stops and no payment is permitted." },
+];
 const questions = [
   [
     "What does Aegora do?",
@@ -39,6 +50,7 @@ function Arrow() {
 }
 
 export function MarketingFilm() {
+  const filmRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const afterRef = useRef<HTMLDivElement>(null);
   const [late, setLate] = useState(false);
@@ -51,7 +63,7 @@ export function MarketingFilm() {
   const [override, setOverride] = useState<AeriMood | null>(null);
   const [hot, setHot] = useState(false);
   const [pulse, setPulse] = useState(false);
-  const [, setRenderer] = useState<"layered" | "three" | "unavailable">("layered");
+  const [renderer, setRenderer] = useState<"layered" | "three" | "unavailable">("layered");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
@@ -98,6 +110,7 @@ export function MarketingFilm() {
     paused,
     onChapter: changed,
   });
+  useHoverMotion(filmRef, enhanced && !paused);
   const chapter = CHAPTERS[activeChapter];
   const mood = override ?? chapter.mood;
 
@@ -110,11 +123,12 @@ export function MarketingFilm() {
 
   return (
     <main
+      ref={filmRef}
       className="film"
       data-enhanced={enhanced}
       data-paused={paused}
-      data-copy-right={[1, 4, 6].includes(activeChapter) && !paused}
-      data-dark={false}
+      data-copy-right={false}
+      data-dark={enhanced && Boolean(chapter.light)}
       data-late={late}
       onPointerMove={(e) => {
         if (
@@ -139,7 +153,7 @@ export function MarketingFilm() {
         </a>
         <nav className="nav" aria-label="Main navigation">
           <a href="#story">The idea</a>
-          <a href="#decisions">How it works</a>
+          <a href="#playground">How it works</a>
           <a href="#questions">Questions</a>
         </nav>
         <Link className="signin" href="/login">
@@ -187,6 +201,7 @@ export function MarketingFilm() {
           }}
         >
           <span className="mascotAura" aria-hidden="true" />
+
           <AeriMascot
             renderMode="auto"
             mood={mood}
@@ -209,7 +224,7 @@ export function MarketingFilm() {
             key={item.title}
             id={i === 0 ? "intro" : i === 1 ? "story" : i === 3 ? "decisions" : `chapter-${i}`}
             data-chapter={i}
-            className="chapter"
+            className={`chapter${item.light ? " light" : ""}`}
             aria-labelledby={`title-${i}`}
           >
             <div className="copy">
@@ -227,6 +242,13 @@ export function MarketingFilm() {
                 </>
               )}
               {item.sub ? <p className="sub">{item.sub}</p> : null}
+              {i === 2 ? <div className="emotion-studio">
+                <div className="emotion-options" aria-label="Explore AERI expressions">
+                  {EMOTIONS.map(emotion => <button type="button" key={emotion.mood} aria-pressed={mood === emotion.mood} onClick={() => { setOverride(emotion.mood); setPulse(true); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => setPulse(false), 600); }}><span className={`emotion-dot emotion-dot-${emotion.mood}`} aria-hidden="true" />{emotion.name}</button>)}
+                </div>
+                <p className="emotion-caption" aria-live="polite">{EMOTIONS.find(emotion => emotion.mood === mood)?.detail}</p>
+                {renderer !== "three" ? <p className="emotion-fallback">Original artwork mode. State descriptions remain available; animated facial expressions need 3D support.</p> : null}
+              </div> : null}
               {item.rows ? (
                 <dl className="rows">
                   {item.rows.map((row) => (
@@ -243,8 +265,8 @@ export function MarketingFilm() {
                     <Link href="/signup" className="primary">
                       Create workspace <Arrow />
                     </Link>
-                    <a className="secondary" href="#decisions">
-                      Watch AERI decide
+                    <a className="secondary" href="#playground">
+                      Try a payment request
                     </a>
                   </div>
                 </>
@@ -282,19 +304,35 @@ export function MarketingFilm() {
                 </>
               ) : null}
               {i === CHAPTERS.length - 1 ? (
-                <Link href="/signup" className="primary">
-                  Create workspace <Arrow />
-                </Link>
+                <div className="emotion-next-step">
+                  <div className="emotion-next-actions">
+                    <a href="#playground" className="primary">Try the rules yourself <Arrow /></a>
+                    <Link href="/signup" className="emotion-workspace-link">Create workspace <Arrow /></Link>
+                  </div>
+                  <p>Explore a simulated payment first, or open your demo workspace.</p>
+                </div>
               ) : null}
             </div>
           </section>
         ))}
       </div>
-      <div ref={afterRef} className="relative z-10 bg-[#f1f4ff]">
-      <EvidenceBento />
-      <Statement />
+      <div className="film-after relative z-10">
+      <div ref={afterRef} aria-hidden="true" className="pointer-events-none absolute top-0 h-px w-full" />
+      <div className="film-after-sky" aria-hidden="true">
+        <span className="film-after-glow film-after-glow--cyan" />
+        <span className="film-after-glow film-after-glow--lilac" />
+        <span className="film-after-glow film-after-glow--pearl" />
+        <span className="film-after-ring" />
+        <span className="film-after-grain" />
+      </div>
+      <div className="landing">
+        <GovernanceDemo />
+        <ProductPreview />
+        <DeveloperIntegration />
+      </div>
       <section id="questions" className="questions" aria-labelledby="questions-title">
-        <div>
+        <div className="questions-copy">
+          <p className="landing-eyebrow">FAQ</p>
           <h2 id="questions-title">
             A little clarity.
             <br />
@@ -308,17 +346,21 @@ export function MarketingFilm() {
         <div className="answers">
           {questions.map(([q, a]) => (
             <details key={q}>
-              <summary>{q}</summary>
+              <summary>
+                <span>{q}</span>
+                <span className="answers-mark" aria-hidden="true" />
+              </summary>
               <p>{a}</p>
             </details>
           ))}
         </div>
       </section>
-      <FinalCta />
+      <ClosingInvitation />
       </div>
       <div className="progress" aria-hidden="true">
         <span ref={progressBarRef} />
       </div>
+      <MiniAeri visible={late} />
       <footer className="footer">
         <a href="#intro" aria-label="Aegora home">
           <BrandWordmark />

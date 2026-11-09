@@ -26,7 +26,7 @@ export function DashboardShell({ session, children }: Props) {
         Skip to content
       </a>
 
-      <aside className="hidden glass !rounded-none !border-y-0 !border-l-0 shadow-[12px_0_40px_-20px_#3a4aa83d] md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:gap-8 md:overflow-y-auto md:px-3 md:py-5">
+      <aside className="console-rail hidden md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:gap-8 md:overflow-y-auto md:px-3 md:py-5">
         <Link href="/overview" aria-label="Aegora overview" className="px-3">
           <BrandWordmark />
         </Link>
@@ -43,7 +43,7 @@ export function DashboardShell({ session, children }: Props) {
           payment is ever sent.
         </p>
 
-        <div className="sticky top-0 z-30 glass !rounded-none !border-x-0 !border-t-0">
+        <div className="console-topbar sticky top-0 z-30">
           <div className="flex min-h-14 items-center justify-between gap-3 px-4 sm:px-6 md:px-8">
             <Link href="/overview" aria-label="Aegora overview" className="min-w-0 shrink md:hidden">
               <BrandWordmark />

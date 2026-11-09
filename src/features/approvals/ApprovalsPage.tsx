@@ -15,7 +15,7 @@ import {
   SectionHeading,
   StatusBadge,
   type StatusTone,
-} from "@/components/ui";
+  Term, EmptyState } from "@/components/ui";
 import { REASON_COPY } from "@/lib/domain/decision";
 import { formatAmount, formatUtc, toNumber } from "@/lib/format";
 import { decideApproval, useApprovals } from "./approvalsStore";
@@ -149,7 +149,8 @@ export function ApprovalsPage({ reviewer }: { reviewer: string }) {
     <section className="space-y-6">
       <PageHeader
         title="Approvals"
-        description="Payments a policy sent to a person. Nothing settles until someone decides."
+        description={<>Each <Term id="approval" /> is a payment that a <Term id="policy" /> paused for a person. Nothing is paid until someone decides.</>}
+        next="Pick a request on the left, read the amount and provider, then approve or reject."
         actions={<StatusBadge tone="neutral">Demo data · decisions are not saved</StatusBadge>}
       />
 
@@ -420,6 +421,9 @@ export function ApprovalsPage({ reviewer }: { reviewer: string }) {
 
       <div className="space-y-3">
         <SectionHeading title="Decided" hint="Approver identity and time are part of the evidence." />
+        {history.length === 0 ? (
+          <EmptyState title="Nothing decided yet" description="Approved and rejected requests are listed here, with who decided and when." />
+        ) : (
         <ul className="grid gap-2.5">
           {history.map((entry) => (
             <li key={entry.id}>
@@ -453,6 +457,7 @@ export function ApprovalsPage({ reviewer }: { reviewer: string }) {
             </li>
           ))}
         </ul>
+        )}
       </div>
     </section>
   );

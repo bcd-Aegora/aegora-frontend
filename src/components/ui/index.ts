@@ -1,4 +1,4 @@
-export { Button } from "./Button";
+export { Button, ButtonLink } from "./Button";
 export { Card, SectionHeading } from "./Card";
 export { CountUp } from "./CountUp";
 export { DecisionBadge } from "./DecisionBadge";
@@ -9,6 +9,11 @@ export { FilterChips, type FilterOption } from "./FilterChips";
 export { Meter } from "./Meter";
 export { Notice } from "./Notice";
 export { PageHeader } from "./PageHeader";
+export { RingGauge } from "./RingGauge";
+export { PageSkeleton } from "./Skeleton";
+export { Sparkline } from "./Sparkline";
 export { Stat } from "./Stat";
+export { StatePanel } from "./StatePanel";
 export { StatusBadge, type StatusTone } from "./StatusBadge";
+export { Term } from "./Term";
 export { Timeline, type TimelineStep, type TimelineState } from "./Timeline";

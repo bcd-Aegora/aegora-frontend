@@ -2,21 +2,19 @@
 
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { Card, CountUp, DecisionBadge, SectionHeading, Stat, StatusBadge } from "@/components/ui";
+import { Card, CountUp, DecisionBadge, SectionHeading, Sparkline, Stat, StatusBadge, EmptyState } from "@/components/ui";
 import { INITIAL_AGENTS } from "@/features/agents/mockAgents";
 import { STATUS_LABEL, STATUS_TONE } from "@/features/agents/statusStyles";
 import { usePendingApprovals } from "@/features/approvals/approvalsStore";
 import { INITIAL_POLICIES } from "@/features/policies/mockPolicies";
 import { INITIAL_SERVICES } from "@/features/providers/mockProviders";
-import { INITIAL_TRANSACTIONS } from "@/features/transactions/mockTransactions";
+import { DEMO_DAY, INITIAL_TRANSACTIONS } from "@/features/transactions/mockTransactions";
 import { OUTCOME_LABEL, OUTCOME_TONE } from "@/features/transactions/outcome";
 import type { Decision } from "@/lib/domain/decision";
 import { formatAmount, formatUtc, toNumber } from "@/lib/format";
 import { ActivityChart, type ActivityPoint } from "./ActivityChart";
+import { HowItWorks } from "./HowItWorks";
 import { OverviewHero } from "./OverviewHero";
-
-/** The demo "today". Fixed so server and browser render identical text. */
-const DEMO_DAY = "2026-11-04";
 
 /** Avatar tint per decision, matching AERI's ALLOW / REVIEW / BLOCK moods. */
 const AVATAR: Record<Decision, string> = {
@@ -38,6 +36,10 @@ export function OverviewPage() {
   const spent = settled.reduce((sum, tx) => sum + toNumber(tx.amount), 0);
   const policy = INITIAL_POLICIES[0];
   const budget = policy.versions[0].rules;
+  // Match the budget's agent and denomination; workspace totals are a separate metric.
+  const policySpent = settled
+    .filter((tx) => tx.agentName === policy.agentName && tx.asset === budget.asset && tx.network === budget.network)
+    .reduce((sum, tx) => sum + toNumber(tx.amount), 0);
   const count = (decision: Decision) => today.filter((tx) => tx.decision === decision).length;
   const decisionCounts: Record<Decision, number> = {
     ALLOW: count("ALLOW"),
@@ -55,6 +57,14 @@ export function OverviewPage() {
       label: `${tx.agentName} to ${tx.providerName}`,
     }));
   const chartAsset = today[0]?.asset ?? "USDC";
+
+  // Running total of settled spend through the day, for the sparkline next to "Spent today".
+  const spendTrail = [...settled]
+    .sort((a, b) => a.requestedAt.localeCompare(b.requestedAt))
+    .reduce<number[]>((trail, tx) => [...trail, (trail[trail.length - 1] ?? 0) + toNumber(tx.amount)], [0]);
+  const spentByAgent = (name: string) =>
+    settled.filter((tx) => tx.agentName === name).reduce((sum, tx) => sum + toNumber(tx.amount), 0);
+  const maxAgentSpend = Math.max(1, ...INITIAL_AGENTS.map((a) => spentByAgent(a.name)));
 
   const activeAgents = INITIAL_AGENTS.filter((a) => a.status === "ACTIVE").length;
   const pausedAgents = INITIAL_AGENTS.filter((a) => a.status === "PAUSED");
@@ -87,14 +97,14 @@ export function OverviewPage() {
   );
 
   return (
-    <div className="space-y-6 sm:space-y-8">
+    <div className="console-overview space-y-8 sm:space-y-10">
       <OverviewHero
         pendingCount={pending.length}
         decisionCounts={decisionCounts}
-        spent={spent}
+        spent={policySpent}
         dailyBudget={toNumber(budget.dailyBudget)}
         asset={budget.asset}
-        budgetLabel={`Budget for ResearchBot, policy v${policy.versions[0].version}. This bar only shows where you stand.`}
+        budgetLabel={`Budget for ${policy.agentName}, policy v${policy.versions[0].version}. This bar only shows where you stand.`}
       />
 
       <div className="rise" style={step(1)}>
@@ -113,6 +123,7 @@ export function OverviewPage() {
                   </>
                 }
                 hint={`${settled.length} settled payments`}
+                trail={<Sparkline values={spendTrail} />}
                 href="/transactions"
               />
             </li>
@@ -180,6 +191,9 @@ export function OverviewPage() {
             }
           />
           <Card className="!p-0">
+            {INITIAL_TRANSACTIONS.length === 0 ? (
+              <EmptyState title="No requests yet" description="When an agent asks to pay, the request and its decision show up here." />
+            ) : (
             <ul className="divide-y divide-brand-indigo/10">
               {INITIAL_TRANSACTIONS.slice(0, 5).map((tx) => (
                 <li key={tx.id}>
@@ -189,7 +203,7 @@ export function OverviewPage() {
                   >
                     <span
                       aria-hidden="true"
-                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg text-sm font-bold ${AVATAR[tx.decision]}`}
+                      className={`relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-bold ring-4 ring-white/90 ${AVATAR[tx.decision]}`}
                     >
                       {GLYPH[tx.decision]}
                     </span>
@@ -202,7 +216,7 @@ export function OverviewPage() {
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold tabular-nums">{formatAmount(tx.amount, tx.asset)}</span>
+                      <span className="font-display text-base font-bold tracking-tight tabular-nums">{formatAmount(tx.amount, tx.asset)}</span>
                       <DecisionBadge decision={tx.decision} />
                       <span className="hidden 2xl:inline-flex">
                         <StatusBadge tone={OUTCOME_TONE[tx.outcome]}>{OUTCOME_LABEL[tx.outcome]}</StatusBadge>
@@ -212,6 +226,7 @@ export function OverviewPage() {
                 </li>
               ))}
             </ul>
+            )}
           </Card>
         </div>
 
@@ -226,20 +241,38 @@ export function OverviewPage() {
             }
           />
           <Card className="!p-0">
+            {INITIAL_AGENTS.length === 0 ? (
+              <EmptyState title="No agents yet" description="Create an agent on the Agents page. Until then, nothing can ask to pay." />
+            ) : (
             <ul className="divide-y divide-brand-indigo/10">
               {INITIAL_AGENTS.map((agent) => (
-                <li key={agent.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{agent.name}</p>
-                    <p className="truncate text-xs text-brand-muted">{agent.network}</p>
+                <li key={agent.id} className="space-y-2 px-4 py-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold">{agent.name}</p>
+                      <p className="truncate text-xs text-brand-muted">{agent.network}</p>
+                    </div>
+                    <StatusBadge tone={STATUS_TONE[agent.status]}>{STATUS_LABEL[agent.status]}</StatusBadge>
                   </div>
-                  <StatusBadge tone={STATUS_TONE[agent.status]}>{STATUS_LABEL[agent.status]}</StatusBadge>
+                  <div className="flex items-center gap-3 text-xs text-brand-muted">
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-brand-ice" aria-hidden="true">
+                      <div
+                        className="h-full rounded-full bg-brand-indigo"
+                        style={{ width: `${Math.round((spentByAgent(agent.name) / maxAgentSpend) * 100)}%` }}
+                      />
+                    </div>
+                    <span className="tabular-nums">
+                      {spentByAgent(agent.name).toFixed(2)} {chartAsset} settled today
+                    </span>
+                  </div>
                 </li>
               ))}
             </ul>
+            )}
           </Card>
         </div>
       </div>
+      <HowItWorks />
     </div>
   );
 }

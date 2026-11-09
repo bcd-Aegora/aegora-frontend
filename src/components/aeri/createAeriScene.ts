@@ -159,7 +159,7 @@ export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, 
     if (disposed || failed || !active || !intersecting || document.hidden) return;
     const dt = Math.min((now - (last || now)) / 1000, .05); last = now; elapsed += dt;
     const alpha = 1 - Math.exp(-8 * dt);
-    const turn = THREE.MathUtils.smoothstep(target.progress, .035, .12) * Math.PI * 2 + THREE.MathUtils.smoothstep(target.progress, .60, .69) * Math.PI * 2;
+    const turn = THREE.MathUtils.smoothstep(target.progress, .035, .12) * Math.PI * 2 + THREE.MathUtils.smoothstep(target.progress, .15, .27) * Math.PI * 2 + THREE.MathUtils.smoothstep(target.progress, .60, .69) * Math.PI * 2;
     body.rotation.y = THREE.MathUtils.lerp(body.rotation.y, turn + target.x * .7 + Math.sin(target.progress * Math.PI * 2) * .12, alpha);
     body.rotation.x = THREE.MathUtils.lerp(body.rotation.x, target.y * .4 + Math.sin(target.progress * Math.PI * 4) * .18, alpha);
     body.rotation.z = THREE.MathUtils.lerp(body.rotation.z, -target.x * .045 + Math.sin(elapsed * .65) * .025, alpha);

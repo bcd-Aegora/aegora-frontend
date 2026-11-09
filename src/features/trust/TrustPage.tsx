@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Card, Notice, PageHeader, SectionHeading, StatusBadge, type StatusTone } from "@/components/ui";
+import { Card, Notice, PageHeader, SectionHeading, StatusBadge, Term, type StatusTone, EmptyState } from "@/components/ui";
 import {
   HEALTH_LABEL,
   HEALTH_TONE,
@@ -22,17 +22,56 @@ const SEVERITY_LABEL: Record<RiskSeverity, string> = {
   critical: "Critical",
 };
 
+const SEVERITY_RAIL: Record<RiskSeverity, string> = {
+  info: "bg-brand-periwinkle",
+  warning: "bg-warn",
+  critical: "bg-bad",
+};
+
+/** One bar for "how serious were the recent events". Counts are printed, so colour is never alone. */
+function RiskPulse() {
+  const order: RiskSeverity[] = ["critical", "warning", "info"];
+  const counts = Object.fromEntries(order.map((s) => [s, RISK_EVENTS.filter((e) => e.severity === s).length])) as Record<RiskSeverity, number>;
+  if (RISK_EVENTS.length === 0) return null;
+  return (
+    <Card tone="muted" className="!p-4">
+      <div
+        role="img"
+        aria-label={order.map((s) => `${counts[s]} ${SEVERITY_LABEL[s].toLowerCase()}`).join(", ")}
+        className="reveal-x flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-brand-ice"
+      >
+        {order.filter((s) => counts[s] > 0).map((s) => (
+          <div key={s} className={SEVERITY_RAIL[s]} style={{ flexGrow: counts[s], flexBasis: 0 }} />
+        ))}
+      </div>
+      <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+        {order.map((s) => (
+          <li key={s} className="flex items-center gap-2">
+            <span aria-hidden="true" className={`h-2 w-2 rounded-full ${SEVERITY_RAIL[s]}`} />
+            <span className="font-display font-bold tabular-nums">{counts[s]}</span>
+            <span className="text-brand-muted">{SEVERITY_LABEL[s]}</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 export function TrustPage() {
   return (
     <section className="space-y-8">
       <PageHeader
         title="Trust"
-        description="How reliable each provider has been, what the risk rules caught, and the evidence kept for later review."
+        description={<>How reliable each provider is, what the risk rules caught, and the evidence kept for later (<Term id="anchored" /> records).</>}
+        next="Look at Critical events first. Each links to the request that caused it."
         eyebrow={<StatusBadge tone="neutral">Illustrative demo data</StatusBadge>}
       />
 
       <div className="space-y-3">
         <SectionHeading title="Provider reliability" hint="Signals Aegora weighs before a payment is allowed." />
+        {PROVIDER_RELIABILITY.length === 0 ? (
+          <EmptyState title="No provider history yet" description="Reliability appears here after a provider has been paid at least once." />
+        ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {PROVIDER_RELIABILITY.map((provider) => (
             <li key={provider.providerName}>
@@ -46,7 +85,13 @@ export function TrustPage() {
                     <StatusBadge tone={HEALTH_TONE[provider.health]}>{HEALTH_LABEL[provider.health]}</StatusBadge>
                   </div>
                 </div>
-                <dl className="mt-4 grid grid-cols-3 gap-3 text-sm">
+                <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-brand-ice" aria-hidden="true">
+                  <div
+                    className={`reveal-x h-full rounded-full ${Number.parseFloat(provider.successRate) >= 97 ? "bg-ok" : "bg-warn"}`}
+                    style={{ width: `${Math.min(100, Math.max(0, Number.parseFloat(provider.successRate) || 0))}%` }}
+                  />
+                </div>
+                <dl className="mt-3 grid grid-cols-3 gap-3 text-sm">
                   <Metric label="Success" value={provider.successRate} />
                   <Metric label="Median response" value={provider.medianResponse} />
                   <Metric label="Paid requests" value={String(provider.paidRequests)} />
@@ -61,6 +106,7 @@ export function TrustPage() {
             </li>
           ))}
         </ul>
+        )}
       </div>
 
       <div className="space-y-3">
@@ -73,10 +119,15 @@ export function TrustPage() {
             </Link>
           }
         />
+        <RiskPulse />
+        {RISK_EVENTS.length === 0 ? (
+          <EmptyState title="No risk events" description="Nothing unusual has been caught. Duplicates, bursts and odd amounts will be listed here." />
+        ) : (
         <ul className="grid gap-2.5">
           {RISK_EVENTS.map((event) => (
             <li key={event.id}>
-              <Card className="!p-4">
+              <Card className="relative overflow-hidden !p-4 pl-6">
+                <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${SEVERITY_RAIL[event.severity]}`} />
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge tone={SEVERITY_TONE[event.severity]}>{SEVERITY_LABEL[event.severity]}</StatusBadge>
                   <span className="text-sm font-semibold">{event.kind}</span>
@@ -95,6 +146,7 @@ export function TrustPage() {
             </li>
           ))}
         </ul>
+        )}
       </div>
 
       <div className="space-y-3">
@@ -106,6 +158,9 @@ export function TrustPage() {
           An anchored hash proves what was decided and paid. It does not by itself stop a wallet from
           spending, so enforcement stays with Aegora&apos;s payment path.
         </Notice>
+        {EVIDENCE_ANCHORS.length === 0 ? (
+          <EmptyState title="No on-chain evidence yet" description="Policy and receipt fingerprints appear here once they are anchored." />
+        ) : (
         <ul className="grid gap-2.5">
           {EVIDENCE_ANCHORS.map((anchor) => (
             <li key={anchor.id}>
@@ -124,6 +179,7 @@ export function TrustPage() {
             </li>
           ))}
         </ul>
+        )}
       </div>
     </section>
   );

@@ -1,0 +1,84 @@
+/* Light console only. Marketing and authentication retain their own surfaces. */
+.console-backdrop {
+  --console-line: #dce0ee;
+  --console-surface: #ffffff;
+  background: var(--opal-wash);
+  color: var(--brand-indigo);
+}
+.console-backdrop.console-backdrop::before { display: none; }
+.console-backdrop .console-rail {
+  border-right: 1px solid var(--console-line);
+  background: #f5f8ff;
+}
+.console-backdrop .console-topbar {
+  border-bottom: 1px solid var(--console-line);
+  background: #ffffff;
+}
+.console-backdrop :is(.glass, .glass-strong, .glass-thin) {
+  border-color: var(--console-line);
+  border-radius: 12px;
+  background: var(--console-surface);
+  box-shadow: 0 1px 2px #192b7805;
+}
+.console-backdrop .glass-float {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.console-backdrop .opal-edge::before { display: none; }
+.console-backdrop .ui-card { border-radius: 12px; }
+.console-backdrop .ui-card--muted { background: #f0f2f9; }
+.console-backdrop :is(.ui-card--attention, .ui-card--danger) { box-shadow: none; }
+.console-backdrop .console-nav-link {
+  border: 1px solid transparent;
+  border-radius: 7px;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.console-backdrop .console-nav-active {
+  border-color: #d9dff4;
+  background: #e9edfc;
+  color: #192b78;
+}
+.console-backdrop .console-nav-link:hover { background: #edf0fa; }
+.console-backdrop .ui-button {
+  border-radius: 7px;
+  background-image: none;
+  box-shadow: none;
+  transform: none;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.console-backdrop .ui-button--primary { background: #243a91; border: 1px solid #243a91; }
+.console-backdrop .ui-button--primary:hover { background: #192b78; }
+.console-backdrop .ui-button--approve { background: #157a96; }
+.console-backdrop .ui-button--dangerSolid { background: #8c1f2b; }
+.console-backdrop .ui-button--secondary { border-color: #cfd6e8; background: #fff; }
+.console-backdrop .ui-button--secondary:hover { background: #f0f2fa; }
+.console-backdrop .ui-field {
+  border-radius: 7px;
+  border-color: #cbd2e4;
+  background: #fff;
+  box-shadow: none;
+}
+.console-backdrop .ui-field:focus { border-color: #5267ba; box-shadow: 0 0 0 3px #5267ba20; }
+.console-backdrop .ui-field[aria-invalid="true"] { border-color: var(--bad); }
+.console-backdrop .ui-page-header h1 { font-size: clamp(1.9rem, 3vw, 2.5rem); letter-spacing: -0.035em; }
+.console-backdrop .ui-stat { min-width: 0; border-radius: 0; }
+.console-backdrop .ui-stat strong { font-size: clamp(1.55rem, 2.3vw, 2.15rem); overflow-wrap: anywhere; }
+.console-backdrop .ui-stat:hover { background: #f0f2fa; filter: none; transform: none; }
+.console-backdrop .ui-stat > span:first-child { text-transform: none; letter-spacing: 0; }
+.console-backdrop .console-overview-hero { border: 1px solid var(--console-line); border-radius: 12px; background: #fff; }
+.console-backdrop .console-overview-summary { border-top: 1px solid var(--console-line); padding-top: 1.5rem; }
+.console-backdrop .console-overview .rise { animation: none; }
+.console-backdrop table { font-variant-numeric: tabular-nums; border-collapse: collapse; width: 100%; }
+.console-backdrop thead { background: #f0f2f9; }
+.console-backdrop th { color: #4d5a7b; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.console-backdrop :is(th, td) { border-bottom: 1px solid #e4e7f0; padding-block: 0.85rem; }
+.console-backdrop tbody tr:hover { background: #f7f8fd; }
+.console-backdrop :is(a, button, input, select, textarea):focus-visible { outline: 2px solid #596fc2; outline-offset: 3px; }
+@media (min-width: 1536px) {
+  .console-backdrop .console-overview-summary { border-top: 0; border-left: 1px solid var(--console-line); padding-top: 0; padding-left: 1.5rem; }
+}
+@media (max-width: 639px) {
+  .console-backdrop .ui-stat { padding: 1rem; }
+  .console-backdrop .ui-stat svg { max-width: 3rem; }
+  .console-backdrop .console-overview-hero { padding: 1.1rem; }
+}

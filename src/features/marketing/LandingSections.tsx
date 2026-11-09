@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ScrubText } from "./ScrubText";
 
 const CARD =
-  "group relative flex flex-col overflow-hidden rounded-[1.75rem] border border-white/70 bg-white/75 p-7 shadow-[0_1px_2px_#192b780a,0_24px_60px_#192b780f] backdrop-blur-sm transition-shadow duration-500 hover:shadow-[0_30px_80px_#192b7822] md:p-9";
+  "tilt group relative flex flex-col overflow-hidden rounded-[1.75rem] border border-white/70 bg-white/75 p-7 shadow-[0_1px_2px_#192b780a,0_24px_60px_#192b780f] backdrop-blur-sm hover:shadow-[0_30px_80px_#192b7822] md:p-9";
 const ZOOM = "transition-transform duration-700 ease-out group-hover:scale-105";
 
 function Arrow() {
@@ -35,7 +35,7 @@ export function EvidenceBento() {
         </h2>
 
         <div className="mt-16 grid grid-flow-dense grid-cols-1 gap-4 md:mt-20 md:grid-cols-4 md:grid-rows-2 md:gap-5">
-          <article className={`${CARD} md:col-span-2 md:row-span-2`}>
+          <article data-tilt className={`${CARD} md:col-span-2 md:row-span-2`}>
             <div className="pointer-events-none absolute -right-16 -bottom-20 h-72 w-72 rounded-full bg-[radial-gradient(circle,var(--brand-lilac),transparent_68%)] opacity-70 blur-2xl" />
             <Image
               src="/aeri/aegora-brand-mark.png"
@@ -54,7 +54,7 @@ export function EvidenceBento() {
             </p>
           </article>
 
-          <article className={`${CARD} md:col-span-2 !bg-[linear-gradient(135deg,#ffffffcc,#e4f6ffcc_55%,#efe7ffcc)]`}>
+          <article data-tilt className={`${CARD} md:col-span-2 !bg-[linear-gradient(135deg,#ffffffcc,#e4f6ffcc_55%,#efe7ffcc)]`}>
             <h3 className="text-2xl font-semibold tracking-tight">A person for the big ones</h3>
             <p className="mt-2 max-w-md text-brand-muted">
               Over the threshold, the payment waits. Nothing settles until a reviewer approves or
@@ -73,12 +73,12 @@ export function EvidenceBento() {
             </div>
           </article>
 
-          <article className={`${CARD} !bg-[linear-gradient(180deg,#ffffffcc,#e9efffcc)]`}>
+          <article data-tilt className={`${CARD} !bg-[linear-gradient(180deg,#ffffffcc,#e9efffcc)]`}>
             <h3 className="text-xl font-semibold tracking-tight">No double pay</h3>
             <p className="mt-2 text-sm text-brand-muted">A retried request is recognised and refused.</p>
           </article>
 
-          <article className={`${CARD} !bg-brand-indigo text-white`}>
+          <article data-tilt className={`${CARD} !bg-brand-indigo text-white`}>
             <h3 className="text-xl font-semibold tracking-tight">Fails closed</h3>
             <p className="mt-2 text-sm text-white/80">Paused agent or expired policy? Settlement waits.</p>
           </article>
@@ -97,46 +97,11 @@ export function Statement() {
 
 /** Action: a loud, high-contrast close. */
 export function FinalCta() {
-  return (
-    <section
-      aria-labelledby="cta-title"
-      className="relative overflow-hidden bg-brand-indigo px-[7vw] py-32 text-white md:py-48"
-    >
-      <div className="pointer-events-none absolute -top-40 -left-32 h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,#7f6ad4aa,transparent_65%)] blur-3xl" />
-      <div className="pointer-events-none absolute -right-32 -bottom-48 h-[38rem] w-[38rem] rounded-full bg-[radial-gradient(circle,#8ed9fb66,transparent_65%)] blur-3xl" />
-      <div className="relative mx-auto max-w-6xl">
-        <h2
-          id="cta-title"
-          className="max-w-5xl text-[clamp(2.6rem,6vw,5.5rem)] leading-[1] font-medium tracking-[-0.045em] text-white"
-        >
-          Let agents ask.{" "}
-          <Image
-            src="/aeri/aegora-brand-mark.png"
-            alt=""
-            width={120}
-            height={120}
-            className="mx-1 inline-block h-[0.9em] w-[1.9em] rounded-full bg-white/15 object-contain align-middle"
-          />{" "}
-          Keep the final say.
-        </h2>
-        <p className="mt-8 max-w-xl text-lg text-white/80">
-          Start in a demo workspace. Test network only, and no funds ever move.
-        </p>
-        <div className="mt-12 flex flex-wrap gap-4">
-          <Link
-            href="/signup"
-            className="inline-flex min-h-14 items-center gap-6 rounded-full bg-white px-8 text-base font-semibold text-brand-indigo transition duration-300 hover:-translate-y-0.5 hover:bg-brand-ice"
-          >
-            Create workspace <Arrow />
-          </Link>
-          <Link
-            href="/login"
-            className="inline-flex min-h-14 items-center rounded-full border border-white/50 px-8 text-base font-semibold text-white transition duration-300 hover:-translate-y-0.5 hover:bg-white/10"
-          >
-            Try the demo
-          </Link>
-        </div>
-      </div>
-    </section>
-  );
+  return <section className="marketing-finale" aria-labelledby="cta-title">
+    <div className="finale-signature" aria-hidden="true">aegora</div>
+    <div className="finale-content"><h2 id="cta-title">Let agents ask.<br /><span>Keep the final say.</span></h2>
+    <p>Build the boundaries. Follow a request. See the reason behind every decision.</p>
+    <div className="finale-actions"><Link href="/preflight" className="primary">Explore the guided demo <Arrow /></Link><Link href="/signup" className="finale-secondary">Create workspace <Arrow /></Link></div>
+    <small>Simulated workspace · No wallet required · No funds move</small></div>
+  </section>;
 }

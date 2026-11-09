@@ -4,10 +4,10 @@ import Image from "next/image";
 import { useId } from "react";
 
 /** Supplied AERI asset with a live, accessible wordmark and its lilac ribbon accent. */
-export function BrandWordmark() {
+export function BrandWordmark({ tone = "dark" }: { tone?: "dark" | "light" }) {
   const gradientId = useId().replace(/:/g, "");
   return (
-    <span className="inline-flex max-w-full items-center gap-1.5 text-brand-indigo sm:gap-[7px]">
+    <span className={`inline-flex max-w-full items-center gap-1.5 sm:gap-[7px] ${tone === "light" ? "text-brand-pearl" : "text-brand-indigo"}`}>
       <Image
         src="/aeri/aegora-brand-mark.png"
         width={42}

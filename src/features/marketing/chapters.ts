@@ -14,91 +14,27 @@ export type Chapter = {
 };
 
 export const CHAPTERS: Chapter[] = [
-  {
-    mood: "idle",
-    sky: "#e5efff",
-    kicker: "Meet AERI",
-    title: "Autonomy, without losing control.",
-    sub: "Give agents room to act. Keep every payment governed, accountable, and verifiable.",
-  },
-  {
-    mood: "idle",
-    sky: "#edf3ff",
-    stack: "Supporting agents, before a payment can settle.",
-    title: "Aegora decides.",
-    titleHtml: "grad",
-    sub: "An agent proposes a payment. Aegora evaluates the request against its pinned policy before settlement can proceed.",
-  },
-  {
-    mood: "idle",
-    sky: "#e4e9ff",
-    kicker: "Before the rail",
-    title: "Control before settlement.",
-    sub: "Make the boundaries explicit: who the agent can pay, how much it can request, and when a person needs to review it.",
-    rows: [{ label: "Propose", value: "An agent submits a payment request" }, { label: "Evaluate", value: "The pinned policy determines the decision" }, { label: "Resolve", value: "Allow, request review, or block" }],
-  },
-  {
-    mood: "happy",
-    sky: "#e6f5ff",
-    kicker: "Policy v3",
-    title: "Allow",
-    sub: "Demo: ResearchBot requests a verified API for 25 USDC on a test network. The request matches the sample policy. No funds are sent.",
-  },
-  {
-    mood: "calm",
-    sky: "#f1edff",
-    kicker: "Approval line",
-    title: "Review",
-    sub: "An illustrative request crosses a human approval threshold. A reviewer must decide before payment can proceed.",
-  },
-  {
-    mood: "shut",
-    sky: "#efe7ff",
-    gate: true,
-    kicker: "Fail closed",
-    title: "Block",
-    sub: "Wrong recipient, paused agent, or an expired policy. Settlement does not happen.",
-  },
-  {
-    mood: "idle",
-    sky: "#e3edff",
-    kicker: "What remains",
-    title: "Before money moves.",
-    rows: [
-      { label: "Who decides", value: "Aegora, on the pinned policy" },
-      { label: "Over the limit", value: "Review, or block" },
-      { label: "A retry", value: "A request identifier links retries" },
-      { label: "Afterward", value: "Policy version, decision, receipt" },
-    ],
-  },
-  {
-    mood: "idle",
-    sky: "#edf3ff",
-    kicker: "The seat",
-    title: "Settlement waits.",
-    sub: "The agent can ask. Aegora keeps the policy version with the decision.",
-  },
+  { mood: "idle", sky: "#e5efff", title: "Autonomy, without losing control.", sub: "Give AI agents the freedom to transact while keeping every payment governed, accountable and verifiable." },
+  { mood: "idle", sky: "#edf3ff", title: "Freedom needs boundaries.", sub: "An agent can buy APIs, data and compute. You decide how much it can spend, which providers it can use, and when a person needs to review.", rows: [{ label: "Set the limits", value: "Budgets and per-payment maximums" }, { label: "Choose who to trust", value: "Provider verification and restrictions" }, { label: "Keep the context", value: "Policy version, decision and outcome" }] },
+  { mood: "happy", sky: "#ece5ff", title: "A little expression. A clear decision.", sub: "Meet the four sides of AERI. Choose a state and watch the same guardian respond. Each expression explains a moment in the payment journey." },
 ];
 
 export type RoutePoint = { t: number; x: number; y: number; s: number };
 
+// Hold AERI opposite the copy: hero right, boundaries left, expressions right.
 export const DESKTOP_ROUTE: RoutePoint[] = [
-  { t: 0, x: 0.72, y: 0.48, s: 1.22 },
-  { t: 0.14, x: 0.24, y: 0.4, s: 0.78 },
-  { t: 0.28, x: 0.76, y: 0.54, s: 1.18 },
-  { t: 0.42, x: 0.7, y: 0.36, s: 0.96 },
-  { t: 0.55, x: 0.24, y: 0.44, s: 1.12 },
-  { t: 0.68, x: 0.72, y: 0.3, s: 0.84 },
-  { t: 0.8, x: 0.26, y: 0.44, s: 0.98 },
-  { t: 1, x: 0.74, y: 0.42, s: 1.14 },
+  { t: 0, x: 0.73, y: 0.46, s: 1.12 },
+  { t: 0.18, x: 0.73, y: 0.46, s: 1.05 },
+  { t: 0.36, x: 0.25, y: 0.46, s: 0.95 },
+  { t: 0.64, x: 0.25, y: 0.46, s: 0.95 },
+  { t: 0.84, x: 0.74, y: 0.44, s: 1.02 },
+  { t: 1, x: 0.74, y: 0.44, s: 1.02 },
 ];
 
 export const MOBILE_ROUTE: RoutePoint[] = [
-  { t: 0, x: 0.52, y: 0.26, s: 1.12 },
-  { t: 0.25, x: 0.6, y: 0.27, s: 0.92 },
-  { t: 0.5, x: 0.44, y: 0.26, s: 1.02 },
-  { t: 0.75, x: 0.58, y: 0.28, s: 0.94 },
-  { t: 1, x: 0.5, y: 0.26, s: 1.08 },
+  { t: 0, x: 0.5, y: 0.25, s: 1 },
+  { t: 0.5, x: 0.5, y: 0.25, s: 0.96 },
+  { t: 1, x: 0.5, y: 0.25, s: 1 },
 ];
 
 export function sampleRoute(t: number, mobile: boolean): RoutePoint {

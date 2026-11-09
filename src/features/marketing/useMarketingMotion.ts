@@ -14,6 +14,8 @@ export function useMarketingMotion({ trackRef, mascotRef, progressBarRef, enable
   useEffect(() => {
     if (!enabled || !trackRef.current || !mascotRef.current) return;
     const container = trackRef.current, actor = mascotRef.current;
+    const film = actor.closest<HTMLElement>(".film");
+    let prevY = window.scrollY, polledY = window.scrollY, velocity = 0;
     const sections = Array.from(container.querySelectorAll<HTMLElement>("[data-chapter]"));
     let frame = 0, targetX = 0, targetY = 0, targetScale = 1, x = 0, y = 0, scale = 1;
     let targetOpacity = 1, opacity = 1;
@@ -32,8 +34,10 @@ export function useMarketingMotion({ trackRef, mascotRef, progressBarRef, enable
       targetOpacity = mobile && sections.some(section => {
         const copy = section.firstElementChild?.getBoundingClientRect();
         return copy && copy.top < visibleBottom && copy.bottom > visibleTop;
-      }) ? .06 : 1;
+      }) ? .28 : 1;
       inputRef.current.progress = t;
+      velocity += window.scrollY - prevY; prevY = window.scrollY;
+      film?.style.setProperty("--p", t.toFixed(4));
       if (progressBarRef.current) progressBarRef.current.style.transform = `scaleX(${t})`;
       let closest = 0, distance = Infinity;
       sections.forEach((section, i) => {
@@ -47,6 +51,11 @@ export function useMarketingMotion({ trackRef, mascotRef, progressBarRef, enable
         actor.style.opacity = String(targetOpacity); }
     };
     const tick = (now: number) => {
+      // Scroll is read once per frame here instead of through a scroll listener; the layout work
+      // in update() only runs when the position actually changed.
+      if (window.scrollY !== polledY) { polledY = window.scrollY; update(); }
+      // Paused: no physics, but chapters and progress still follow the page.
+      if (paused) { frame = requestAnimationFrame(tick); return; }
       const dt = Math.min((now - (last || now)) / 1000, .05); last = now;
       const alpha = 1 - Math.exp(-9 * dt);
       x += (targetX - x) * alpha; y += (targetY - y) * alpha; scale += (targetScale - scale) * alpha;
@@ -54,16 +63,22 @@ export function useMarketingMotion({ trackRef, mascotRef, progressBarRef, enable
       inputRef.current.y += (pointerRef.current.y - inputRef.current.y) * alpha;
       opacity += (targetOpacity - opacity) * alpha;
       actor.style.opacity = String(opacity);
-      actor.style.transform = `translate3d(${x + inputRef.current.x * 10}px,${y + inputRef.current.y * 7}px,0) scale(${scale})`;
+      // Scroll speed leans and stretches AERI like a soft body catching up with the page.
+      const lean = Math.max(-9, Math.min(9, velocity * 0.05));
+      const stretch = Math.min(0.1, Math.abs(velocity) * 0.0016);
+      velocity *= Math.exp(-7 * dt);
+      film?.style.setProperty("--mx", inputRef.current.x.toFixed(3));
+      film?.style.setProperty("--my", inputRef.current.y.toFixed(3));
+      actor.style.transform = `translate3d(${x + inputRef.current.x * 10}px,${y + inputRef.current.y * 7}px,0) scale(${scale * (1 - stretch * 0.5)},${scale * (1 + stretch)}) rotate(${lean}deg)`;
       frame = requestAnimationFrame(tick);
     };
-    const visibility = () => { cancelAnimationFrame(frame); last = 0; if (!document.hidden && !paused) frame = requestAnimationFrame(tick); };
+    const visibility = () => { cancelAnimationFrame(frame); last = 0; if (!document.hidden) frame = requestAnimationFrame(tick); };
     const resize = () => { settled = false; update(); };
     update(); visibility();
-    window.addEventListener("scroll", update, { passive: true }); window.addEventListener("resize", resize);
+    window.addEventListener("resize", resize);
     document.addEventListener("visibilitychange", visibility);
-    return () => { cancelAnimationFrame(frame); actor.style.transform = ""; actor.style.opacity = "";
-      window.removeEventListener("scroll", update); window.removeEventListener("resize", resize); document.removeEventListener("visibilitychange", visibility); };
+    return () => { cancelAnimationFrame(frame); actor.style.transform = ""; actor.style.opacity = ""; film?.style.removeProperty("--p"); film?.style.removeProperty("--mx"); film?.style.removeProperty("--my");
+      window.removeEventListener("resize", resize); document.removeEventListener("visibilitychange", visibility); };
   }, [enabled, paused, trackRef, mascotRef, progressBarRef, onChapter]);
   return { inputRef, pointerRef };
 }

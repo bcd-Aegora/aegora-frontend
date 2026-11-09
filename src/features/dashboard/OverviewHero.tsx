@@ -3,7 +3,7 @@
 import { useRef, type PointerEvent } from "react";
 import Link from "next/link";
 import { AeriMascot, type AeriMotion } from "@/components/aeri/AeriMascot";
-import { Meter } from "@/components/ui";
+import { RingGauge } from "@/components/ui";
 import type { Decision } from "@/lib/domain/decision";
 import { DecisionSplit } from "./DecisionSplit";
 
@@ -42,24 +42,15 @@ export function OverviewHero({ pendingCount, decisionCounts, spent, dailyBudget,
       aria-labelledby="overview-title"
       onPointerMove={look}
       onPointerLeave={rest}
-      className="rise glass-strong relative overflow-hidden rounded-[2rem] p-5 sm:p-8"
+      className="console-overview-hero relative p-5 sm:p-8"
     >
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute -top-24 -right-16 h-72 w-72 rounded-full ${
-          waiting
-            ? "bg-[radial-gradient(circle,#cab2f680,transparent_70%)]"
-            : "bg-[radial-gradient(circle,#a4e8f699,transparent_70%)]"
-        }`}
-      />
-      <div className="relative grid items-center gap-6 xl:grid-cols-[minmax(0,1fr)_21rem] xl:gap-10">
-        <div className="flex items-center gap-4 sm:gap-6">
-          <div className="h-24 w-24 shrink-0 sm:h-36 sm:w-36" aria-hidden="true">
+      <div className="relative grid items-center gap-6 2xl:grid-cols-[minmax(0,1fr)_21rem] 2xl:gap-10">
+        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
+          <div className="h-20 w-20 shrink-0 sm:h-28 sm:w-28" aria-hidden="true">
             <AeriMascot mood={waiting ? "calm" : "happy"} renderMode="layered" motion={gaze} />
           </div>
           <div className="min-w-0">
-            <p className="text-sm text-brand-muted">Agents propose payments. Aegora decides.</p>
-            <h1 id="overview-title" className="mt-1.5 text-[1.65rem] leading-tight sm:text-4xl">
+            <h1 id="overview-title" className="text-[1.65rem] leading-tight sm:text-4xl">
               {waiting
                 ? `${pendingCount} payment${pendingCount === 1 ? "" : "s"} need${pendingCount === 1 ? "s" : ""} your decision`
                 : "All clear. Every request has a decision."}
@@ -67,38 +58,47 @@ export function OverviewHero({ pendingCount, decisionCounts, spent, dailyBudget,
             <p className="mt-2 max-w-md text-sm text-brand-muted sm:text-base">
               {waiting
                 ? "Nothing settles until someone reviews. You see the amount, provider and policy for each."
-                : "No payment is waiting on you. Limits are enforced by the backend, not this screen."}
+                : "No demo payment is waiting on you. Explore a request, its policy decision and its evidence."}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Link
+                href="/preflight"
+                className="ui-button ui-button--primary inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold text-white"
+              >
+                Start guided demo →
+              </Link>
+              <Link
                 href="/approvals"
-                className="inline-flex min-h-11 items-center rounded-xl border border-white/25 bg-[linear-gradient(180deg,#2e43b4_0%,#192b78_100%)] px-4 text-sm font-semibold text-white shadow-[inset_0_1px_0_#ffffff33,0_1px_2px_#192b7840,0_8px_16px_-6px_#192b7866] transition duration-150 hover:brightness-110 active:scale-[0.98]"
+                className="ui-button ui-button--secondary glass inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold text-brand-indigo transition duration-150 hover:brightness-105 active:scale-[0.98]"
               >
                 {waiting ? `Review ${pendingCount} waiting` : "Open approvals"}
               </Link>
-              <Link
-                href="/transactions"
-                className="glass inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold text-brand-indigo transition duration-150 hover:brightness-105 active:scale-[0.98]"
-              >
-                See all requests
-              </Link>
             </div>
+            <Link href="/transactions" className="mt-3 inline-flex min-h-9 items-center text-sm font-semibold text-brand-indigo underline underline-offset-4">See all requests</Link>
           </div>
         </div>
 
-        <div className="glass space-y-5 rounded-3xl p-4 sm:p-5">
+        <div className="console-overview-summary space-y-5">
           <div>
             <h2 className="mb-3 font-display text-base font-semibold tracking-tight">Decisions today</h2>
             <DecisionSplit counts={decisionCounts} />
           </div>
-          <div className="border-t border-white/70 pt-4">
-            <Meter
+          <div className="flex items-center gap-4 border-t border-white/70 pt-4">
+            <RingGauge
               label="Daily budget used"
               used={spent}
               limit={dailyBudget}
               valueText={`${spent.toFixed(2)} of ${dailyBudget.toFixed(2)} ${asset}`}
+              size={116}
             />
-            <p className="mt-2 text-xs text-brand-muted">{budgetLabel}</p>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold tracking-wide text-brand-muted uppercase">Daily budget</p>
+              <p className="mt-0.5 font-display text-xl font-bold tracking-tight tabular-nums">
+                {spent.toFixed(2)}
+                <span className="text-sm font-semibold text-brand-muted"> / {dailyBudget.toFixed(2)} {asset}</span>
+              </p>
+              <p className="mt-1.5 text-xs text-brand-muted">{budgetLabel}</p>
+            </div>
           </div>
         </div>
       </div>

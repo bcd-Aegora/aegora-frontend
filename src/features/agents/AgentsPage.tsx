@@ -7,6 +7,8 @@ import { FilterChips } from "@/components/ui/FilterChips";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Term } from "@/components/ui/Term";
+import { AgentSpend } from "./AgentSpend";
 import { INITIAL_AGENTS } from "./mockAgents";
 import { STATUS_EFFECT, STATUS_LABEL, STATUS_TONE } from "./statusStyles";
 import type { Agent, AgentStatus } from "./types";
@@ -115,7 +117,8 @@ export function AgentsPage() {
     <section className="space-y-6">
       <PageHeader
         title="Agents"
-        description="Register and control the agents that may propose payments."
+        description={<>An <Term id="agent" /> is software that can ask to pay. Only active agents can.</>}
+        next="Create an agent, or pause one you are not sure about. Pausing is reversible."
         eyebrow={<StatusBadge tone="neutral">Demo data · changes are not saved</StatusBadge>}
       />
 
@@ -133,7 +136,7 @@ export function AgentsPage() {
       <form
         onSubmit={onCreate}
         noValidate
-        className="grid gap-3 rounded-xl border border-brand-indigo/10 bg-white p-4 md:grid-cols-[1fr_auto] md:items-end"
+        className="grid gap-3 glass rounded-3xl p-4 md:grid-cols-[1fr_auto] md:items-end"
       >
         <div className="grid gap-2">
           <label htmlFor={nameId} className="text-sm font-semibold">
@@ -166,8 +169,8 @@ export function AgentsPage() {
 
       {visible.length === 0 ? (
         <EmptyState
-          title="No agents match this filter"
-          description="Try another status, or create an agent above."
+          title={agents.length === 0 ? "No agents yet" : "No agents match this filter"}
+          description={agents.length === 0 ? "Create your first agent above. Nothing can ask to pay until one exists." : "Try another status, or create an agent above."}
           action={
             <Button variant="secondary" onClick={() => setFilter("ALL")}>
               Show all agents
@@ -181,7 +184,7 @@ export function AgentsPage() {
             return (
               <li
                 key={agent.id}
-                className="rounded-xl border border-brand-indigo/10 bg-white p-4 shadow-[0_8px_24px_#192b7808]"
+                className="glass lift rounded-3xl p-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -200,6 +203,7 @@ export function AgentsPage() {
                     <p className="mt-1 text-xs text-brand-muted">
                       Updated <time dateTime={agent.updatedAt}>{formatUpdated(agent.updatedAt)}</time>
                     </p>
+                    {agent.status !== "REVOKED" ? <AgentSpend agentId={agent.id} agentName={agent.name} /> : null}
                   </div>
                   {!confirming ? (
                     <div className="flex flex-wrap gap-2">

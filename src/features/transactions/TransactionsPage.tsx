@@ -13,6 +13,7 @@ import {
   StatusBadge,
   Timeline,
   type FilterOption,
+  Term,
 } from "@/components/ui";
 import { useApprovals } from "@/features/approvals/approvalsStore";
 import type { Decision } from "@/lib/domain/decision";
@@ -20,9 +21,13 @@ import { formatAmount, formatUtc, shortHash } from "@/lib/format";
 import { INITIAL_TRANSACTIONS } from "./mockTransactions";
 import { OUTCOME_LABEL, OUTCOME_MONEY, OUTCOME_TONE, withApproval } from "./outcome";
 import { buildTimeline } from "./timeline";
+import { TransactionsSummary } from "./TransactionsSummary";
 import type { Transaction } from "./types";
 
 type Filter = Decision | "ALL";
+
+/** Colour stripe down the left edge of a row. The decision badge still says it in words. */
+const RAIL: Record<Decision, string> = { ALLOW: "bg-ok", REVIEW: "bg-warn", BLOCK: "bg-bad" };
 
 export function TransactionsPage({ initialOpenId }: { initialOpenId?: string }) {
   const approvals = useApprovals();
@@ -65,16 +70,19 @@ export function TransactionsPage({ initialOpenId }: { initialOpenId?: string }) 
     <section className="space-y-6">
       <PageHeader
         title="Transactions"
-        description="Every payment request an agent made, and exactly what happened to it."
+        description={<>Every payment an agent asked for, the <Term id="decision" /> it got, and whether money moved.</>}
+        next="Open any row to see its full audit timeline."
         eyebrow={<StatusBadge tone="neutral">Illustrative demo data</StatusBadge>}
       />
+
+      <TransactionsSummary transactions={transactions} />
 
       <FilterChips label="Filter by decision" options={options} value={filter} onChange={setFilter} />
 
       {visible.length === 0 ? (
         <EmptyState
-          title="No requests with this decision"
-          description="Try another decision filter."
+          title={transactions.length === 0 ? "No requests yet" : "No requests with this decision"}
+          description={transactions.length === 0 ? "When an agent asks to pay, the request and its decision are recorded here." : "Try another decision filter."}
           action={
             <Button variant="secondary" onClick={() => setFilter("ALL")}>
               Show all
@@ -109,13 +117,14 @@ function TransactionRow({
   const panelId = useId();
   return (
     <li id={`tx-${tx.id}`} className="scroll-mt-24">
-      <Card className={`!p-0 overflow-hidden ${open ? "!border-brand-indigo/40" : ""}`}>
+      <Card className={`relative !p-0 overflow-hidden ${open ? "!border-brand-indigo/40" : ""}`}>
+        <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${RAIL[tx.decision]}`} />
         <button
           type="button"
           onClick={onToggle}
           aria-expanded={open}
           aria-controls={panelId}
-          className="grid w-full gap-2 p-4 text-left transition hover:bg-brand-pearl/70 sm:grid-cols-[1fr_auto] sm:items-center sm:p-5"
+          className="grid w-full gap-2 p-4 pl-6 text-left transition hover:bg-white/60 sm:grid-cols-[1fr_auto] sm:items-center sm:p-5 sm:pl-7"
         >
           <span className="min-w-0">
             <span className="flex flex-wrap items-center gap-2">
@@ -145,7 +154,7 @@ function TransactionRow({
         </button>
 
         {open ? (
-          <div id={panelId} className="grid gap-6 border-t border-brand-indigo/10 bg-brand-pearl/40 p-4 sm:p-5 lg:grid-cols-[1fr_1fr]">
+          <div id={panelId} className="grid gap-6 glass-thin !rounded-none !border-x-0 !border-b-0 p-4 pl-6 sm:p-5 sm:pl-7 lg:grid-cols-[1fr_1fr]">
             <div className="space-y-4">
               <p className="text-sm font-semibold">{OUTCOME_MONEY[tx.outcome]}</p>
               <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold text-brand-indigo">

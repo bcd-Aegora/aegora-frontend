@@ -23,7 +23,7 @@ export function Field({ label, hint, error, className = "", ...props }: FieldPro
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
-        className={`min-h-11 w-full rounded-xl border border-white/80 bg-white/55 px-3 shadow-[inset_0_1px_2px_#192b7810] text-base text-ink outline-none transition focus:border-brand-indigo focus:shadow-[0_0_0_4px_#cab2f633] aria-[invalid=true]:border-bad sm:text-sm ${className}`.trim()}
+        className={`ui-field min-h-11 w-full rounded-xl border border-white/80 bg-white/55 px-3 shadow-[inset_0_1px_2px_#192b7810] text-base text-ink outline-none transition focus:border-brand-indigo focus:shadow-[0_0_0_4px_#cab2f633] aria-[invalid=true]:border-bad sm:text-sm ${className}`.trim()}
         {...props}
       />
       {hint ? (
