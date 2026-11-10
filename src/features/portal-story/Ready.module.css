@@ -1,0 +1,339 @@
+/* Screen 2 (z4). Starts hidden; the pin timeline fades it in and sets data-active. */
+.root {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  opacity: 0;
+  /* Hidden from tab order / a11y until the scroll fade (GSAP autoAlpha) flips it to inherit. */
+  visibility: hidden;
+  pointer-events: none;
+  color: var(--portal-ink);
+  background:
+    radial-gradient(ellipse at 50% 38%, rgb(202 178 246 / 0.28), rgb(202 178 246 / 0) 60%),
+    var(--portal-pearl);
+}
+
+.root[data-active="true"] {
+  pointer-events: auto;
+}
+
+/* Decorative wordmark wash (lilac, ~15%). */
+.wash {
+  position: absolute;
+  left: 50%;
+  bottom: calc(-110 * var(--u));
+  transform: translateX(-50%);
+  font-family: var(--font-portal-display), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: calc(420 * var(--u));
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--portal-lilac);
+  opacity: 0.15;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(1440 * var(--u));
+  height: calc(900 * var(--u));
+  transform: translate(-50%, -50%);
+}
+
+.heading {
+  font-family: var(--font-portal-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: calc(var(--u) * 124 * var(--fit-display));
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* The heading itself creates no stacking context, so these z-indexes order against .aeri. */
+.under,
+.over {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: block;
+}
+
+.under {
+  top: calc(118 * var(--u));
+  z-index: 0;
+}
+
+.over {
+  top: calc(392 * var(--u));
+  z-index: 2;
+}
+
+.word {
+  opacity: 0;
+}
+
+.aeri {
+  position: absolute;
+  top: calc(196 * var(--u));
+  left: 50%;
+  width: calc(340 * var(--u));
+  height: calc(340 * var(--u));
+  margin-left: calc(-170 * var(--u));
+  z-index: 1;
+  opacity: 0;
+}
+
+/* GSAP float/tilt target (M4); fills .aeri so the mascot sizes exactly as before. */
+.float {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 65%;
+}
+
+.body {
+  position: absolute;
+  top: calc(566 * var(--u));
+  left: 50%;
+  width: calc(600 * var(--u));
+  margin-left: calc(-300 * var(--u));
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  text-align: center;
+  color: var(--portal-muted);
+  opacity: 0;
+}
+
+.actions {
+  position: absolute;
+  top: calc(672 * var(--u));
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: calc(12 * var(--u));
+}
+
+.primary,
+.more {
+  display: inline-flex;
+  align-items: center;
+  padding: calc(17 * var(--u)) calc(28 * var(--u));
+  border-radius: 999px;
+  font-size: calc(var(--fs-body) * 0.95);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.primary {
+  background: var(--portal-ink);
+  color: var(--portal-white);
+}
+
+.more {
+  box-shadow: inset 0 0 0 1px rgb(25 43 120 / 0.3);
+  color: var(--portal-ink);
+}
+
+.strip {
+  position: absolute;
+  top: calc(776 * var(--u));
+  left: 50%;
+  width: calc(840 * var(--u));
+  margin-left: calc(-420 * var(--u));
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: calc(12 * var(--u));
+  opacity: 0;
+}
+
+.decision {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(6 * var(--u));
+  padding: calc(14 * var(--u)) calc(18 * var(--u));
+  border: 0;
+  border-radius: calc(16 * var(--u));
+  background: rgb(255 255 255 / 0.72);
+  box-shadow: inset 0 0 0 1px rgb(25 43 120 / 0.16);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.decisionLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Colour is a secondary cue; the text label always carries the meaning. */
+.decisionLabel::before {
+  content: "";
+  width: calc(10 * var(--u));
+  height: calc(10 * var(--u));
+  border-radius: 50%;
+  background: var(--decision-color, var(--portal-muted));
+}
+
+.decision[data-decision="allow"] {
+  --decision-color: var(--portal-allow);
+}
+
+.decision[data-decision="review"] {
+  --decision-color: var(--portal-review);
+}
+
+.decision[data-decision="block"] {
+  --decision-color: var(--portal-block);
+}
+
+.decisionHelp {
+  font-size: var(--fs-small);
+  line-height: 1.2;
+  color: var(--portal-muted);
+}
+
+.decision[aria-pressed="true"] {
+  background: var(--portal-white);
+  box-shadow:
+    inset 0 0 0 2px var(--portal-ink),
+    0 8px 24px rgb(25 43 120 / 0.12);
+}
+
+.primary:focus-visible,
+.more:focus-visible,
+.decision:focus-visible {
+  outline: 2px solid var(--portal-ink);
+  outline-offset: 3px;
+}
+
+/*
+ * Mobile / tablet: full-bleed column.
+ * Headlines + Aeri stay absolutely placed (Aeri must sit between the two lines in z), but their
+ * positions are derived from the headline size so they cannot collide:
+ *   --h          headline size, capped so "Everything governed." (~9.9em, nowrap) fits the gutters
+ *   --under-top  clear of the nav
+ *   --aeri-top   directly below the "under" line
+ *   over top     the lower line overlaps the bottom ~third of Aeri (Aeri is z1, over is z2)
+ * Body, CTAs and the decision strip flow below Aeri in normal document order.
+ * Aeri's transform is left free for GSAP float/tilt, so it is centred with margin, not transform.
+ */
+@media (max-width: 1023.98px) {
+  .stage {
+    --h: min(calc((100vw - 2 * var(--gutter)) / 9.9), calc(var(--u) * 56 * var(--fit-display)));
+    --under-top: max(68px, calc(96 * var(--u)));
+    --aeri-size: clamp(140px, calc(220 * var(--u)), 300px);
+    --aeri-top: calc(var(--under-top) + var(--h) * 1.05);
+
+    inset: 0;
+    width: auto;
+    height: auto;
+    transform: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: max(14px, calc(20 * var(--u)));
+    padding: calc(var(--aeri-top) + var(--aeri-size) + max(12px, calc(16 * var(--u))))
+      var(--gutter) max(24px, calc(32 * var(--u)));
+  }
+
+  .heading {
+    font-size: var(--h);
+  }
+
+  .under {
+    top: var(--under-top);
+  }
+
+  .over {
+    top: calc(var(--aeri-top) + var(--aeri-size) * 0.66);
+  }
+
+  .aeri {
+    top: var(--aeri-top);
+    width: var(--aeri-size);
+    height: var(--aeri-size);
+    margin-left: calc(var(--aeri-size) / -2);
+  }
+
+  .body,
+  .actions,
+  .strip {
+    position: static;
+    width: 100%;
+    max-width: 34rem;
+    margin: 0;
+  }
+
+  .body {
+    line-height: 1.45;
+  }
+
+  .actions {
+    gap: max(10px, calc(12 * var(--u)));
+  }
+
+  .primary,
+  .more {
+    flex: 1;
+    justify-content: center;
+    min-height: 48px;
+    padding: max(12px, calc(17 * var(--u))) max(12px, calc(16 * var(--u)));
+  }
+
+  /* One decision per row: label left, helper right. */
+  .strip {
+    grid-template-columns: 1fr;
+    gap: max(8px, calc(10 * var(--u)));
+  }
+
+  .decision {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+    padding: 10px 16px;
+    border-radius: 14px;
+  }
+
+  .decisionHelp {
+    text-align: right;
+  }
+}
+
+/* Very short phones (e.g. 320x568): tighten the flow so the strip still clears the bottom edge. */
+@media (max-width: 1023.98px) and (max-height: 640px) {
+  .stage {
+    gap: 10px;
+    padding-bottom: 16px;
+  }
+
+  .primary,
+  .more {
+    min-height: 44px;
+  }
+
+  .strip {
+    gap: 6px;
+  }
+
+  .decision {
+    min-height: 40px;
+    padding: 6px 14px;
+  }
+}

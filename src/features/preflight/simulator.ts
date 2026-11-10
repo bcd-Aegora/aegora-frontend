@@ -12,14 +12,16 @@ export type DemoEvidence = Readonly<{
   intent: DemoIntent;
   decision: Decision;
   reasons: readonly string[];
-  asset: "Demo USDC";
-  network: "Base Sepolia (illustrative)";
+  asset: string;
+  network: string;
   review: "NOT_REQUIRED" | "AWAITING_HUMAN" | "DEMO_APPROVED" | "DEMO_REJECTED";
   settlement: SettlementPreview;
-  simulation: true;
+  /** false when the snapshot came from POST /v1/preflight */
+  simulation: boolean;
+  approvalId?: string | null;
+  policyHash?: string;
+  decisionId?: string;
 }>;
-
-export const PUBLIC_DECISION = { ALLOW: "AUTO_APPROVE", REVIEW: "REQUIRE_APPROVAL", BLOCK: "REJECT" } as const;
 
 export function parseDemoAmount(value: string): number {
   if (!/^\d+(\.\d{1,2})?$/.test(value.trim())) throw new Error("Enter an amount with no more than two decimal places.");

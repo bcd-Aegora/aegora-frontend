@@ -1,0 +1,83 @@
+/* Portal story design tokens. Scoped to .portalStory so nothing leaks app-wide. */
+.portalStory {
+  /* --- Design scale (--u = one design pixel) ---
+     Desktop basis 1440x900; mobile (<1024) basis 415x900; shrink when svh < 760. */
+  --u: min(calc(100vw / 1440), calc(100svh / 900));
+  --u-shrink: 1;
+
+  /* --- Colors (Portale role -> Aegora) --- */
+  --portal-white: #ffffff;
+  --portal-pearl: #f5f8ff;
+  --portal-ink: #192b78; /* brand indigo */
+  --portal-deep: #121f5c; /* deep atmosphere ink */
+  --portal-lilac: #cab2f6; /* wordmark wash / accent */
+  --portal-cyan: #a4e8f6; /* highlights */
+  --portal-muted: #526492; /* brand muted / secondary */
+
+  /* semantic (never color-only: always pair with a text label) */
+  --portal-allow: #a4e8f6;
+  --portal-review: #f5b84a;
+  --portal-block: #f0728f;
+
+  /* glass: indigo-tinted fill + white edge/shine */
+  --portal-glass-fill: rgb(25 43 120 / 0.1);
+  --portal-glass-fill-strong: rgb(25 43 120 / 0.2);
+  --portal-glass-edge: rgb(255 255 255 / 0.55);
+  --portal-glass-shine: rgb(255 255 255 / 0.85);
+
+  /* --- Typography --- */
+  --font-portal-display: var(--font-display);
+  --font-portal-body: var(--font-body);
+
+  /* Fit factors: retune against Bricolage/Hanken metrics (start from Portale values). */
+  --fit: 0.915; /* body/UI copy */
+  --fit-display: 0.93; /* display headlines */
+
+  /* Cap-height trim ratio used by the fallback margins when text-box-trim is unsupported. */
+  --cap: 0.71;
+
+  /* Type sizes in design pixels, scaled by --u and the fit factors. */
+  --fs-display: calc(var(--u) * 132 * var(--fit-display));
+  --fs-headline: calc(var(--u) * 64 * var(--fit-display));
+  --fs-title: calc(var(--u) * 32 * var(--fit));
+  --fs-body: calc(var(--u) * 20 * var(--fit));
+  --fs-small: calc(var(--u) * 14 * var(--fit));
+  --fs-label: calc(var(--u) * 12 * var(--fit));
+
+  font-family: var(--font-portal-body), system-ui, sans-serif;
+  color: var(--portal-ink);
+  background: var(--portal-pearl);
+}
+
+/*
+ * Mobile / tablet (<= 1023px): basis 415 x 900.
+ * --u alone gets tiny on a 375x667 phone (~0.68px), so type has pixel floors here; layout
+ * positions still scale with --u. Keep this block above the short-viewport blocks below
+ * (they only retune --u, the --fs-* tokens recompute from it).
+ */
+@media (max-width: 1023.98px) {
+  .portalStory {
+    --u: min(calc(100vw / 415), calc(100svh / 900));
+    --gutter: max(20px, calc(var(--u) * 24));
+
+    --fs-headline: max(44px, calc(var(--u) * 64 * var(--fit-display)));
+    --fs-title: max(24px, calc(var(--u) * 32 * var(--fit)));
+    --fs-body: max(15px, calc(var(--u) * 20 * var(--fit)));
+    --fs-small: max(12px, calc(var(--u) * 14 * var(--fit)));
+    --fs-label: max(11px, calc(var(--u) * 12 * var(--fit)));
+  }
+}
+
+/* Short viewports: shrink the design scale so two-screen layout still lands. */
+@media (max-height: 759.98px) {
+  .portalStory {
+    --u-shrink: 0.92;
+    --u: calc(min(calc(100vw / 1440), calc(100svh / 900)) * var(--u-shrink));
+  }
+}
+
+@media (max-width: 1023.98px) and (max-height: 759.98px) {
+  .portalStory {
+    --u: calc(min(calc(100vw / 415), calc(100svh / 900)) * var(--u-shrink));
+  }
+}

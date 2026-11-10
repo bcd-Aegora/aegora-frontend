@@ -1,6 +1,6 @@
 import type { StatusTone } from "@/components/ui/StatusBadge";
 
-/** The three outcomes of a preflight. REVIEW is never treated as ALLOW. */
+/** Preflight outcomes. REVIEW is never treated as ALLOW. */
 export type Decision = "ALLOW" | "REVIEW" | "BLOCK";
 
 export const DECISION_META: Record<
@@ -22,10 +22,12 @@ export type ReasonCode =
   | "POLICY_EXPIRED"
   | "ASSET_NOT_ALLOWED"
   | "NETWORK_NOT_ALLOWED"
+  | "CATEGORY_NOT_ALLOWED"
   | "PROVIDER_BLOCKED"
   | "PROVIDER_NOT_VERIFIED"
   | "PER_TX_LIMIT_EXCEEDED"
   | "DAILY_BUDGET_EXCEEDED"
+  | "MONTHLY_BUDGET_EXCEEDED"
   | "VELOCITY_LIMIT_EXCEEDED"
   | "DUPLICATE_REQUEST"
   | "APPROVAL_REQUIRED"
@@ -33,13 +35,15 @@ export type ReasonCode =
 
 export const REASON_COPY: Record<ReasonCode, string> = {
   AGENT_INACTIVE: "The agent is paused or revoked.",
-  POLICY_EXPIRED: "The policy has expired.",
+  POLICY_EXPIRED: "The policy is outside its active window.",
   ASSET_NOT_ALLOWED: "This asset is not allowed by the policy.",
   NETWORK_NOT_ALLOWED: "This network is not allowed by the policy.",
-  PROVIDER_BLOCKED: "The provider is on the deny list.",
+  CATEGORY_NOT_ALLOWED: "This service category is not allowed by the policy.",
+  PROVIDER_BLOCKED: "The provider is blocked or not on the allow list.",
   PROVIDER_NOT_VERIFIED: "The provider has not been verified.",
   PER_TX_LIMIT_EXCEEDED: "The amount is above the per-transaction maximum.",
   DAILY_BUDGET_EXCEEDED: "The agent's daily budget would be exceeded.",
+  MONTHLY_BUDGET_EXCEEDED: "The agent's monthly budget would be exceeded.",
   VELOCITY_LIMIT_EXCEEDED: "Too many requests in a short window.",
   DUPLICATE_REQUEST: "An identical request was already paid. Retries must not pay twice.",
   APPROVAL_REQUIRED: "The amount is above the approval threshold.",

@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from "react";
 import { AeriMascot } from "@/components/aeri/AeriMascot";
 import {
   Button,
@@ -16,9 +23,16 @@ import {
   StatusBadge,
   type StatusTone,
   Term, EmptyState } from "@/components/ui";
+import { ApiClient, ApiClientError } from "@/lib/api/client";
 import { REASON_COPY } from "@/lib/domain/decision";
 import { formatAmount, formatUtc, toNumber } from "@/lib/format";
-import { decideApproval, useApprovals } from "./approvalsStore";
+import {
+  decideApproval,
+  replaceApprovals,
+  upsertApproval,
+  useApprovals,
+} from "./approvalsStore";
+import { mapApiApproval } from "./mapApiApproval";
 import type { ApprovalRequest, ApprovalStatus } from "./types";
 
 type Pending = { id: string; kind: "APPROVED" | "REJECTED" } | null;
@@ -40,8 +54,24 @@ const STATUS_LABEL: Record<ApprovalStatus, string> = {
 
 const step = (i: number) => ({ "--i": i }) as CSSProperties;
 
-export function ApprovalsPage({ reviewer }: { reviewer: string }) {
+export function ApprovalsPage({
+  reviewer,
+  workspaceId = "ws_demo",
+}: {
+  reviewer: string;
+  workspaceId?: string;
+}) {
+  const api = useMemo(
+    () =>
+      new ApiClient({
+        workspaceId,
+        token: process.env.NEXT_PUBLIC_API_TOKEN ?? "dev",
+      }),
+    [workspaceId],
+  );
+  const live = api.isConfigured();
   const approvals = useApprovals();
+  const [loading, setLoading] = useState(live);
   const [pending, setPending] = useState<Pending>(null);
   const [note, setNote] = useState("");
   const [noteError, setNoteError] = useState<string | null>(null);
@@ -49,6 +79,37 @@ export function ApprovalsPage({ reviewer }: { reviewer: string }) {
   const [focusId, setFocusId] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const receiptCount = useRef(0);
+
+  useEffect(() => {
+    if (!live) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        await api.bootstrapDemo();
+        const rows = await api.listApprovals();
+        if (!cancelled) {
+          replaceApprovals(rows.map(mapApiApproval));
+          setFeedback(null);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setFeedback({
+            tone: "info",
+            text:
+              error instanceof ApiClientError
+                ? `${error.message} (${error.code})`
+                : "Could not load approvals from the API. Showing nothing until the backend is reachable.",
+          });
+          replaceApprovals([]);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [api, live]);
 
   const waiting = approvals.filter((entry) => entry.status === "PENDING");
   const history = approvals.filter((entry) => entry.status !== "PENDING");
@@ -93,27 +154,75 @@ export function ApprovalsPage({ reviewer }: { reviewer: string }) {
     setNoteError(null);
   };
 
-  const confirm = (event: FormEvent<HTMLFormElement>, target: ApprovalRequest) => {
+  const confirm = async (
+    event: FormEvent<HTMLFormElement>,
+    target: ApprovalRequest,
+  ) => {
     event.preventDefault();
     if (!pending) return;
     if (pending.kind === "REJECTED" && note.trim().length < 3) {
       setNoteError("Give a short reason. It is kept in the audit trail.");
       return;
     }
+    const decision = pending.kind;
     const index = waiting.findIndex((entry) => entry.id === target.id);
     const successor = waiting[index + 1] ?? waiting[index - 1];
-    decideApproval(target.id, pending.kind, reviewer, note);
-    receiptCount.current += 1;
-    setReceipt({ key: receiptCount.current, kind: pending.kind, item: target, by: reviewer, at: new Date().toISOString() });
-    setPending(null);
-    setFocusId(successor?.id ?? null);
-    setFeedback({
-      tone: pending.kind === "APPROVED" ? "success" : "info",
-      text:
-        pending.kind === "APPROVED"
-          ? `Approved ${formatAmount(target.amount, target.asset)} to ${target.providerName}. Demo only: no payment was sent. Once connected, the backend submits it.`
-          : `Rejected ${formatAmount(target.amount, target.asset)} to ${target.providerName}. No funds moved.`,
-    });
+
+    if (!live) {
+      decideApproval(target.id, decision, reviewer, note);
+      receiptCount.current += 1;
+      setReceipt({
+        key: receiptCount.current,
+        kind: decision,
+        item: target,
+        by: reviewer,
+        at: new Date().toISOString(),
+      });
+      setPending(null);
+      setFocusId(successor?.id ?? null);
+      setFeedback({
+        tone: decision === "APPROVED" ? "success" : "info",
+        text:
+          decision === "APPROVED"
+            ? `Approved ${formatAmount(target.amount, target.asset)} to ${target.providerName}. Demo only: no payment was sent.`
+            : `Rejected ${formatAmount(target.amount, target.asset)} to ${target.providerName}. No funds moved.`,
+      });
+      return;
+    }
+
+    try {
+      const updated =
+        decision === "APPROVED"
+          ? await api.approve(target.id, note.trim() || undefined)
+          : await api.reject(target.id, note.trim() || undefined);
+      const mapped = mapApiApproval(updated);
+      upsertApproval(mapped);
+      receiptCount.current += 1;
+      setReceipt({
+        key: receiptCount.current,
+        kind: decision,
+        item: mapped,
+        by: mapped.decidedBy ?? reviewer,
+        at: mapped.decidedAt ?? new Date().toISOString(),
+      });
+      setPending(null);
+      setFocusId(successor?.id ?? null);
+      setFeedback({
+        tone: decision === "APPROVED" ? "success" : "info",
+        text:
+          decision === "APPROVED"
+            ? `Approved ${formatAmount(mapped.amount, mapped.asset)} to ${mapped.providerName}. Settlement is not wired yet — decision is recorded.`
+            : `Rejected ${formatAmount(mapped.amount, mapped.asset)} to ${mapped.providerName}. No funds moved.`,
+      });
+    } catch (error) {
+      setFeedback({
+        tone: "info",
+        text:
+          error instanceof ApiClientError
+            ? `${error.message} (${error.code})`
+            : "Decision failed. Try again.",
+      });
+    }
   };
 
   // The receipt is a transient confirmation; the durable record is the Decided list below.
@@ -151,10 +260,15 @@ export function ApprovalsPage({ reviewer }: { reviewer: string }) {
         title="Approvals"
         description={<>Each <Term id="approval" /> is a payment that a <Term id="policy" /> paused for a person. Nothing is paid until someone decides.</>}
         next="Pick a request on the left, read the amount and provider, then approve or reject."
-        actions={<StatusBadge tone="neutral">Demo data · decisions are not saved</StatusBadge>}
+        actions={
+          <StatusBadge tone={live ? "success" : "neutral"}>
+            {live ? "Live API" : "Demo data · decisions are not saved"}
+          </StatusBadge>
+        }
       />
 
       <div className="min-h-5" aria-live="polite">
+        {loading ? <Notice tone="info">Loading approvals from API…</Notice> : null}
         {feedback ? <Notice tone={feedback.tone}>{feedback.text}</Notice> : null}
       </div>
 
@@ -197,7 +311,7 @@ export function ApprovalsPage({ reviewer }: { reviewer: string }) {
         </div>
       ) : null}
 
-      {waiting.length === 0 ? (
+      {waiting.length === 0 && !loading ? (
         <Card tone="featured" className="opal-edge rise flex flex-col items-center gap-3 py-12 text-center">
           <div className="h-36 w-36" aria-hidden="true">
             <AeriMascot mood="happy" renderMode="auto" />
@@ -207,7 +321,7 @@ export function ApprovalsPage({ reviewer }: { reviewer: string }) {
             New REVIEW requests from agents appear here the moment a policy sends them to a person.
           </p>
         </Card>
-      ) : (
+      ) : waiting.length > 0 ? (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)]">
           <div className="space-y-3 lg:sticky lg:top-24">
             <div className="rise glass rounded-[1.15rem] p-4" style={step(0)}>
@@ -421,7 +535,7 @@ export function ApprovalsPage({ reviewer }: { reviewer: string }) {
             </article>
           ) : null}
         </div>
-      )}
+      ) : null}
 
       <div className="space-y-3">
         <SectionHeading title="Decided" hint="Approver identity and time are part of the evidence." />

@@ -1,5 +1,39 @@
 @layer components {
 .film { position: relative; color: var(--brand-indigo); background: var(--brand-ice); }
+/* Combined home: while waiting under the portal, don't paint a full-bleed ice slab over the opener. */
+.film[data-after-portal="true"]:not([data-enhanced="true"]) { background: transparent; }
+.film[data-after-portal="true"]:not([data-enhanced="true"]) .scene,
+.film[data-after-portal="true"]:not([data-enhanced="true"]) .actorLayer,
+.film[data-after-portal="true"]:not([data-enhanced="true"]) .controls,
+.film[data-after-portal="true"]:not([data-enhanced="true"]) .progress {
+  visibility: hidden;
+  pointer-events: none;
+}
+/*
+ * Combined home: keep scene/actor out of document flow before enhance.
+ * Otherwise a hidden in-flow actorLayer (~340–520px) collapses when it
+ * becomes fixed, and MarketingFilm jumps upward — looks “cut”.
+ */
+.film[data-after-portal="true"] .scene,
+.film[data-after-portal="true"] .actorLayer {
+  position: fixed;
+  inset: 0;
+  height: auto;
+  padding: 0;
+}
+.film[data-after-portal="true"] .mascot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  width: min(58vw, 700px);
+}
+@media (max-width: 760px) {
+  .film[data-after-portal="true"] .mascot {
+    width: min(88vw, 460px);
+  }
+}
+/* Combined home: portal Nav owns chrome; film header is omitted when afterPortal. */
 .skip { position: fixed; left: 20px; top: -80px; z-index: 100; padding: 12px 20px; background: #fff; color: var(--brand-indigo); border-radius: 8px; }
 .skip:focus { top: 16px; }
 .header { position: absolute; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 27px 4.5vw; color: var(--brand-indigo); }
@@ -255,6 +289,7 @@
     padding-bottom: 72px;
   }
 }
+
 
 .motionToggle { font: inherit; font-size: .78rem; color: var(--brand-muted); text-decoration: underline; text-underline-offset: 4px; background: none; border: 0; cursor: pointer; padding: 10px 0; min-height: 44px; }
 .motionToggle:disabled { opacity: .6; cursor: default; text-decoration: none; }

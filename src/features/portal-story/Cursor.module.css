@@ -1,0 +1,32 @@
+.root {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  display: none;
+  pointer-events: none;
+  will-change: transform;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .root {
+    display: block;
+  }
+}
+
+.ring {
+  display: block;
+  width: calc(36 * var(--u));
+  height: calc(36 * var(--u));
+  margin: calc(-18 * var(--u)) 0 0 calc(-18 * var(--u));
+  border-radius: 50%;
+  border: 1.5px solid var(--portal-cyan);
+  background: rgb(164 232 246 / 0.12);
+  mix-blend-mode: difference;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.root[data-visible="true"] .ring {
+  opacity: 0.9;
+}

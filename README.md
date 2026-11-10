@@ -2,7 +2,22 @@
 
 Next.js web console for owners, developers, approvers, reviewers and providers.
 
-**Status:** Next.js 16 App Router with marketing landing (`/`), protected console routes (`/overview`, `/agents`, …), a **demo auth stub**, and mock-data console pages for every PRD area: Overview dashboard, Agents, Policies (versioned), Approvals (approve/reject), Services, Transactions (audit timeline), Trust (risk + on-chain evidence) and Provider. None are API-backed yet; each shows loading/empty/validation states and states the money consequence. Run `npm install` then `npm run dev` (Turbopack by default).
+**Status:** Next.js 16 App Router with marketing landing (`/`), protected console routes (`/overview`, `/agents`, …), a **demo auth stub**, and console pages for every PRD area. **Agents**, **Policies**, and **Approvals** talk to the Nest API when `NEXT_PUBLIC_API_BASE_URL` is set; other pages still use local demo data. Run `npm install` then `npm run dev` (Turbopack by default).
+
+### Live API (local)
+
+```bash
+cp .env.example .env.local
+# NEXT_PUBLIC_API_BASE_URL=http://localhost:4000
+# NEXT_PUBLIC_API_TOKEN=dev
+npm run dev
+```
+
+With the backend running (`JWT_ISSUER` empty + `POST /v1/dev/bootstrap` done):
+- `/agents` — create/pause/resume/revoke
+- `/policies` — publish versioned limits (display amounts → base units)
+- `/preflight` — guided live path: agent → policy → `POST /v1/preflight` → approve/reject
+- `/approvals` — approve/reject PENDING REVIEW rows
 
 The landing page includes AERI in layered and real 3D modes, with hover reactions, scroll choreography and reduced-motion support. See [AERI behavior and verification](docs/AERI.md).
 

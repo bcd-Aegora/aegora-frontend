@@ -42,4 +42,4 @@ Use existing ease cubic-bezier(0.16,1,0.3,1), 160–250ms interaction changes. H
 
 ## Product truth
 
-No invented metrics, certifications, customers or live payment claims. Public decision labels map AUTO_APPROVE → ALLOW, REQUIRE_APPROVAL → REVIEW, REJECT → BLOCK. Demonstration evidence is local illustrative data, never a blockchain receipt. x402 explanations are conceptual integration architecture, not a fabricated SDK. PRD in aegora-docs is the available source; proposal PDF was not located.
+No invented metrics, certifications, customers or live payment claims. Public decision labels are ALLOW / REVIEW / BLOCK only. Demonstration evidence is local illustrative data, never a blockchain receipt. x402 explanations are conceptual integration architecture, not a fabricated SDK. Canonical product docs live in aegora-docs.

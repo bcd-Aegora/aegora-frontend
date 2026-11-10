@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useId, useMemo, useState } from "react";
+import { FormEvent, useEffect, useId, useMemo, useState } from "react";
+import { ApiClient, ApiClientError } from "@/lib/api/client";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FilterChips } from "@/components/ui/FilterChips";
@@ -9,6 +10,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Term } from "@/components/ui/Term";
 import { AgentSpend } from "./AgentSpend";
+import { mapApiAgent } from "./mapApiAgent";
 import { INITIAL_AGENTS } from "./mockAgents";
 import { STATUS_EFFECT, STATUS_LABEL, STATUS_TONE } from "./statusStyles";
 import type { Agent, AgentStatus } from "./types";
@@ -36,14 +38,60 @@ function formatUpdated(iso: string): string {
 
 const FILTERS: readonly (AgentStatus | "ALL")[] = ["ALL", "ACTIVE", "PAUSED", "REVOKED"];
 
-export function AgentsPage() {
+export function AgentsPage({
+  workspaceId = "ws_demo",
+}: {
+  workspaceId?: string;
+}) {
+  const api = useMemo(
+    () =>
+      new ApiClient({
+        workspaceId,
+        token: process.env.NEXT_PUBLIC_API_TOKEN ?? "dev",
+      }),
+    [workspaceId],
+  );
+  const live = api.isConfigured();
+
   const nameId = useId();
   const errorId = useId();
-  const [agents, setAgents] = useState<Agent[]>(INITIAL_AGENTS);
+  const [agents, setAgents] = useState<Agent[]>(live ? [] : INITIAL_AGENTS);
+  const [loading, setLoading] = useState(live);
   const [name, setName] = useState("");
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [filter, setFilter] = useState<AgentStatus | "ALL">("ALL");
   const [confirmingRevoke, setConfirmingRevoke] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!live) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        await api.bootstrapDemo();
+        const rows = await api.listAgents();
+        if (!cancelled) {
+          setAgents(rows.map(mapApiAgent));
+          setFeedback(null);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setFeedback({
+            tone: "danger",
+            text:
+              error instanceof ApiClientError
+                ? `${error.message} (${error.code})`
+                : "Could not load agents from the API. Is the backend running?",
+          });
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [api, live]);
 
   const visible = useMemo(
     () => (filter === "ALL" ? agents : agents.filter((agent) => agent.status === filter)),
@@ -64,7 +112,7 @@ export function AgentsPage() {
 
   const nameError = feedback?.tone === "danger" ? feedback.text : null;
 
-  const onCreate = (event: FormEvent<HTMLFormElement>) => {
+  const onCreate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = name.trim();
     if (trimmed.length < 2) {
@@ -78,48 +126,113 @@ export function AgentsPage() {
       });
       return;
     }
-    const created: Agent = {
-      id: nextId(trimmed),
-      name: trimmed,
-      status: "ACTIVE",
-      walletLabel: "Test wallet · bounded",
-      network: "Base Sepolia",
-      updatedAt: new Date().toISOString(),
-    };
-    setAgents((current) => [created, ...current]);
-    setFilter("ALL");
-    setName("");
-    setFeedback({
-      tone: "success",
-      text: `Created ${trimmed}. Demo only: nothing was saved to a backend.`,
-    });
+
+    if (!live) {
+      const created: Agent = {
+        id: nextId(trimmed),
+        name: trimmed,
+        status: "ACTIVE",
+        walletLabel: "Test wallet · bounded",
+        network: "Base Sepolia",
+        updatedAt: new Date().toISOString(),
+      };
+      setAgents((current) => [created, ...current]);
+      setFilter("ALL");
+      setName("");
+      setFeedback({
+        tone: "success",
+        text: `Created ${trimmed}. Demo only: set NEXT_PUBLIC_API_BASE_URL to save to the backend.`,
+      });
+      return;
+    }
+
+    try {
+      setBusyId("create");
+      const created = await api.createAgent({
+        name: trimmed,
+        walletLabel: "Test wallet · bounded",
+        network: "Base Sepolia",
+      });
+      setAgents((current) => [mapApiAgent(created), ...current]);
+      setFilter("ALL");
+      setName("");
+      setFeedback({ tone: "success", text: `Created ${trimmed} via API.` });
+    } catch (error) {
+      setFeedback({
+        tone: "danger",
+        text: error instanceof ApiClientError ? error.message : "Create failed.",
+      });
+    } finally {
+      setBusyId(null);
+    }
   };
 
-  const setStatus = (agent: Agent, status: AgentStatus) => {
-    setAgents((current) =>
-      current.map((item) =>
-        item.id === agent.id ? { ...item, status, updatedAt: new Date().toISOString() } : item,
-      ),
-    );
-    setConfirmingRevoke(null);
-    setFeedback({
-      tone: "success",
-      text:
+  const setStatus = async (agent: Agent, status: AgentStatus) => {
+    if (!live) {
+      setAgents((current) =>
+        current.map((item) =>
+          item.id === agent.id ? { ...item, status, updatedAt: new Date().toISOString() } : item,
+        ),
+      );
+      setConfirmingRevoke(null);
+      setFeedback({
+        tone: "success",
+        text:
+          status === "PAUSED"
+            ? `${agent.name} paused (local demo).`
+            : status === "REVOKED"
+              ? `${agent.name} revoked (local demo).`
+              : `${agent.name} resumed (local demo).`,
+      });
+      return;
+    }
+
+    try {
+      setBusyId(agent.id);
+      const updated =
         status === "PAUSED"
-          ? `${agent.name} paused. Once the API is wired, its payment requests would fail closed.`
+          ? await api.pauseAgent(agent.id)
           : status === "REVOKED"
-            ? `${agent.name} revoked. This cannot be undone.`
-            : `${agent.name} resumed.`,
-    });
+            ? await api.revokeAgent(agent.id)
+            : await api.resumeAgent(agent.id);
+      setAgents((current) =>
+        current.map((item) => (item.id === agent.id ? mapApiAgent(updated) : item)),
+      );
+      setConfirmingRevoke(null);
+      setFeedback({
+        tone: "success",
+        text:
+          status === "PAUSED"
+            ? `${agent.name} paused. Preflight will fail closed.`
+            : status === "REVOKED"
+              ? `${agent.name} revoked. This cannot be undone.`
+              : `${agent.name} resumed.`,
+      });
+    } catch (error) {
+      setFeedback({
+        tone: "danger",
+        text: error instanceof ApiClientError ? error.message : "Status update failed.",
+      });
+    } finally {
+      setBusyId(null);
+    }
   };
 
   return (
     <section className="space-y-6">
       <PageHeader
         title="Agents"
-        description={<>An <Term id="agent" /> is software that can ask to pay. Only active agents can.</>}
+        description={
+          <>
+            An <Term id="agent" /> is software that can ask to pay. Only active agents can.
+          </>
+        }
         next="Create an agent, or pause one you are not sure about. Pausing is reversible."
-        eyebrow={<StatusBadge tone="neutral">Demo data · changes are not saved</StatusBadge>}
+        eyebrow={
+          <StatusBadge tone={live ? "success" : "neutral"}>
+            {live ? "Live API" : "Demo data · local only"}
+          </StatusBadge>
+        }
       />
 
       <FilterChips
@@ -157,20 +270,24 @@ export function AgentsPage() {
             New agents start Active on Base Sepolia with a bounded test wallet.
           </p>
         </div>
-        <Button type="submit" className="w-full md:w-auto">
+        <Button type="submit" className="w-full md:w-auto" disabled={busyId === "create" || loading}>
           Create agent
         </Button>
       </form>
 
-      {/* One live region for every outcome so screen readers hear it once. */}
       <div id={errorId} className="min-h-5">
         {feedback ? <Notice tone={feedback.tone}>{feedback.text}</Notice> : null}
+        {loading ? <Notice tone="info">Loading agents from API…</Notice> : null}
       </div>
 
-      {visible.length === 0 ? (
+      {visible.length === 0 && !loading ? (
         <EmptyState
           title={agents.length === 0 ? "No agents yet" : "No agents match this filter"}
-          description={agents.length === 0 ? "Create your first agent above. Nothing can ask to pay until one exists." : "Try another status, or create an agent above."}
+          description={
+            agents.length === 0
+              ? "Create your first agent above. Nothing can ask to pay until one exists."
+              : "Try another status, or create an agent above."
+          }
           action={
             <Button variant="secondary" onClick={() => setFilter("ALL")}>
               Show all agents
@@ -181,17 +298,13 @@ export function AgentsPage() {
         <ul className="space-y-3">
           {visible.map((agent) => {
             const confirming = confirmingRevoke === agent.id;
+            const busy = busyId === agent.id;
             return (
-              <li
-                key={agent.id}
-                className="glass lift rounded-[1.35rem] p-4 sm:p-5"
-              >
+              <li key={agent.id} className="glass lift rounded-[1.35rem] p-4 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-xl font-semibold tracking-tight break-words">
-                        {agent.name}
-                      </h2>
+                      <h2 className="text-xl font-semibold tracking-tight break-words">{agent.name}</h2>
                       <StatusBadge tone={STATUS_TONE[agent.status]}>
                         {STATUS_LABEL[agent.status]}
                       </StatusBadge>
@@ -203,7 +316,9 @@ export function AgentsPage() {
                     <p className="mt-1 text-xs text-brand-muted">
                       Updated <time dateTime={agent.updatedAt}>{formatUpdated(agent.updatedAt)}</time>
                     </p>
-                    {agent.status !== "REVOKED" ? <AgentSpend agentId={agent.id} agentName={agent.name} /> : null}
+                    {agent.status !== "REVOKED" ? (
+                      <AgentSpend agentId={agent.id} agentName={agent.name} />
+                    ) : null}
                   </div>
                   {!confirming ? (
                     <div className="flex flex-wrap gap-2">
@@ -211,7 +326,8 @@ export function AgentsPage() {
                         <Button
                           variant="secondary"
                           aria-label={`Pause ${agent.name}`}
-                          onClick={() => setStatus(agent, "PAUSED")}
+                          disabled={busy}
+                          onClick={() => void setStatus(agent, "PAUSED")}
                         >
                           Pause
                         </Button>
@@ -220,7 +336,8 @@ export function AgentsPage() {
                         <Button
                           variant="secondary"
                           aria-label={`Resume ${agent.name}`}
-                          onClick={() => setStatus(agent, "ACTIVE")}
+                          disabled={busy}
+                          onClick={() => void setStatus(agent, "ACTIVE")}
                         >
                           Resume
                         </Button>
@@ -229,6 +346,7 @@ export function AgentsPage() {
                         <Button
                           variant="danger"
                           aria-label={`Revoke ${agent.name}`}
+                          disabled={busy}
                           onClick={() => setConfirmingRevoke(agent.id)}
                         >
                           Revoke…
@@ -247,13 +365,14 @@ export function AgentsPage() {
                     <p className="font-semibold">Revoke {agent.name}?</p>
                     <p className="mt-1">
                       It will never be able to propose payments again, including from{" "}
-                      {agent.walletLabel.toLowerCase()} on {agent.network}. To use it again you
-                      would register a new agent. If you only need a break, pause it instead.
+                      {agent.walletLabel.toLowerCase()} on {agent.network}. To use it again you would
+                      register a new agent. If you only need a break, pause it instead.
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button
                         variant="dangerSolid"
-                        onClick={() => setStatus(agent, "REVOKED")}
+                        disabled={busy}
+                        onClick={() => void setStatus(agent, "REVOKED")}
                       >
                         Yes, revoke {agent.name}
                       </Button>

@@ -1,0 +1,40 @@
+.root {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  background: var(--portal-pearl);
+  color: var(--portal-ink);
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(12 * var(--u));
+}
+
+.label {
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--portal-muted);
+}
+
+.counter {
+  display: flex;
+  align-items: baseline;
+  font-family: var(--font-portal-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: var(--fs-headline);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.percent {
+  margin-left: calc(4 * var(--u));
+  font-size: var(--fs-title);
+  color: var(--portal-muted);
+}

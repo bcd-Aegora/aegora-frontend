@@ -13,3 +13,5 @@ coverage/
 # Superpowers local plans/session state
 .superpowers/
 docs/superpowers/
+
+.worktrees/

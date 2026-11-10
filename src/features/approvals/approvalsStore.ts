@@ -6,16 +6,26 @@ import type { ApprovalRequest } from "./types";
 
 /**
  * Tiny client store so the nav badge, Overview, Approvals and Transactions agree
- * on the queue within one session. Demo only: replaced by server state once the API exists.
+ * on the queue within one session. When the API is configured, ApprovalsPage
+ * replaces this state with live rows after bootstrap.
  */
 let state: readonly ApprovalRequest[] = INITIAL_APPROVALS;
 const listeners = new Set<() => void>();
+
+function emit() {
+  listeners.forEach((listener) => listener());
+}
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
   };
+}
+
+export function replaceApprovals(next: readonly ApprovalRequest[]) {
+  state = next;
+  emit();
 }
 
 export function decideApproval(
@@ -35,7 +45,15 @@ export function decideApproval(
         }
       : item,
   );
-  listeners.forEach((listener) => listener());
+  emit();
+}
+
+export function upsertApproval(row: ApprovalRequest) {
+  const exists = state.some((item) => item.id === row.id);
+  state = exists
+    ? state.map((item) => (item.id === row.id ? row : item))
+    : [row, ...state];
+  emit();
 }
 
 export function useApprovals(): readonly ApprovalRequest[] {

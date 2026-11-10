@@ -1,0 +1,171 @@
+/* Screen 1 copy layer (z2). Positioned on a 1440x900 design stage centred in the viewport. */
+.root {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  color: var(--portal-white);
+}
+
+.stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(1440 * var(--u));
+  height: calc(900 * var(--u));
+  transform: translate(-50%, -50%);
+}
+
+/* Left column: badge + headline, bottom aligned clear of the glass frame (x 592-846). */
+.left {
+  position: absolute;
+  left: calc(72 * var(--u));
+  bottom: calc(84 * var(--u));
+  width: calc(490 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(24 * var(--u));
+}
+
+.badge {
+  display: inline-block;
+  padding: calc(9 * var(--u)) calc(16 * var(--u));
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.16);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  opacity: 0;
+}
+
+.title {
+  font-family: var(--font-portal-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: calc(var(--u) * 76 * var(--fit-display));
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  text-box: trim-both cap alphabetic;
+}
+
+@supports not (text-box: trim-both cap alphabetic) {
+  .title {
+    margin-block: calc(var(--u) * 76 * var(--fit-display) * -0.1);
+  }
+}
+
+.word {
+  opacity: 0;
+}
+
+/* Right column: lead + CTAs. */
+.right {
+  position: absolute;
+  right: calc(72 * var(--u));
+  bottom: calc(84 * var(--u));
+  width: calc(430 * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(28 * var(--u));
+}
+
+.lead {
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: rgb(255 255 255 / 0.92);
+  opacity: 0;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(17 * var(--u)) calc(28 * var(--u));
+  border-radius: 999px;
+  font-size: calc(var(--fs-body) * 0.95);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: auto;
+  opacity: 0;
+}
+
+.primary {
+  background: var(--portal-white);
+  color: var(--portal-ink);
+}
+
+.secondary {
+  background: rgb(255 255 255 / 0.14);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5);
+  color: var(--portal-white);
+}
+
+.primary:focus-visible,
+.secondary:focus-visible {
+  outline: 2px solid var(--portal-cyan);
+  outline-offset: 3px;
+}
+
+/*
+ * Mobile / tablet: the 1440x900 design stage becomes a full-bleed, bottom-anchored column
+ * (badge, headline, lead, buttons). The glass frame sits above it, clear of the nav.
+ */
+@media (max-width: 1023.98px) {
+  .stage {
+    inset: 0;
+    width: auto;
+    height: auto;
+    transform: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: max(20px, calc(28 * var(--u)));
+    padding: 0 var(--gutter) max(28px, calc(44 * var(--u)));
+  }
+
+  .left,
+  .right {
+    position: static;
+    width: 100%;
+    max-width: 34rem;
+  }
+
+  .left {
+    gap: max(14px, calc(18 * var(--u)));
+  }
+
+  .title {
+    font-size: clamp(34px, calc(var(--u) * 58 * var(--fit-display)), 72px);
+  }
+
+  .right {
+    gap: max(18px, calc(24 * var(--u)));
+  }
+
+  .lead {
+    line-height: 1.45;
+  }
+
+  .actions {
+    gap: max(10px, calc(12 * var(--u)));
+  }
+
+  /* Buttons share the row equally. */
+  .primary,
+  .secondary {
+    flex: 1;
+    min-height: 48px;
+    padding: max(12px, calc(17 * var(--u))) max(12px, calc(16 * var(--u)));
+  }
+}

@@ -12,6 +12,7 @@ import {
 import { BrandWordmark } from "@/components/brand/BrandWordmark";
 import { AeriMascot } from "@/components/aeri/AeriMascot";
 import type { AeriMood } from "@/components/aeri/types";
+import { filmOwnsChrome, writeHomeChrome } from "@/lib/homeChrome";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { CHAPTERS } from "./chapters";
 import { ClosingInvitation } from "./ClosingInvitation";
@@ -67,7 +68,12 @@ function PrimaryCta({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-export function MarketingFilm() {
+type MarketingFilmProps = {
+  /** When true, this film sits under the GSAP portal opener: keep chrome/scroll ownership with the portal; still open on the Aegora hero. */
+  afterPortal?: boolean;
+};
+
+export function MarketingFilm({ afterPortal = false }: MarketingFilmProps) {
   const filmRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const afterRef = useRef<HTMLDivElement>(null);
@@ -82,6 +88,8 @@ export function MarketingFilm() {
   const [hot, setHot] = useState(false);
   const [pulse, setPulse] = useState(false);
   const [renderer, setRenderer] = useState<"layered" | "three" | "unavailable">("layered");
+  /** Under the portal opener, keep film layers non-fixed until this continuum enters view — otherwise they cover the GSAP portal. */
+  const [filmInView, setFilmInView] = useState(!afterPortal);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
@@ -93,7 +101,9 @@ export function MarketingFilm() {
 
   // A reload should open on the hero, not wherever the visitor had scrolled to in the film.
   // A #hash link still wins, so in-page anchors keep working.
+  // When embedded under the portal opener, the portal owns restoration / initial scroll.
   useEffect(() => {
+    if (afterPortal) return;
     if (!("scrollRestoration" in history)) return;
     const previous = history.scrollRestoration;
     history.scrollRestoration = "manual";
@@ -101,7 +111,7 @@ export function MarketingFilm() {
     return () => {
       history.scrollRestoration = previous;
     };
-  }, []);
+  }, [afterPortal]);
 
   // Past the film: hide the floating AERI panel so it never sits on top of later sections.
   useEffect(() => {
@@ -114,12 +124,34 @@ export function MarketingFilm() {
     return () => io.disconnect();
   }, []);
 
+  // Combined home: one shared handoff with the portal nav (see `@/lib/homeChrome`).
+  useEffect(() => {
+    if (!afterPortal) return;
+    const el = filmRef.current;
+    if (!el) return;
+
+    const sync = () => {
+      const owns = filmOwnsChrome(el.getBoundingClientRect().top);
+      setFilmInView(owns);
+      writeHomeChrome(owns ? "film" : "portal");
+    };
+
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync);
+    return () => {
+      window.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+      writeHomeChrome("portal");
+    };
+  }, [afterPortal]);
+
   const changed = useCallback((i: number) => {
     setActiveChapter(i);
     setOverride(null);
   }, []);
 
-  const enhanced = hydrated && !reduced;
+  const enhanced = hydrated && !reduced && filmInView;
   const { inputRef, pointerRef } = useMarketingMotion({
     trackRef,
     mascotRef,
@@ -129,8 +161,10 @@ export function MarketingFilm() {
     onChapter: changed,
   });
   useHoverMotion(filmRef, enhanced && !paused);
-  const chapter = CHAPTERS[activeChapter];
+  const chapter = CHAPTERS[activeChapter] ?? CHAPTERS[0];
   const mood = override ?? chapter.mood;
+  // Always include the Aegora hero (chapter 0) — afterPortal only changes chrome/scroll ownership.
+  const chapters = CHAPTERS.map((item, i) => ({ item, i }));
 
   const hello = () => {
     setOverride(mood === "happy" ? "idle" : "happy");
@@ -144,6 +178,7 @@ export function MarketingFilm() {
       ref={filmRef}
       className="film"
       data-enhanced={enhanced}
+      data-after-portal={afterPortal || undefined}
       data-paused={paused}
       data-copy-right={false}
       data-dark={enhanced && Boolean(chapter.light)}
@@ -165,25 +200,27 @@ export function MarketingFilm() {
       <a href="#story" className="skip">
         Skip to the story
       </a>
-      <header className="header">
-        <a href="#intro" aria-label="Aegora home" className="wordmark">
-          <BrandWordmark />
-        </a>
-        <nav className="nav" aria-label="Main navigation">
-          <a href="#story">The idea</a>
-          <a href="#playground">Try a request</a>
-          <a href="#product">Console</a>
-          <a href="#questions">Questions</a>
-        </nav>
-        <div className="header-actions">
-          <Link className="header-demo" href="/preflight">
-            Guided demo
-          </Link>
-          <Link className="signin" href="/login">
-            Sign in <Arrow />
-          </Link>
-        </div>
-      </header>
+      {!afterPortal ? (
+        <header className="header" data-chrome="active">
+          <a href="#intro" aria-label="Aegora home" className="wordmark">
+            <BrandWordmark />
+          </a>
+          <nav className="nav" aria-label="Main navigation">
+            <a href="#story">The idea</a>
+            <a href="#playground">Try a request</a>
+            <a href="#product">Console</a>
+            <a href="#questions">Questions</a>
+          </nav>
+          <div className="header-actions">
+            <Link className="header-demo" href="/preflight">
+              Guided demo
+            </Link>
+            <Link className="signin" href="/login">
+              Sign in <Arrow />
+            </Link>
+          </div>
+        </header>
+      ) : null}
       <div
         className="scene"
         style={{ backgroundColor: enhanced ? chapter.sky : undefined }}
@@ -245,7 +282,7 @@ export function MarketingFilm() {
         </button>
       </div>
       <div ref={trackRef} className="track">
-        {CHAPTERS.map((item, i) => (
+        {chapters.map(({ item, i }) => (
           <section
             key={item.title}
             id={i === 0 ? "intro" : i === 1 ? "story" : i === 3 ? "decisions" : `chapter-${i}`}

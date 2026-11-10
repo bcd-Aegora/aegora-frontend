@@ -1,20 +1,168 @@
-/**
- * Typed API client boundary.
- * Replace this stub with OpenAPI-generated client calls when the backend contract is available.
- * Do not reimplement financial policy rules here — the backend remains authoritative.
- */
+import type {
+  ApiAgent,
+  ApiApproval,
+  ApiErrorBody,
+  ApiPolicy,
+  ApiPolicyRules,
+  ApiPreflightResult,
+  ApprovalStatus,
+} from "./types";
 
-export type ApiError = {
-  message: string;
-  code?: string;
+export class ApiClientError extends Error {
+  readonly code: string;
+  readonly correlationId: string;
+  readonly status: number;
+
+  constructor(status: number, body: ApiErrorBody["error"]) {
+    super(body.message);
+    this.name = "ApiClientError";
+    this.status = status;
+    this.code = body.code;
+    this.correlationId = body.correlationId;
+  }
+}
+
+export type ApiClientOptions = {
+  baseUrl?: string;
+  token?: string;
+  workspaceId?: string;
 };
 
+/**
+ * Thin fetch wrapper for the Nest `/v1` API.
+ * Does not implement policy rules — backend remains authoritative.
+ */
 export class ApiClient {
-  constructor(private readonly baseUrl: string = process.env.NEXT_PUBLIC_API_BASE_URL ?? "") {}
+  private readonly baseUrl: string;
+  private readonly token: string;
+  private readonly workspaceId: string;
 
-  // Placeholder for future fetch helpers (agents, policies, approvals).
+  constructor(options: ApiClientOptions = {}) {
+    this.baseUrl = (
+      options.baseUrl ??
+      process.env.NEXT_PUBLIC_API_BASE_URL ??
+      ""
+    ).replace(/\/$/, "");
+    this.token = options.token ?? process.env.NEXT_PUBLIC_API_TOKEN ?? "dev";
+    this.workspaceId = options.workspaceId ?? "ws_demo";
+  }
+
+  isConfigured(): boolean {
+    return this.baseUrl.length > 0;
+  }
+
   getBaseUrl(): string {
     return this.baseUrl;
+  }
+
+  async bootstrapDemo(): Promise<{ workspaceId: string; userSubject: string }> {
+    return this.request("POST", "/v1/dev/bootstrap");
+  }
+
+  async listAgents(): Promise<ApiAgent[]> {
+    return this.request("GET", "/v1/agents");
+  }
+
+  async createAgent(input: {
+    name: string;
+    walletLabel?: string;
+    network?: string;
+  }): Promise<ApiAgent> {
+    return this.request("POST", "/v1/agents", input);
+  }
+
+  async pauseAgent(id: string): Promise<ApiAgent> {
+    return this.request("POST", `/v1/agents/${id}/pause`);
+  }
+
+  async resumeAgent(id: string): Promise<ApiAgent> {
+    return this.request("POST", `/v1/agents/${id}/resume`);
+  }
+
+  async revokeAgent(id: string): Promise<ApiAgent> {
+    return this.request("POST", `/v1/agents/${id}/revoke`);
+  }
+
+  async listPolicies(agentId: string): Promise<ApiPolicy[]> {
+    return this.request("GET", `/v1/agents/${agentId}/policies`);
+  }
+
+  async createPolicy(
+    agentId: string,
+    rules: ApiPolicyRules,
+  ): Promise<ApiPolicy> {
+    return this.request("POST", `/v1/agents/${agentId}/policies`, { rules });
+  }
+
+  async getPolicy(id: string): Promise<ApiPolicy> {
+    return this.request("GET", `/v1/policies/${id}`);
+  }
+
+  async preflight(input: {
+    agentId: string;
+    idempotencyKey: string;
+    amountBaseUnits: string;
+    asset: string;
+    network: string;
+    providerId: string;
+    category?: string | null;
+  }): Promise<ApiPreflightResult> {
+    return this.request("POST", "/v1/preflight", input);
+  }
+
+  async listApprovals(status?: ApprovalStatus): Promise<ApiApproval[]> {
+    const query = status ? `?status=${encodeURIComponent(status)}` : "";
+    return this.request("GET", `/v1/approvals${query}`);
+  }
+
+  async getApproval(id: string): Promise<ApiApproval> {
+    return this.request("GET", `/v1/approvals/${id}`);
+  }
+
+  async approve(id: string, note?: string): Promise<ApiApproval> {
+    return this.request("POST", `/v1/approvals/${id}/approve`, { note });
+  }
+
+  async reject(id: string, note?: string): Promise<ApiApproval> {
+    return this.request("POST", `/v1/approvals/${id}/reject`, { note });
+  }
+
+  private async request<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<T> {
+    if (!this.baseUrl) {
+      throw new Error("NEXT_PUBLIC_API_BASE_URL is not set");
+    }
+
+    const response = await fetch(`${this.baseUrl}${path}`, {
+      method,
+      headers: {
+        authorization: `Bearer ${this.token}`,
+        "x-workspace-id": this.workspaceId,
+        ...(body !== undefined ? { "content-type": "application/json" } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+
+    if (!response.ok) {
+      let payload: ApiErrorBody | null = null;
+      try {
+        payload = (await response.json()) as ApiErrorBody;
+      } catch {
+        payload = null;
+      }
+      if (payload?.error) {
+        throw new ApiClientError(response.status, payload.error);
+      }
+      throw new Error(`API ${method} ${path} failed with ${response.status}`);
+    }
+
+    if (response.status === 204) {
+      return undefined as T;
+    }
+    return (await response.json()) as T;
   }
 }
 
