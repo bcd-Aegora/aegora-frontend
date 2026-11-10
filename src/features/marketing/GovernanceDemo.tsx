@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { illustrativeDecision, type IllustrativeInput } from "./illustrativeDecision";
 import { DecisionBadge } from "@/components/ui/DecisionBadge";
@@ -53,13 +53,8 @@ export function GovernanceDemo() {
   const [activePreset, setActivePreset] = useState<(typeof presets)[number]["id"] | "custom">("allow");
   const result = illustrativeDecision(input);
   const outcomeKey = result.decision ?? "INVALID";
-  const [flash, setFlash] = useState(0);
   const checks = useMemo(() => buildChecks(input), [input]);
   const next = nextStep[outcomeKey];
-
-  useEffect(() => {
-    setFlash((value) => value + 1);
-  }, [outcomeKey]);
 
   const meter = useMemo(() => {
     const amount = toCents(input.amount);
@@ -193,7 +188,7 @@ export function GovernanceDemo() {
         </div>
 
         <div
-          key={flash}
+          key={outcomeKey}
           className="decision-output decision-output--rich"
           data-decision={outcomeKey}
           aria-live="polite"
