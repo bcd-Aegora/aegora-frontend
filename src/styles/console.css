@@ -55,13 +55,12 @@
 @media (min-width: 768px) {
   .console-backdrop .console-rail {
     position: sticky;
-    /* Sit under the sticky banner + topbar chrome. */
-    top: var(--console-chrome-h);
+    top: var(--console-banner-h);
     z-index: 20;
     display: flex;
     flex-direction: column;
-    height: calc(100dvh - var(--console-chrome-h));
-    max-height: calc(100dvh - var(--console-chrome-h));
+    height: calc(100dvh - var(--console-banner-h));
+    max-height: calc(100dvh - var(--console-banner-h));
     overflow: hidden;
     border-right: 1px solid #d5dcf2;
     background: linear-gradient(180deg, #f7f9fff5 0%, #eef3fff0 100%);
@@ -78,6 +77,14 @@
     radial-gradient(14rem 14rem at 100% 18%, #cab2f628, transparent 60%);
 }
 
+.console-backdrop .console-rail-brand {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  min-height: var(--console-header-h);
+  padding: 0 0.55rem;
+}
+
 .console-backdrop .console-rail-scroll {
   position: relative;
   z-index: 1;
@@ -85,11 +92,11 @@
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.15rem;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 1rem 0.75rem 1.15rem;
+  padding: 0 0.75rem 1.15rem;
   scrollbar-width: thin;
   scrollbar-color: #b3c6fb transparent;
 }
@@ -132,7 +139,7 @@
 .console-backdrop .console-topbar {
   position: sticky;
   top: var(--console-banner-h);
-  z-index: 40;
+  z-index: 30;
   box-sizing: border-box;
   border-bottom: 1px solid #dfe5f4;
   background: linear-gradient(180deg, #fffffff5, #f7f9ffe8);
@@ -165,8 +172,7 @@
 
 @media (min-width: 768px) {
   .console-backdrop .console-topbar-row {
-    /* Align brand with the rail column so the shell reads as one grid. */
-    padding-inline: 1.15rem 2rem;
+    padding-inline: 2rem;
   }
 }
 
