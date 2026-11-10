@@ -20,5 +20,5 @@ jobs:
       - run: npm run format:check --if-present
       - run: npm run lint
       - run: npm run typecheck --if-present
-      - run: npm test -- --runInBand
+      - run: npm test
       - run: npm run build

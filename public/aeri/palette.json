@@ -1,0 +1,13 @@
+{
+  "reference": "AERI Material & expression refinement 04",
+  "shellIce": "#9CBEEF",
+  "shellLilac": "#A5A4F1",
+  "shellCyan": "#9AE7F6",
+  "idleRibbon": "#C5A0F5",
+  "ribbonGlow": "#E8BBFF",
+  "eyes": "#192052",
+  "allow": "#78E2F0",
+  "review": "#FFDA8C",
+  "block": "#FFA5B5",
+  "note": "Art-directed target colors; rendered appearance depends on lighting and tone mapping."
+}

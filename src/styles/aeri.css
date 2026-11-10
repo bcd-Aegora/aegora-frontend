@@ -1,0 +1,133 @@
+@layer components {
+  .aeri-root {
+    --ribbon: #b69bf5;
+    --ribbon-light: #efd8ff;
+    position: relative;
+    width: 100%;
+    height: 100%;
+    isolation: isolate;
+    transform-origin: 50% 65%;
+  }
+
+  .aeri-root[data-mood="happy"] {
+    --ribbon: #51d6e4;
+    --ribbon-light: #b7fcff;
+  }
+
+  .aeri-root[data-mood="calm"] {
+    --ribbon: #e6b34b;
+    --ribbon-light: #fff0b6;
+  }
+
+  .aeri-root[data-mood="shut"] {
+    --ribbon: #f07d95;
+    --ribbon-light: #ffd2df;
+  }
+
+  .aeri-shadow {
+    position: absolute;
+    left: 23%;
+    right: 17%;
+    bottom: 2%;
+    height: 5%;
+    border-radius: 50%;
+    background: #5265a3;
+    opacity: 0.18;
+    filter: blur(13px);
+    transform: translateY(8px);
+  }
+
+  .aeri-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    transition: opacity 250ms var(--ease-brand, cubic-bezier(0.16, 1, 0.3, 1));
+  }
+
+  .aeri-artwork {
+    object-fit: contain;
+    user-select: none;
+  }
+
+  .aeri-concealed {
+    opacity: 0;
+  }
+
+  .aeri-visible {
+    opacity: 1;
+  }
+
+  .aeri-orb {
+    position: absolute;
+    inset: 17%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18%;
+    border-radius: 64% 36% 48% 52% / 62% 48% 52% 38%;
+    background: radial-gradient(
+      circle at 28% 23%,
+      #fff 0%,
+      #c4e2ff 22%,
+      #b7a6f0 58%,
+      #a4eaf4 82%,
+      #fff 100%
+    );
+    box-shadow:
+      inset 0 0 24px #fff,
+      0 10px 45px #b7b0ec44;
+    transition: opacity 250ms ease;
+  }
+
+  .aeri-orb i {
+    width: 8%;
+    height: 20%;
+    border-radius: 999px;
+    background: #191c51;
+    box-shadow: inset 2px 2px 5px #7f8dd5;
+  }
+
+  .aeri-root[data-mood="happy"] .aeri-orb i {
+    width: 15%;
+    height: 11%;
+    border: 6px solid #191c51;
+    border-bottom: 0;
+    border-radius: 50% 50% 0 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .aeri-root[data-mood="calm"] .aeri-orb i,
+  .aeri-root[data-mood="shut"] .aeri-orb i {
+    width: 16%;
+    height: 6%;
+  }
+
+  .aeri-root[data-mood="shut"] .aeri-orb i:first-child {
+    transform: rotate(28deg);
+  }
+
+  .aeri-root[data-mood="shut"] .aeri-orb i:last-child {
+    transform: rotate(-28deg);
+  }
+
+  .aeri-root[data-hot="true"] {
+    filter: saturate(1.05);
+  }
+
+  .aeri-root[data-pulse="true"] {
+    opacity: 0.92;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .aeri-root {
+      transform: none !important;
+    }
+
+    .aeri-layer {
+      transition: opacity 150ms ease;
+    }
+  }
+}
