@@ -36,7 +36,8 @@ jobs:
         if: steps.pkg.outputs.ready == 'true'
       - run: npm run typecheck --if-present
         if: steps.pkg.outputs.ready == 'true'
-      - run: npm test -- --runInBand
+      # node:test via tsx (not Jest). --test-concurrency=1 is set in package.json "test".
+      - run: npm test
         if: steps.pkg.outputs.ready == 'true'
       - run: npm run build
         if: steps.pkg.outputs.ready == 'true'
