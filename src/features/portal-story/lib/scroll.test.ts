@@ -45,8 +45,8 @@ describe("portal-story scroll maths", () => {
     assert.equal(readyOpacity(0.7), 0);
     assert.ok(readyOpacity(0.83) > 0 && readyOpacity(0.83) < 1);
     assert.equal(readyOpacity(0.9), 1);
-    assert.equal(isNavDark(0.759), false);
-    assert.equal(isNavDark(0.76), true);
+    assert.equal(isNavDark(0.959), false);
+    assert.equal(isNavDark(0.96), true);
   });
 
   it("M4 hooks use hysteresis (play >= 0.8, reverse < 0.74)", () => {

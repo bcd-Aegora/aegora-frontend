@@ -136,7 +136,8 @@
 .fill {
   position: absolute;
   inset: 0;
-  background: var(--portal-pearl);
+  /* Dark, so the grown portal opens onto the night veil instead of flashing pale. */
+  background: radial-gradient(ellipse at 50% 46%, #2b2c66 0%, #1a1b4c 55%, #121436 100%);
   opacity: 0;
 }
 

@@ -32,8 +32,8 @@ export const READY_FADE_RANGE = [0.78, 0.88] as const;
 /** M4 hooks (Task 8): play at/after READY_PLAY_AT, reverse below READY_REVERSE_AT (hysteresis). */
 export const READY_PLAY_AT = 0.8;
 export const READY_REVERSE_AT = 0.74;
-/** Nav flips to the dark theme at/after this progress. */
-export const NAV_DARK_AT = 0.76;
+/** Nav flips to the dark theme once the veil's light has flooded to pearl. */
+export const NAV_DARK_AT = 0.96;
 
 /** Max yaw (radians) of the turn swing, and the virtual camera distance in plane half-heights. */
 const YAW_MAX = 0.28;

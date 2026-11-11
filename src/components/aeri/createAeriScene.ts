@@ -18,7 +18,11 @@ export type AeriScene = {
 const COLORS: Record<AeriMood, string> = { idle: palette.idleRibbon, happy: palette.allow, calm: palette.review, shut: palette.block };
 
 /** Loads the authored Blender GLB; procedural geometry remains available during loading or failure. */
-export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, onFailure: () => void): AeriScene | null {
+/** `night` re-lights Aeri for dark stages (cool backlight, deeper body); used to export the veil still. */
+export type AeriLook = "day" | "night";
+
+export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, onFailure: () => void, look: AeriLook = "day"): AeriScene | null {
+  const night = look === "night";
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
@@ -26,7 +30,7 @@ export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = .95;
+  renderer.toneMappingExposure = night ? .8 : .95;
   const scene = new THREE.Scene();
   // If the camera or model changes, re-export public/aeri/aeri-still-idle.png (idle mood, the hero mascot's first chapter) so its placeholder still matches.
   const camera = new THREE.PerspectiveCamera(33, 1, .1, 30);
@@ -37,12 +41,12 @@ export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, 
   scene.environment = environment.texture;
   scene.environmentIntensity = .25;
   room.dispose(); pmrem.dispose();
-  scene.add(new THREE.HemisphereLight(0xc3eaff, 0x8062cd, 1.25));
-  const key = new THREE.DirectionalLight(0xffffff, 1.9); key.position.set(-3, 4, 5); scene.add(key);
-  const rim = new THREE.DirectionalLight(0x8ce5ff, 2.5); rim.position.set(4, -1, 2); scene.add(rim);
+  scene.add(new THREE.HemisphereLight(night ? 0x6f8fff : 0xc3eaff, night ? 0x3a2aa8 : 0x8062cd, night ? .75 : 1.25));
+  const key = new THREE.DirectionalLight(0xffffff, night ? 1.1 : 1.9); key.position.set(-3, 4, 5); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x8ce5ff, night ? 5 : 2.5); rim.position.set(4, -1, 2); scene.add(rim);
   const fill = new THREE.DirectionalLight(0xe6b5ff, 2); fill.position.set(-4, -2, 1); scene.add(fill);
   // Champagne kicker: a thin warm edge on the crest reads as precious metal against the cool glass.
-  const kicker = new THREE.DirectionalLight(0xffe2b0, 1.6); kicker.position.set(2.5, 4, -2.5); scene.add(kicker);
+  const kicker = new THREE.DirectionalLight(0xffe2b0, night ? 3 : 1.6); kicker.position.set(2.5, 4, -2.5); scene.add(kicker);
 
   const body = new THREE.Group(); scene.add(body);
   const shellGeometry = new THREE.SphereGeometry(1, 64, 48);
@@ -62,7 +66,7 @@ export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, 
   shellGeometry.computeVertexNormals();
   const shellMaterial = new THREE.MeshPhysicalMaterial({
     vertexColors: true, metalness: 0, roughness: .085, transmission: .48,
-    thickness: .6, ior: 1.34, clearcoat: 1, clearcoatRoughness: .05, attenuationColor: new THREE.Color(0x4f5fd0), attenuationDistance: 1.4, sheen: 1, sheenColor: new THREE.Color(0xbfe9ff), sheenRoughness: .35,
+    thickness: .6, ior: 1.34, clearcoat: 1, clearcoatRoughness: .05, attenuationColor: new THREE.Color(night ? 0x2a38a8 : 0x4f5fd0), attenuationDistance: 1.4, sheen: 1, sheenColor: new THREE.Color(0xbfe9ff), sheenRoughness: .35,
     iridescence: 1, iridescenceIOR: 1.32, iridescenceThicknessMinimum: 130, iridescenceThicknessMaximum: 430,
     transparent: true, opacity: .94, side: THREE.FrontSide,
   });

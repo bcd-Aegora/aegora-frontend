@@ -20,6 +20,7 @@ import { createPortalState, type PortalState } from "./lib/types";
 import { Nav, type NavActive, type NavTheme } from "./Nav";
 import { PortalMedia, PortalOver, PortalProvider } from "./Portal";
 import { Preloader } from "./Preloader";
+import { Eclipse } from "./Eclipse";
 import "./styles/tokens.css";
 import "./styles/global.css";
 import styles from "./Page.module.css";
@@ -365,29 +366,40 @@ export function PortalStoryPage({ continuumId }: PortalStoryPageProps) {
       const veilEl = root.querySelector<HTMLElement>("[data-portal-veil]");
       if (!heroEl) return;
 
-      const ringA = root.querySelector<HTMLElement>('[data-veil-ring="a"]');
-      const ringB = root.querySelector<HTMLElement>('[data-veil-ring="b"]');
-      const wordEl = root.querySelector<HTMLElement>("[data-veil-word]");
+      const q = (sel: string) => root.querySelectorAll<HTMLElement>(sel);
+      const rings = q("[data-ec-ring]");
+      const backlight = q("[data-ec-backlight]");
+      const aeris = q("[data-ec-aeri]");
+      const dust = q("[data-ec-dust]");
+      const line = q("[data-ec-line]");
+      const stage = q("[data-ec]");
+      const floodEl = root.querySelector<HTMLElement>("[data-veil-flood]");
       const glowEl = root.querySelector<HTMLElement>("[data-veil-glow]");
+      const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 
-      // The veil is the film's own atmosphere: rings bloom outward from the portal and the
-      // wordmark settles in, so the portal opens onto the film instead of whiting out.
+      // The veil continues the hero's night: a luminous ring ignites, Aeri rises into it backlit,
+      // then the light floods outward and settles on the film's pearl. Pure function of scroll
+      // progress, so scrolling back reverses it.
       const veilScene = (p: number) => {
-        const a = clamp01((p - 0.78) / 0.22);
-        const b = clamp01((p - 0.84) / 0.16);
-        if (ringA) gsap.set(ringA, { scale: 0.55 + 0.95 * a, opacity: Math.sin(Math.PI * a) * 0.85 });
-        if (ringB) gsap.set(ringB, { scale: 0.4 + 1.1 * b, opacity: Math.sin(Math.PI * b) * 0.6 });
-        if (wordEl) gsap.set(wordEl, { opacity: a, yPercent: 10 * (1 - a) });
+        const a = clamp01((p - 0.78) / 0.15);
+        const b = clamp01((p - 0.84) / 0.12);
+        const f = clamp01((p - 0.94) / 0.06);
+        gsap.set(rings, { opacity: ease(a), scale: 0.72 + 0.28 * ease(a) + 0.9 * ease(f) });
+        gsap.set(backlight, { opacity: ease(a) * (1 - f * 0.4) });
+        gsap.set(aeris, { opacity: ease(b), y: (1 - ease(b)) * 36, scale: 0.88 + 0.12 * ease(b) });
+        gsap.set(dust, { opacity: ease(b) * (1 - f) });
+        gsap.set(line, { opacity: ease(b) * (1 - f) });
+        gsap.set(stage, { y: -18 * f });
         if (glowEl) gsap.set(glowEl, { opacity: a });
+        if (floodEl) gsap.set(floodEl, { clipPath: `circle(${(150 * ease(f)).toFixed(1)}% at 50% 46%)` });
       };
 
       const apply = (p: number) => {
         if (reduced) {
           gsap.set(heroEl, { autoAlpha: reducedHeroOpacity(p) });
           if (veilEl) gsap.set(veilEl, { autoAlpha: reducedReadyOpacity(p) });
-          // Static atmosphere (no rings / drift) so the crossfade lands on something, not a blank.
-          if (glowEl) gsap.set(glowEl, { opacity: 1 });
-          if (wordEl) gsap.set(wordEl, { opacity: 1, yPercent: 0 });
+          // Static, already-open dial so the crossfade lands on something, not a blank.
+          veilScene(0.93);
         } else {
           state.p = p;
           const hero = heroFrame(p);
@@ -449,11 +461,8 @@ export function PortalStoryPage({ continuumId }: PortalStoryPageProps) {
           </PortalProvider>
           <div className={styles.veil} data-portal-veil aria-hidden="true">
             <span className={styles.veilGlow} data-veil-glow />
-            <span className={`${styles.veilRing} ${styles.veilRingA}`} data-veil-ring="a" />
-            <span className={`${styles.veilRing} ${styles.veilRingB}`} data-veil-ring="b" />
-            <span className={styles.veilWord} data-veil-word>
-              aeri
-            </span>
+            <Eclipse />
+            <span className={styles.veilFlood} data-veil-flood />
           </div>
         </main>
       </div>
