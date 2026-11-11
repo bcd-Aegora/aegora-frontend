@@ -27,6 +27,8 @@ export function ServicesPage() {
   const [services, setServices] = useState<Service[]>(INITIAL_SERVICES);
   const [filter, setFilter] = useState<Filter>("ALL");
   const [feedback, setFeedback] = useState<{ tone: "success" | "warning"; text: string } | null>(null);
+  // Allowing a risky service needs an explicit second step that spells out the consequence.
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
 
   const options: FilterOption<Filter>[] = [
     { value: "ALL", label: "All", count: services.length },
@@ -38,7 +40,14 @@ export function ServicesPage() {
   );
   const uncovered = services.filter((s) => s.allowed && !s.coveredByPolicy).length;
 
+  const isRisky = (service: Service) => service.verification !== "VERIFIED" || service.health !== "HEALTHY";
+
   const toggle = (service: Service) => {
+    if (!service.allowed && isRisky(service) && confirmingId !== service.id) {
+      setConfirmingId(service.id);
+      return;
+    }
+    setConfirmingId(null);
     setServices((current) =>
       current.map((item) => (item.id === service.id ? { ...item, allowed: !item.allowed } : item)),
     );
@@ -63,7 +72,7 @@ export function ServicesPage() {
   return (
     <section className="space-y-6">
       <PageHeader
-        title="Services"
+        title="Service catalog"
         description={<>The <Term id="provider">providers</Term> and services your agents may pay. Check the price, <Term id="asset" /> and <Term id="network" /> before you allow one.</>}
         next="Allow only providers you trust. Prefer ones marked Verified."
         eyebrow={<StatusBadge tone="neutral">Demo data · changes are not saved</StatusBadge>}
@@ -104,9 +113,11 @@ export function ServicesPage() {
           title={services.length === 0 ? "No services yet" : "No services here"}
           description={services.length === 0 ? "Providers register their services before agents can pay them." : "Try a different filter."}
           action={
-            <Button variant="secondary" onClick={() => setFilter("ALL")}>
-              Show all services
-            </Button>
+            services.length > 0 ? (
+              <Button variant="secondary" onClick={() => setFilter("ALL")}>
+                Show all services
+              </Button>
+            ) : undefined
           }
         />
       ) : (
@@ -153,14 +164,33 @@ export function ServicesPage() {
                   </p>
                 ) : null}
 
-                <div className="mt-auto">
-                  <Button
-                    variant={service.allowed ? "danger" : "primary"}
-                    onClick={() => toggle(service)}
-                    aria-label={`${service.allowed ? "Remove" : "Allow"} ${service.providerName} ${service.name}`}
-                  >
-                    {service.allowed ? "Remove from workspace" : "Allow in workspace"}
-                  </Button>
+                <div className="mt-auto space-y-3">
+                  {confirmingId === service.id ? (
+                    <div role="group" aria-label={`Confirm allowing ${service.providerName}`} className="space-y-3 rounded-xl border border-warn/30 bg-warn-soft p-3.5 text-sm text-warn-ink">
+                      <p className="font-semibold">
+                        Allow {service.providerName} · {service.name} at {formatAmount(service.price, service.asset)} on {service.network}?
+                      </p>
+                      <p>
+                        {service.verification !== "VERIFIED" ? "This provider is not verified. " : ""}
+                        {service.health !== "HEALTHY" ? `Its service is ${HEALTH_LABEL[service.health].toLowerCase()}. ` : ""}
+                        Agents will be able to propose payments to it. Policies that require verified providers will still refuse them, and every payment is checked against policy first.
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <Button onClick={() => toggle(service)}>Allow anyway</Button>
+                        <Button variant="secondary" onClick={() => setConfirmingId(null)}>
+                          Cancel
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <Button
+                      variant={service.allowed ? "danger" : "primary"}
+                      onClick={() => toggle(service)}
+                      aria-label={`${service.allowed ? "Remove" : "Allow"} ${service.providerName} ${service.name}`}
+                    >
+                      {service.allowed ? "Remove from workspace" : isRisky(service) ? "Review and allow…" : "Allow in workspace"}
+                    </Button>
+                  )}
                 </div>
               </Card>
             </li>

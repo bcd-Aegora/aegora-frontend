@@ -32,8 +32,8 @@ export const READY_FADE_RANGE = [0.78, 0.88] as const;
 /** M4 hooks (Task 8): play at/after READY_PLAY_AT, reverse below READY_REVERSE_AT (hysteresis). */
 export const READY_PLAY_AT = 0.8;
 export const READY_REVERSE_AT = 0.74;
-/** Nav flips to the dark theme once the veil's light has flooded to pearl. */
-export const NAV_DARK_AT = 0.96;
+/** Nav flips to the dark theme at/after this progress. */
+export const NAV_DARK_AT = 0.76;
 
 /** Max yaw (radians) of the turn swing, and the virtual camera distance in plane half-heights. */
 const YAW_MAX = 0.28;
@@ -77,6 +77,11 @@ export function heroFrame(p: number): HeroFrame {
 
 export const readyOpacity = (p: number) => seg(p, READY_FADE_RANGE);
 
+/** Cinema bars close in as the verdict lands, hold through the turn, and clear before the grow. */
+export const LETTERBOX_IN_RANGE = [0.22, 0.4] as const;
+export const LETTERBOX_OUT_RANGE = [0.5, 0.62] as const;
+export const letterbox = (p: number) => seg(p, LETTERBOX_IN_RANGE) * (1 - seg(p, LETTERBOX_OUT_RANGE));
+
 /** Reduced motion: plain crossfade, no portal zoom, no rise. */
 export const REDUCED_HERO_FADE_RANGE = [0.3, 0.6] as const;
 export const REDUCED_READY_FADE_RANGE = [0.4, 0.7] as const;
@@ -97,6 +102,19 @@ function center(q: Quad): Point {
     x: (q[0].x + q[1].x + q[2].x + q[3].x) / 4,
     y: (q[0].y + q[1].y + q[2].y + q[3].y) / 4,
   };
+}
+
+/** Upright rectangle with the quad's centre and mean width/height (no-op for a rectangle). */
+export function rectifyQuad(q: Quad): Quad {
+  const c = center(q);
+  const halfW = (Math.abs(q[1].x - q[0].x) + Math.abs(q[2].x - q[3].x)) / 4;
+  const halfH = (Math.abs(q[3].y - q[0].y) + Math.abs(q[2].y - q[1].y)) / 4;
+  return [
+    { x: c.x - halfW, y: c.y - halfH },
+    { x: c.x + halfW, y: c.y - halfH },
+    { x: c.x + halfW, y: c.y + halfH },
+    { x: c.x - halfW, y: c.y + halfH },
+  ];
 }
 
 /**
@@ -139,18 +157,27 @@ export type PortalViewport = {
 export function portalQuadAt(rest: Quad, view: PortalViewport, frame: ScrollFrame): Quad {
   const boxCenter: Point = { x: view.boxW / 2, y: view.boxH / 2 };
 
-  // 1. turn
+  // 1. turn: the pane is photographed in slight perspective (a trapezoid), so it also eases to a
+  // flat rectangle of the same centre and mean size. A tilted quad scaled up would leave the
+  // viewport corners uncovered; a rectangle fills them.
   const rc = center(rest);
+  const flat = rectifyQuad(rest);
   const dx = (boxCenter.x - rc.x) * frame.turn;
   const dy = (boxCenter.y - rc.y) * frame.turn;
-  const moved = rest.map((pt) => ({ x: pt.x + dx, y: pt.y + dy })) as Quad;
+  // Cubed so the plane hugs the photographed pane for most of the turn (no double pane) and only
+  // squares up as it settles.
+  const flatten = frame.turn * frame.turn * frame.turn;
+  const moved = rest.map((pt, i) => ({
+    x: pt.x + (flat[i].x - pt.x) * flatten + dx,
+    y: pt.y + (flat[i].y - pt.y) * flatten + dy,
+  })) as Quad;
   const yaw = YAW_MAX * Math.sin(Math.PI * frame.turn);
   const turned = yaw === 0 ? moved : yawQuad(moved, yaw);
 
   // 2. grow
   if (frame.grow <= 0) return turned;
-  const halfW = Math.abs(rest[1].x - rest[0].x) / 2;
-  const halfH = Math.abs(rest[3].y - rest[0].y) / 2;
+  const halfW = Math.abs(flat[1].x - flat[0].x) / 2;
+  const halfH = Math.abs(flat[3].y - flat[0].y) / 2;
   if (halfW === 0 || halfH === 0) return turned;
   // The box (and so the portal) is scaled by `dolly` about the viewport centre.
   const cover =

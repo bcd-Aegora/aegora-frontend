@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BrandWordmark } from "@/components/brand/BrandWordmark";
 import { Button } from "@/components/ui/Button";
+import { ApiClient } from "@/lib/api/client";
 import { signOutAction } from "@/lib/auth/actions";
 import type { Session } from "@/lib/auth/types";
 import { CommandPalette } from "./CommandPalette";
@@ -16,6 +17,8 @@ type Props = {
  * Mobile: rail hides, so the logo appears in the topbar instead.
  */
 export function DashboardShell({ session, children }: Props) {
+  // Same check the pages use, so the banner never contradicts their "Live API" badge.
+  const live = new ApiClient().isConfigured();
   return (
     <div className="console-backdrop min-h-dvh text-ink">
       <a
@@ -26,8 +29,10 @@ export function DashboardShell({ session, children }: Props) {
       </a>
 
       <p className="console-demo-banner px-4 py-1.5 text-center text-xs">
-        <strong className="font-semibold">Demo session.</strong> Data is illustrative and no payment
-        is ever sent.
+        <strong className="font-semibold">Demo session.</strong>{" "}
+        {live
+          ? "Connected to the API. Settlement is not wired, so no payment is sent."
+          : "Data is illustrative and no payment is ever sent."}
       </p>
 
       <div className="console-shell">

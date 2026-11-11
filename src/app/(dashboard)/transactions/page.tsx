@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { TransactionsPage } from "@/features/transactions/TransactionsPage";
 
-export const metadata: Metadata = { title: "Transactions — Aegora" };
+export const metadata: Metadata = { title: "Payments — Aegora" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ tx?: string }> }) {
   const { tx } = await searchParams;

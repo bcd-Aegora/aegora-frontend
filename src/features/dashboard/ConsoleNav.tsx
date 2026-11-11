@@ -6,7 +6,7 @@ import { usePendingApprovals } from "@/features/approvals/approvalsStore";
 import { NavIcon } from "./NavIcon";
 import { DASHBOARD_NAV } from "./nav";
 
-const GROUPS = ["Govern", "Money", "Workspace"] as const;
+const GROUPS = ["Control", "Commerce", "Workspace"] as const;
 
 /**
  * Reads the live pathname so the active item updates on every client-side navigation.

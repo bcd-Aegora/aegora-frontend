@@ -61,7 +61,7 @@ export function TrustPage() {
   return (
     <section className="space-y-8">
       <PageHeader
-        title="Trust"
+        title="Trust & audit"
         description={<>How reliable each provider is, what the risk rules caught, and the evidence kept for later (<Term id="anchored" /> records).</>}
         next="Look at Critical events first. Each links to the request that caused it."
         eyebrow={<StatusBadge tone="neutral">Illustrative demo data</StatusBadge>}
@@ -139,7 +139,16 @@ export function TrustPage() {
                 {event.reasonCode ? (
                   <p className="mt-1 text-xs text-brand-muted">
                     <code className="font-mono">{event.reasonCode}</code> · {REASON_COPY[event.reasonCode]}
-                    {event.transactionId ? ` · ${event.transactionId}` : ""}
+                  </p>
+                ) : null}
+                {event.transactionId ? (
+                  <p className="mt-1.5 text-xs">
+                    <Link
+                      href={`/transactions?tx=${event.transactionId}`}
+                      className="font-semibold text-brand-indigo underline underline-offset-2"
+                    >
+                      Open request {event.transactionId}
+                    </Link>
                   </p>
                 ) : null}
               </Card>
@@ -155,7 +164,8 @@ export function TrustPage() {
           hint="Compact hashes anchored on Base Sepolia. Sensitive payloads stay off-chain."
         />
         <Notice>
-          An anchored hash proves what was decided and paid. It does not by itself stop a wallet from
+          An anchored hash shows that a record existed and has not been changed since it was anchored.
+          It is not proof that a payment settled, and it does not by itself stop a wallet from
           spending, so enforcement stays with Aegora&apos;s payment path.
         </Notice>
         {EVIDENCE_ANCHORS.length === 0 ? (

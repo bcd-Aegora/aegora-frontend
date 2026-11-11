@@ -1,9 +1,11 @@
 "use client";
 
 import { FormEvent, useEffect, useId, useMemo, useState } from "react";
-import { ApiClient, ApiClientError } from "@/lib/api/client";
+import { ApiClient } from "@/lib/api/client";
+import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Field } from "@/components/ui/Field";
 import { FilterChips } from "@/components/ui/FilterChips";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -15,7 +17,7 @@ import { INITIAL_AGENTS } from "./mockAgents";
 import { STATUS_EFFECT, STATUS_LABEL, STATUS_TONE } from "./statusStyles";
 import type { Agent, AgentStatus } from "./types";
 
-type Feedback = { tone: "success" | "danger"; text: string } | null;
+type Feedback = { tone: "success" | "danger" | "warning"; text: string; field?: "name" } | null;
 
 function nextId(name: string): string {
   const slug = name
@@ -53,7 +55,6 @@ export function AgentsPage({
   );
   const live = api.isConfigured();
 
-  const nameId = useId();
   const errorId = useId();
   const [agents, setAgents] = useState<Agent[]>(live ? [] : INITIAL_AGENTS);
   const [loading, setLoading] = useState(live);
@@ -62,27 +63,26 @@ export function AgentsPage({
   const [filter, setFilter] = useState<AgentStatus | "ALL">("ALL");
   const [confirmingRevoke, setConfirmingRevoke] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // A failed load must not render as "No agents yet": the real list is unknown.
+  const [loadFailure, setLoadFailure] = useState<ApiFailure | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!live) return;
     let cancelled = false;
     (async () => {
+      setLoading(true);
       try {
         await api.bootstrapDemo();
         const rows = await api.listAgents();
         if (!cancelled) {
           setAgents(rows.map(mapApiAgent));
           setFeedback(null);
+          setLoadFailure(null);
         }
       } catch (error) {
         if (!cancelled) {
-          setFeedback({
-            tone: "danger",
-            text:
-              error instanceof ApiClientError
-                ? `${error.message} (${error.code})`
-                : "Could not load agents from the API. Is the backend running?",
-          });
+          setLoadFailure(describeApiError(error, { mode: "loading", subject: "agents" }));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -91,7 +91,7 @@ export function AgentsPage({
     return () => {
       cancelled = true;
     };
-  }, [api, live]);
+  }, [api, live, reloadKey]);
 
   const visible = useMemo(
     () => (filter === "ALL" ? agents : agents.filter((agent) => agent.status === filter)),
@@ -110,18 +110,19 @@ export function AgentsPage({
     [agents],
   );
 
-  const nameError = feedback?.tone === "danger" ? feedback.text : null;
+  const nameError = feedback?.field === "name" ? feedback.text : null;
 
   const onCreate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = name.trim();
     if (trimmed.length < 2) {
-      setFeedback({ tone: "danger", text: "Name the agent (at least 2 characters)." });
+      setFeedback({ tone: "danger", field: "name", text: "Name the agent (at least 2 characters)." });
       return;
     }
     if (agents.some((agent) => agent.name.toLowerCase() === trimmed.toLowerCase())) {
       setFeedback({
         tone: "danger",
+        field: "name",
         text: `An agent named ${trimmed} already exists. Pick a different name.`,
       });
       return;
@@ -158,10 +159,8 @@ export function AgentsPage({
       setName("");
       setFeedback({ tone: "success", text: `Created ${trimmed} via API.` });
     } catch (error) {
-      setFeedback({
-        tone: "danger",
-        text: error instanceof ApiClientError ? error.message : "Create failed.",
-      });
+      const failure = describeApiError(error, { mode: "saving", subject: "agents" });
+      setFeedback({ tone: failure.tone, text: failure.text });
     } finally {
       setBusyId(null);
     }
@@ -209,10 +208,8 @@ export function AgentsPage({
               : `${agent.name} resumed.`,
       });
     } catch (error) {
-      setFeedback({
-        tone: "danger",
-        text: error instanceof ApiClientError ? error.message : "Status update failed.",
-      });
+      const failure = describeApiError(error, { mode: "saving", subject: "agents" });
+      setFeedback({ tone: failure.tone, text: failure.text });
     } finally {
       setBusyId(null);
     }
@@ -251,36 +248,37 @@ export function AgentsPage({
         noValidate
         className="glass-strong opal-edge grid gap-3 rounded-[1.35rem] p-5 md:grid-cols-[1fr_auto] md:items-end"
       >
-        <div className="grid gap-2">
-          <label htmlFor={nameId} className="text-sm font-semibold">
-            New agent name
-          </label>
-          <input
-            id={nameId}
-            className="ui-field min-h-11 w-full rounded-xl border border-brand-indigo/15 bg-white px-3.5 text-base font-[inherit] text-ink outline-none sm:text-sm"
-            name="name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="ResearchBot"
-            autoComplete="off"
-            aria-invalid={nameError ? true : undefined}
-            aria-describedby={nameError ? errorId : undefined}
-          />
-          <p className="text-xs leading-relaxed text-brand-muted">
-            New agents start Active on Base Sepolia with a bounded test wallet.
-          </p>
-        </div>
+        <Field
+          label="New agent name"
+          name="name"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder="ResearchBot"
+          autoComplete="off"
+          hint="New agents start Active on Base Sepolia with a bounded test wallet."
+          error={nameError}
+        />
         <Button type="submit" className="w-full md:w-auto" disabled={busyId === "create" || loading}>
           Create agent
         </Button>
       </form>
 
       <div id={errorId} className="min-h-5">
-        {feedback ? <Notice tone={feedback.tone}>{feedback.text}</Notice> : null}
+        {feedback && !nameError ? <Notice tone={feedback.tone}>{feedback.text}</Notice> : null}
         {loading ? <Notice tone="info">Loading agents from API…</Notice> : null}
+        {loadFailure && !loading ? (
+          <Notice tone={loadFailure.tone}>
+            <p>{loadFailure.text}</p>
+            {loadFailure.retryable ? (
+              <Button variant="secondary" className="mt-2" onClick={() => setReloadKey((key) => key + 1)}>
+                Try again
+              </Button>
+            ) : null}
+          </Notice>
+        ) : null}
       </div>
 
-      {visible.length === 0 && !loading ? (
+      {loadFailure && !loading && agents.length === 0 ? null : visible.length === 0 && !loading ? (
         <EmptyState
           title={agents.length === 0 ? "No agents yet" : "No agents match this filter"}
           description={
@@ -289,9 +287,11 @@ export function AgentsPage({
               : "Try another status, or create an agent above."
           }
           action={
-            <Button variant="secondary" onClick={() => setFilter("ALL")}>
-              Show all agents
-            </Button>
+            agents.length > 0 ? (
+              <Button variant="secondary" onClick={() => setFilter("ALL")}>
+                Show all agents
+              </Button>
+            ) : undefined
           }
         />
       ) : (

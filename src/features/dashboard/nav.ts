@@ -14,19 +14,19 @@ export type NavItem = {
   label: string;
   icon: NavIconName;
   /** Group heading in the sidebar. */
-  group: "Govern" | "Money" | "Workspace";
+  group: "Control" | "Commerce" | "Workspace";
 };
 
 export const DASHBOARD_NAV: readonly NavItem[] = [
-  { href: "/overview", label: "Overview", icon: "overview", group: "Govern" },
-  { href: "/agents", label: "Agents", icon: "agents", group: "Govern" },
-  { href: "/policies", label: "Policies", icon: "policies", group: "Govern" },
-  { href: "/preflight", label: "Preflight demo", icon: "trust", group: "Govern" },
-  { href: "/approvals", label: "Approvals", icon: "approvals", group: "Govern" },
-  { href: "/services", label: "Services", icon: "services", group: "Money" },
-  { href: "/transactions", label: "Transactions", icon: "transactions", group: "Money" },
-  { href: "/trust", label: "Trust", icon: "trust", group: "Money" },
-  { href: "/provider", label: "Provider", icon: "provider", group: "Workspace" },
+  { href: "/overview", label: "Overview", icon: "overview", group: "Control" },
+  { href: "/agents", label: "Agents", icon: "agents", group: "Control" },
+  { href: "/policies", label: "Spending rules", icon: "policies", group: "Control" },
+  { href: "/preflight", label: "Policy simulator", icon: "trust", group: "Control" },
+  { href: "/approvals", label: "Approvals", icon: "approvals", group: "Control" },
+  { href: "/services", label: "Service catalog", icon: "services", group: "Commerce" },
+  { href: "/transactions", label: "Payments", icon: "transactions", group: "Commerce" },
+  { href: "/trust", label: "Trust & audit", icon: "trust", group: "Commerce" },
+  { href: "/provider", label: "Provider studio", icon: "provider", group: "Workspace" },
   { href: "/settings", label: "Settings", icon: "settings", group: "Workspace" },
 ];
 

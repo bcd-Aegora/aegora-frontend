@@ -81,6 +81,7 @@ export function MarketingFilm({ afterPortal = false }: MarketingFilmProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const afterRef = useRef<HTMLDivElement>(null);
   const [late, setLate] = useState(false);
+  const [atFooter, setAtFooter] = useState(false);
   const mascotRef = useRef<HTMLButtonElement>(null);
   const progressBarRef = useRef<HTMLSpanElement>(null);
   const reduced = usePrefersReducedMotion();
@@ -123,6 +124,15 @@ export function MarketingFilm({ afterPortal = false }: MarketingFilmProps) {
     const io = new IntersectionObserver(([entry]) => setLate(entry.boundingClientRect.top < window.innerHeight * 0.6), {
       threshold: [0, 0.01, 1],
     });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // At the footer the small AERI guide is enough: hide the big floating one so there is only one.
+  useEffect(() => {
+    const el = document.querySelector("footer.footer");
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) => setAtFooter(entry.isIntersecting), { threshold: 0.05 });
     io.observe(el);
     return () => io.disconnect();
   }, []);
@@ -186,7 +196,7 @@ export function MarketingFilm({ afterPortal = false }: MarketingFilmProps) {
       data-paused={paused}
       data-copy-right={false}
       data-dark={enhanced && Boolean(chapter.light)}
-      data-late={late}
+      data-late={late || atFooter}
       onPointerMove={(e) => {
         if (
           !paused &&
@@ -234,6 +244,21 @@ export function MarketingFilm({ afterPortal = false }: MarketingFilmProps) {
         <div className="scene-duneFar" />
         <div className="scene-dune" />
         <div className="scene-water" />
+        {/* One refined horizon: a fine line of light that draws as the film scrolls, a pool of Aeri's
+            glow on it and a soft reflective floor beneath. Decorative only. */}
+        <div className="film-horizon">
+          <span className="film-horizon-floor" />
+          <span className="film-horizon-pool" />
+          <span className="film-horizon-line" />
+          <span className="film-horizon-spark" />
+        </div>
+        {/* Hero stage: a halo and a column of light behind AERI. */}
+        <div className="film-stage">
+          <span className="film-stage-beam" />
+          <span className="film-stage-halo" />
+
+
+        </div>
         <div className="scene-ring film-ring" />
         <div className="scene-aurora film-aurora" />
         <span className="scene-word film-word">aeri</span>
@@ -448,14 +473,43 @@ export function MarketingFilm({ afterPortal = false }: MarketingFilmProps) {
       <div className="progress" aria-hidden="true">
         <span ref={progressBarRef} />
       </div>
-      <MiniAeri visible={late} />
+      <MiniAeri visible={late || atFooter} />
       <footer className="footer">
-        <a href="#intro" aria-label="Aegora home">
-          <BrandWordmark />
-        </a>
-        <p>Autonomy, without losing control.</p>
+        <div className="footer-brand">
+          <a href="#intro" aria-label="Aegora home">
+            <BrandWordmark />
+          </a>
+          <p>Autonomy, without losing control.</p>
+          <ul className="footer-badges" aria-label="Demo status">
+            <li>Demo only</li>
+            <li>Test network</li>
+            <li>No funds move</li>
+          </ul>
+        </div>
+        <nav className="footer-nav" aria-label="Footer">
+          <div>
+            <span>Explore</span>
+            <a href="#story">The idea</a>
+            <a href="#playground">Try a request</a>
+            <a href="#product">Console</a>
+            <a href="#questions">Questions</a>
+          </div>
+          <div>
+            <span>Start</span>
+            <Link href="/preflight">Guided demo</Link>
+            <Link href="/signup">Create workspace</Link>
+            <Link href="/login">Sign in</Link>
+          </div>
+        </nav>
         <div className="footer-meta">
-          <span>Illustrative demo · No live transactions</span>
+          <span className="footer-status">
+            <i aria-hidden="true" />
+            Illustrative demo · No live transactions
+          </span>
+          <span className="footer-copy">© {new Date().getFullYear()} Aegora</span>
+          <a className="footer-top" href="#intro">
+            Back to top <span aria-hidden="true">↑</span>
+          </a>
           <button
             type="button"
             className="motionToggle"

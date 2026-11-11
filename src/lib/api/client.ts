@@ -26,7 +26,11 @@ export type ApiClientOptions = {
   baseUrl?: string;
   token?: string;
   workspaceId?: string;
+  /** Give up on a request after this long so a hung backend cannot leave a page loading forever. */
+  timeoutMs?: number;
 };
+
+const DEFAULT_TIMEOUT_MS = 15_000;
 
 /**
  * Thin fetch wrapper for the Nest `/v1` API.
@@ -36,8 +40,10 @@ export class ApiClient {
   private readonly baseUrl: string;
   private readonly token: string;
   private readonly workspaceId: string;
+  private readonly timeoutMs: number;
 
   constructor(options: ApiClientOptions = {}) {
+    this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.baseUrl = (
       options.baseUrl ??
       process.env.NEXT_PUBLIC_API_BASE_URL ??
@@ -144,6 +150,7 @@ export class ApiClient {
         ...(body !== undefined ? { "content-type": "application/json" } : {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(this.timeoutMs),
     });
 
     if (!response.ok) {

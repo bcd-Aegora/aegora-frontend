@@ -7,9 +7,15 @@ export function HeroCopy() {
   return (
     <section className={styles.root} data-hero-copy aria-label="Aegora introduction">
       <div className={styles.stage}>
+        <p className={`${styles.folio} ${styles.folioLeft}`} data-intro="badge" aria-hidden="true">
+          Aegora · The policy gate
+        </p>
+        <p className={`${styles.folio} ${styles.folioRight}`} data-intro="badge" aria-hidden="true">
+          Financial governance for AI agents
+        </p>
         <div className={styles.left}>
           <p className={styles.badge} data-intro="badge">
-            Policy-first agent spending
+            Governed agent spending
           </p>
           <h1 className={styles.title}>
             <Words text="Autonomy, without losing control." className={styles.word} />
@@ -18,8 +24,8 @@ export function HeroCopy() {
 
         <div className={styles.right}>
           <p className={styles.lead} data-intro="lead">
-            Aegora is financial governance for AI agents. Set policy, run preflight, require humans
-            when needed, and keep evidence — before anything settles.
+            Every payment an agent makes is checked against your policy before it settles. Allowed,
+            sent to a person for review, or blocked — with the evidence kept.
           </p>
           <div className={styles.actions}>
             <Link href="/preflight" className={styles.primary} data-intro="button">
@@ -41,6 +47,7 @@ export function HeroCopy() {
           </ul>
         </div>
 
+        <span className={styles.rule} aria-hidden="true" />
         <a href="#marketing" className={styles.cue} data-intro="cue" aria-label="Scroll to enter">
           <span className={styles.cueLabel}>Scroll to enter</span>
           <span className={styles.cueLine} aria-hidden="true" />

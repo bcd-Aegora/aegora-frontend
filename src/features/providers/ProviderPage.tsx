@@ -52,7 +52,7 @@ export function ProviderPage() {
   return (
     <section className="space-y-8">
       <PageHeader
-        title="Provider"
+        title="Provider studio"
         description="The other side of the payment: what a service provider sees. Its services, prices, and the money it has received."
         next="Nothing to do here in the demo. It shows what a provider would see."
         eyebrow={<StatusBadge tone="neutral">{`Demo view · ${PROVIDER}`}</StatusBadge>}

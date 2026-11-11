@@ -45,8 +45,8 @@ describe("portal-story scroll maths", () => {
     assert.equal(readyOpacity(0.7), 0);
     assert.ok(readyOpacity(0.83) > 0 && readyOpacity(0.83) < 1);
     assert.equal(readyOpacity(0.9), 1);
-    assert.equal(isNavDark(0.959), false);
-    assert.equal(isNavDark(0.96), true);
+    assert.equal(isNavDark(0.759), false);
+    assert.equal(isNavDark(0.76), true);
   });
 
   it("M4 hooks use hysteresis (play >= 0.8, reverse < 0.74)", () => {
@@ -92,5 +92,34 @@ describe("portal-story scroll maths", () => {
     assert.ok(toView(right, 640, 720) >= 1440);
     assert.ok(toView(top, 360, 450) <= 0);
     assert.ok(toView(bottom, 360, 450) >= 900);
+  });
+});
+
+describe("portal-story rectifyQuad", () => {
+  it("squares a trapezoid to its centre and mean size, and leaves a rectangle unchanged", async () => {
+    const { rectifyQuad } = await import("./scroll");
+    const trapezoid: Quad = [
+      { x: 700, y: 149 },
+      { x: 889, y: 91 },
+      { x: 889, y: 688 },
+      { x: 700, y: 676 },
+    ];
+    const flat = rectifyQuad(trapezoid);
+    assert.equal(flat[0].y, flat[1].y);
+    assert.equal(flat[2].y, flat[3].y);
+    assert.equal(flat[0].x, flat[3].x);
+    assert.equal(flat[1].x, flat[2].x);
+    const rect = rectQuad(100, 100, 40, 80);
+    assert.deepEqual(rectifyQuad(rect), rect);
+  });
+});
+
+
+describe("portal-story letterbox", () => {
+  it("is open at rest, closed at the verdict beat, and open again before the grow", async () => {
+    const { letterbox } = await import("./scroll");
+    assert.equal(letterbox(0), 0);
+    assert.equal(letterbox(0.45), 1);
+    assert.equal(letterbox(0.7), 0);
   });
 });

@@ -1,8 +1,8 @@
 import styles from "./Eclipse.module.css";
 
 /**
- * The veil's centrepiece (decorative; the parent is aria-hidden). A luminous ring with Aeri lit
- * from behind, on the hero's own night atmosphere. `Page` scrubs the [data-ec-*] parts from scroll
+ * The veil's centrepiece (decorative; the parent is aria-hidden). A luminous ring with Aeri on a
+ * luminous opal stage. `Page` scrubs the [data-ec-*] parts from scroll
  * progress, so this needs no state and adds no second WebGL context.
  */
 
@@ -35,9 +35,9 @@ export function Eclipse() {
       </span>
       <span className={styles.floor} data-ec-aeri />
       <span className={styles.aeri} data-ec-aeri>
-        {/* Static night-lit still (aeri-still-night.png): the veil adds no second WebGL context. */}
+        {/* Static still (aeri-still-3d.png, the day look): the veil adds no second WebGL context. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/aeri/aeri-still-night.png" alt="" draggable={false} />
+        <img src="/aeri/aeri-still-3d.png" alt="" draggable={false} />
       </span>
       <span className={styles.line} data-ec-line>
         Every spend, governed.

@@ -20,12 +20,13 @@ type Command = {
 const KEYWORDS: Record<string, string> = {
   "/overview": "home dashboard summary today",
   "/agents": "bots wallet pause resume revoke",
-  "/policies": "limits budget rules threshold",
+  "/policies": "policies spending rules limits budget threshold",
+  "/preflight": "preflight simulator demo dry run test",
   "/approvals": "review pending decide approve reject queue",
-  "/services": "catalog providers marketplace",
-  "/transactions": "ledger payments history requests audit",
-  "/trust": "reliability health reputation",
-  "/provider": "seller listing earnings",
+  "/services": "services catalog providers marketplace",
+  "/transactions": "transactions ledger payments history requests audit",
+  "/trust": "trust audit reliability health reputation",
+  "/provider": "provider studio seller listing earnings",
   "/settings": "workspace account profile",
 };
 

@@ -372,26 +372,36 @@ export function PortalStoryPage({ continuumId }: PortalStoryPageProps) {
       const aeris = q("[data-ec-aeri]");
       const dust = q("[data-ec-dust]");
       const line = q("[data-ec-line]");
-      const stage = q("[data-ec]");
-      const floodEl = root.querySelector<HTMLElement>("[data-veil-flood]");
       const glowEl = root.querySelector<HTMLElement>("[data-veil-glow]");
       const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 
-      // The veil continues the hero's night: a luminous ring ignites, Aeri rises into it backlit,
-      // then the light floods outward and settles on the film's pearl. Pure function of scroll
-      // progress, so scrolling back reverses it.
+      // The veil is the film's own opal light: a fine iridescent ring ignites and Aeri rises into
+      // it on a luminous stage. Pure function of scroll progress, so scrolling back reverses it.
       const veilScene = (p: number) => {
         const a = clamp01((p - 0.78) / 0.15);
         const b = clamp01((p - 0.84) / 0.12);
-        const f = clamp01((p - 0.94) / 0.06);
-        gsap.set(rings, { opacity: ease(a), scale: 0.72 + 0.28 * ease(a) + 0.9 * ease(f) });
-        gsap.set(backlight, { opacity: ease(a) * (1 - f * 0.4) });
+        gsap.set(rings, { opacity: ease(a), scale: 0.72 + 0.28 * ease(a) });
+        gsap.set(backlight, { opacity: ease(a) });
         gsap.set(aeris, { opacity: ease(b), y: (1 - ease(b)) * 36, scale: 0.88 + 0.12 * ease(b) });
-        gsap.set(dust, { opacity: ease(b) * (1 - f) });
-        gsap.set(line, { opacity: ease(b) * (1 - f) });
-        gsap.set(stage, { y: -18 * f });
+        gsap.set(dust, { opacity: ease(b) });
+        gsap.set(line, { opacity: ease(b) });
         if (glowEl) gsap.set(glowEl, { opacity: a });
-        if (floodEl) gsap.set(floodEl, { clipPath: `circle(${(150 * ease(f)).toFixed(1)}% at 50% 46%)` });
+      };
+
+      // Curtain hold (the film rising over the stage): the veil lets go instead of freezing. The
+      // caption goes first, then Aeri and the ring drift up and dissolve, then the stage itself
+      // thins out, so the film's own Aeri and light take over without a visible seam.
+      const part = (c: number, from: number, to: number) => clamp01((c - from) / (to - from));
+      const applyCurtain = (c: number) => {
+        const textOut = 1 - ease(part(c, 0, 0.35));
+        const aeriOut = 1 - ease(part(c, 0.2, 0.7));
+        const ringOut = 1 - ease(part(c, 0.15, 0.65));
+        gsap.set(line, { opacity: textOut });
+        gsap.set(dust, { opacity: textOut });
+        gsap.set(aeris, { opacity: aeriOut, y: -26 * ease(part(c, 0, 0.8)), scale: 1 + 0.1 * ease(part(c, 0, 0.8)) });
+        gsap.set(rings, { opacity: ringOut, scale: 1 + 0.3 * ease(part(c, 0, 0.8)) });
+        gsap.set(backlight, { opacity: 1 - ease(part(c, 0.3, 0.8)) });
+        if (veilEl) gsap.set(veilEl, { autoAlpha: 1 - ease(part(c, 0.3, 0.8)) });
       };
 
       const apply = (p: number) => {
@@ -410,6 +420,7 @@ export function PortalStoryPage({ continuumId }: PortalStoryPageProps) {
       };
 
       const proxy = { p: 0 };
+      const curtain = { c: 0 };
       // Portal scrub over PIN_VIEWPORTS, then hold (pinned) while the film curtain rises over it.
       gsap
         .timeline({
@@ -425,7 +436,17 @@ export function PortalStoryPage({ continuumId }: PortalStoryPageProps) {
           },
         })
         .to(proxy, { p: 1, duration: PIN_VIEWPORTS, ease: "none", onUpdate: () => apply(proxy.p) })
-        .to({}, { duration: CURTAIN_VIEWPORTS });
+        .to(
+          curtain,
+          {
+            c: 1,
+            duration: CURTAIN_VIEWPORTS,
+            ease: "none",
+            onUpdate: () => {
+              if (!reduced) applyCurtain(curtain.c);
+            },
+          },
+        );
       apply(0);
       // Refresh BEFORE the curtain margin applies, then tell MarketingFilm to re-measure: it only
       // listens to scroll/resize, and would otherwise read the film's pre-spacer position and
@@ -462,7 +483,6 @@ export function PortalStoryPage({ continuumId }: PortalStoryPageProps) {
           <div className={styles.veil} data-portal-veil aria-hidden="true">
             <span className={styles.veilGlow} data-veil-glow />
             <Eclipse />
-            <span className={styles.veilFlood} data-veil-flood />
           </div>
         </main>
       </div>
