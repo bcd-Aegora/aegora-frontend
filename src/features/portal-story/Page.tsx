@@ -6,8 +6,15 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Cursor } from "./Cursor";
 import { HeroCopy } from "./HeroCopy";
 import { AERI_STILL_SRC, HERO_SRC } from "./lib/corners";
+import { prewarmAeri } from "@/components/aeri/prewarm";
 import { loadImages } from "./lib/loadImages";
-import { heroFrame, readyOpacity, reducedHeroOpacity, reducedReadyOpacity } from "./lib/scroll";
+import {
+  heroFrame,
+  isNavDark,
+  readyOpacity,
+  reducedHeroOpacity,
+  reducedReadyOpacity,
+} from "./lib/scroll";
 import { readHomeChrome, writeHomeChrome } from "@/lib/homeChrome";
 import { createPortalState, type PortalState } from "./lib/types";
 import { Nav, type NavActive, type NavTheme } from "./Nav";
@@ -16,6 +23,7 @@ import { Preloader } from "./Preloader";
 import "./styles/tokens.css";
 import "./styles/global.css";
 import styles from "./Page.module.css";
+import { hasSeenSplash, markSplashSeen } from "./lib/splash";
 
 // Register once, client-side only (ScrollTrigger touches `window`).
 if (typeof window !== "undefined") {
@@ -25,9 +33,18 @@ if (typeof window !== "undefined") {
 
 /** Pin length in viewport heights when handing off into MarketingFilm. */
 const PIN_VIEWPORTS = 1.15;
+/**
+ * Extra pinned scroll (viewport heights) after the portal has filled. The film is pulled up by one
+ * viewport (`#marketing` margin) so it slides over the held stage like a curtain, instead of the
+ * stage scrolling away blank before the film arrives.
+ */
+const CURTAIN_VIEWPORTS = 1;
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
 /** Intro (M1) unlocks scroll at this time on the intro timeline (seconds). */
-const UNLOCK_AT = 2.3;
+const UNLOCK_AT = 1.9;
+/** Shortest time the splash stays up, so the wordmark fill reads even when assets are cached. */
+const MIN_SPLASH_MS = 2600;
 /** Never let a slow/failed font load hold the intro hostage. */
 const FONT_TIMEOUT_MS = 4000;
 
@@ -72,11 +89,14 @@ type PortalStoryPageProps = {
  */
 export function PortalStoryPage({ continuumId }: PortalStoryPageProps) {
   const [portalState] = useState<PortalState>(createPortalState);
-  const [theme, setTheme] = useState<NavTheme>("light");
+  const [theme] = useState<NavTheme>("light");
   const [active] = useState<NavActive>("idea");
   const [pastPortal, setPastPortal] = useState(false);
+  const [portalDark, setPortalDark] = useState(false);
   const [assets, setAssets] = useState<HeroAssets | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  // Light text over the photo; indigo once the pale veil (or the film) sits behind the nav.
+  const navTheme: NavTheme = pastPortal || portalDark ? "dark" : theme;
 
   // One shared header: homeChrome only flips Nav theme (light over portal, dark in film).
   useEffect(() => {
@@ -84,7 +104,6 @@ export function PortalStoryPage({ continuumId }: PortalStoryPageProps) {
     const sync = () => {
       const filmOwns = readHomeChrome() === "film";
       setPastPortal(filmOwns);
-      setTheme(filmOwns ? "dark" : "light");
     };
     sync();
     window.addEventListener("aegora:home-chrome", sync);
@@ -123,6 +142,8 @@ export function PortalStoryPage({ continuumId }: PortalStoryPageProps) {
 
     const state = portalState;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Repeat visit in this tab session: skip the loader hold and the splash, go straight to the hero reveal.
+    const seen = hasSeenSplash();
     let cancelled = false;
     let objectUrls: string[] = [];
 
@@ -130,7 +151,10 @@ export function PortalStoryPage({ continuumId }: PortalStoryPageProps) {
     const counterWrap = root.querySelector<HTMLElement>("[data-counter-wrap]");
     const counter = { v: 0 };
     const writeCounter = () => {
-      if (counterEl) counterEl.textContent = String(Math.min(100, Math.round(counter.v)));
+      // A torn-down run (React Strict Mode mounts effects twice in dev) must not touch the shared DOM:
+      // ctx.revert() resets its tweens and fires onUpdate with a reset `counter.v`, which wrote "NaN".
+      if (cancelled || !counterEl) return;
+      counterEl.textContent = String(Math.min(100, Math.round(counter.v)));
     };
 
     const unlock = () => {
@@ -142,19 +166,30 @@ export function PortalStoryPage({ continuumId }: PortalStoryPageProps) {
       if (reduced && counterWrap) gsap.set(counterWrap, { autoAlpha: 0 });
     }, root);
 
-    const toCounter = reduced
+    const toCounter = reduced || seen
       ? null
       : ctx.add(() =>
           gsap.quickTo(counter, "v", { duration: 0.4, ease: "power1.out", onUpdate: writeCounter }),
         );
+    // The splash holds for at least MIN_SPLASH_MS so the wordmark fill actually reads, even when
+    // assets are cached. The counter shows the slower of real load progress and elapsed time, so it
+    // climbs smoothly and never claims more than has really loaded.
+    const t0 = performance.now();
     let best = 0;
     const onProgress = (progress: number) => {
-      if (cancelled || !toCounter) return;
       best = Math.max(best, progress);
-      toCounter(best * 90);
     };
+    const ramp = toCounter
+      ? window.setInterval(() => {
+          if (cancelled) return;
+          const elapsed = Math.min(1, (performance.now() - t0) / MIN_SPLASH_MS);
+          toCounter(Math.min(best, elapsed) * 90);
+        }, 80)
+      : 0;
 
     const play = () => {
+      window.clearInterval(ramp);
+      markSplashSeen();
       ctx.add(() => {
         const intro = '[data-intro]:not([data-intro="nav"])';
         const words = HERO_WORDS;
@@ -175,12 +210,49 @@ export function PortalStoryPage({ continuumId }: PortalStoryPageProps) {
         const blurIn = { opacity: 0, filter: "blur(12px)", y: 14 };
         const to = { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.6, ease: "power2.out" };
 
+        if (seen) {
+          // Quick entrance: no splash, the hero resolves straight away (same motion language, ~1s).
+          gsap.set("[data-preloader]", { autoAlpha: 0 });
+          gsap
+            .timeline({ defaults: { overwrite: "auto" } })
+            .to(state, { scale: 1, duration: 0.8, ease: "power2.out" }, 0)
+            .to(state, { face: 1, duration: 0.6, ease: "power2.inOut" }, 0.1)
+            .fromTo('[data-intro="nav"]', blurIn, { ...to, clearProps: "filter,transform" }, 0)
+            .fromTo('[data-intro="badge"]', blurIn, { ...to, clearProps: "filter,transform" }, 0.05)
+            .fromTo(words, blurIn, { ...to, stagger: 0.05, clearProps: "filter,transform" }, 0.1)
+            .fromTo('[data-intro="lead"]', blurIn, { ...to, clearProps: "filter,transform" }, 0.3)
+            .fromTo('[data-intro="button"]', blurIn, { ...to, stagger: 0.08, clearProps: "filter,transform" }, 0.38)
+            .fromTo('[data-intro="chips"]', blurIn, { ...to, clearProps: "filter,transform" }, 0.5)
+            .fromTo('[data-intro="cue"]', { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power2.out" }, 0.7)
+            .call(unlock, undefined, 0.9);
+          return;
+        }
+
         gsap
           .timeline({ defaults: { overwrite: "auto" } })
           .to(counter, { v: 100, duration: 0.5, ease: "power1.out", onUpdate: writeCounter }, 0)
-          .to("[data-preloader]", { autoAlpha: 0, duration: 0.5, ease: "power1.out" }, 1)
-          .to(state, { scale: 1, duration: 1.3, ease: "power2.out" }, 0.5)
-          .to(state, { face: 1, duration: 1, ease: "power2.inOut" }, 0.8)
+          // Exit, in four beats: (1) the details clear and the letters lift away one by one,
+          // (2) the horizon blooms into a band of light, (3) the sky parts through that light
+          // (top panel up, bottom panel down), (4) the hero resolves underneath (below).
+          .to("[data-preloader-meta]", { opacity: 0, duration: 0.2, ease: "power1.out" }, 0.25)
+          .to(
+            "[data-preloader-ch]",
+            { yPercent: -115, duration: 0.4, ease: "power3.in", stagger: 0.03 },
+            0.15,
+          )
+          // The ruler ticks fade first: the bloom stretches the line 9x tall, which would spike them.
+          .to("[data-preloader-ticks]", { opacity: 0, duration: 0.15, ease: "power1.out" }, 0.15)
+          .to(
+            "[data-preloader-line]",
+            { scaleY: 9, duration: 0.3, ease: "power3.in" },
+            0.3,
+          )
+          .to("[data-preloader-line]", { opacity: 0, duration: 0.25, ease: "power1.out" }, 0.55)
+          .to("[data-preloader-top]", { yPercent: -100, duration: 0.75, ease: "expo.inOut" }, 0.5)
+          .to("[data-preloader-bottom]", { yPercent: 100, duration: 0.75, ease: "expo.inOut" }, 0.5)
+          .set("[data-preloader]", { autoAlpha: 0 }, 1.3)
+          .to(state, { scale: 1, duration: 1.0, ease: "power2.out" }, 0.35)
+          .to(state, { face: 1, duration: 0.8, ease: "power2.inOut" }, 0.55)
           .to(
             state,
             {
@@ -193,23 +265,28 @@ export function PortalStoryPage({ continuumId }: PortalStoryPageProps) {
                 { flash: 0, duration: 0.45, ease: "power1.out" },
               ],
             },
-            1.2,
+            0.9,
           )
-          .fromTo('[data-intro="nav"]', blurIn, { ...to, clearProps: "filter,transform" }, 1)
-          .fromTo('[data-intro="badge"]', blurIn, { ...to, clearProps: "filter,transform" }, 1.1)
-          .fromTo(words, blurIn, { ...to, stagger: 0.07, clearProps: "filter,transform" }, 1.2)
-          .fromTo('[data-intro="lead"]', blurIn, { ...to, clearProps: "filter,transform" }, 1.45)
+          .fromTo('[data-intro="nav"]', blurIn, { ...to, clearProps: "filter,transform" }, 0.7)
+          .fromTo('[data-intro="badge"]', blurIn, { ...to, clearProps: "filter,transform" }, 0.78)
+          .fromTo(words, blurIn, { ...to, stagger: 0.06, clearProps: "filter,transform" }, 0.85)
+          .fromTo('[data-intro="lead"]', blurIn, { ...to, clearProps: "filter,transform" }, 1.05)
           .fromTo(
             '[data-intro="button"]',
             blurIn,
             { ...to, stagger: 0.1, clearProps: "filter,transform" },
-            1.55,
+            1.15,
           )
+          .fromTo('[data-intro="chips"]', blurIn, { ...to, clearProps: "filter,transform" }, 1.3)          .fromTo('[data-intro="cue"]', { opacity: 0 }, { opacity: 1, duration: 0.8, ease: "power2.out" }, 1.6)
           .call(unlock, undefined, UNLOCK_AT);
       });
     };
 
     const fonts = loadFonts(root);
+
+    // Fire-and-forget: warms the 3D AERI for the Ready scene. Deliberately not awaited and not
+    // part of onProgress, so a slow model never delays the curtain.
+    void prewarmAeri();
 
     loadImages([HERO_SRC, AERI_STILL_SRC], onProgress)
       .then(async (urls) => {
@@ -225,6 +302,9 @@ export function PortalStoryPage({ continuumId }: PortalStoryPageProps) {
         setAssets(ok ? { hero: urls[0], aeri: urls[1] } : { hero: HERO_SRC, aeri: AERI_STILL_SRC });
         await nextFrame();
         await nextFrame();
+        if (cancelled) return;
+        const hold = reduced || seen ? 0 : MIN_SPLASH_MS - (performance.now() - t0);
+        if (hold > 0) await new Promise((resolve) => setTimeout(resolve, hold));
         if (cancelled) return;
         play();
       })
@@ -243,11 +323,32 @@ export function PortalStoryPage({ continuumId }: PortalStoryPageProps) {
 
     return () => {
       cancelled = true;
+      window.clearInterval(ramp);
       ctx.revert();
       resetPortalState(state);
       objectUrls.forEach((url) => URL.revokeObjectURL(url));
       objectUrls = [];
       setAssets(null);
+    };
+  }, [portalState]);
+
+  // Pointer parallax: the photo box drifts a few px toward the cursor, so the scene has depth.
+  useEffect(() => {
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!fine || reduced) return;
+    const state = portalState;
+    const toX = gsap.quickTo(state, "px", { duration: 1.1, ease: "power3.out" });
+    const toY = gsap.quickTo(state, "py", { duration: 1.1, ease: "power3.out" });
+    const onMove = (event: PointerEvent) => {
+      toX(event.clientX / window.innerWidth - 0.5);
+      toY(event.clientY / window.innerHeight - 0.5);
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      state.px = 0;
+      state.py = 0;
     };
   }, [portalState]);
 
@@ -264,37 +365,68 @@ export function PortalStoryPage({ continuumId }: PortalStoryPageProps) {
       const veilEl = root.querySelector<HTMLElement>("[data-portal-veil]");
       if (!heroEl) return;
 
+      const ringA = root.querySelector<HTMLElement>('[data-veil-ring="a"]');
+      const ringB = root.querySelector<HTMLElement>('[data-veil-ring="b"]');
+      const wordEl = root.querySelector<HTMLElement>("[data-veil-word]");
+      const glowEl = root.querySelector<HTMLElement>("[data-veil-glow]");
+
+      // The veil is the film's own atmosphere: rings bloom outward from the portal and the
+      // wordmark settles in, so the portal opens onto the film instead of whiting out.
+      const veilScene = (p: number) => {
+        const a = clamp01((p - 0.78) / 0.22);
+        const b = clamp01((p - 0.84) / 0.16);
+        if (ringA) gsap.set(ringA, { scale: 0.55 + 0.95 * a, opacity: Math.sin(Math.PI * a) * 0.85 });
+        if (ringB) gsap.set(ringB, { scale: 0.4 + 1.1 * b, opacity: Math.sin(Math.PI * b) * 0.6 });
+        if (wordEl) gsap.set(wordEl, { opacity: a, yPercent: 10 * (1 - a) });
+        if (glowEl) gsap.set(glowEl, { opacity: a });
+      };
+
       const apply = (p: number) => {
         if (reduced) {
           gsap.set(heroEl, { autoAlpha: reducedHeroOpacity(p) });
           if (veilEl) gsap.set(veilEl, { autoAlpha: reducedReadyOpacity(p) });
+          // Static atmosphere (no rings / drift) so the crossfade lands on something, not a blank.
+          if (glowEl) gsap.set(glowEl, { opacity: 1 });
+          if (wordEl) gsap.set(wordEl, { opacity: 1, yPercent: 0 });
         } else {
           state.p = p;
           const hero = heroFrame(p);
           gsap.set(heroEl, { yPercent: hero.yPercent, autoAlpha: hero.opacity });
           if (veilEl) gsap.set(veilEl, { autoAlpha: readyOpacity(p) });
+          veilScene(p);
         }
       };
 
       const proxy = { p: 0 };
-      gsap.to(proxy, {
-        p: 1,
-        ease: "none",
-        onUpdate: () => apply(proxy.p),
-        scrollTrigger: {
-          trigger: mainEl,
-          start: "top top",
-          end: () => `+=${window.innerHeight * PIN_VIEWPORTS}`,
-          pin: true,
-          scrub: reduced ? true : 0.6,
-          invalidateOnRefresh: true,
-        },
-      });
+      // Portal scrub over PIN_VIEWPORTS, then hold (pinned) while the film curtain rises over it.
+      gsap
+        .timeline({
+          // Timeline-level so it also fires in the curtain hold and after large scroll jumps.
+          onUpdate: () => setPortalDark(isNavDark(proxy.p)),
+          scrollTrigger: {
+            trigger: mainEl,
+            start: "top top",
+            end: () => `+=${window.innerHeight * (PIN_VIEWPORTS + CURTAIN_VIEWPORTS)}`,
+            pin: true,
+            scrub: reduced ? true : 0.6,
+            invalidateOnRefresh: true,
+          },
+        })
+        .to(proxy, { p: 1, duration: PIN_VIEWPORTS, ease: "none", onUpdate: () => apply(proxy.p) })
+        .to({}, { duration: CURTAIN_VIEWPORTS });
       apply(0);
+      // Refresh BEFORE the curtain margin applies, then tell MarketingFilm to re-measure: it only
+      // listens to scroll/resize, and would otherwise read the film's pre-spacer position and
+      // take over the chrome (and show its fixed scene) while the portal is still at rest.
+      ScrollTrigger.refresh();
+      document.documentElement.dataset.portalPinned = "true";
+      ScrollTrigger.refresh();
+      window.dispatchEvent(new Event("resize"));
     }, root);
 
     return () => {
       ctx.revert();
+      delete document.documentElement.dataset.portalPinned;
       state.p = 0;
     };
   }, [portalState]);
@@ -306,7 +438,7 @@ export function PortalStoryPage({ continuumId }: PortalStoryPageProps) {
       data-past-portal={pastPortal ? "true" : undefined}
       data-into-landing="true"
     >
-      <Nav theme={theme} active={active} />
+      <Nav theme={navTheme} active={active} />
       <div>
         <main className={styles.main} data-portal-main>
           <Preloader />
@@ -315,7 +447,14 @@ export function PortalStoryPage({ continuumId }: PortalStoryPageProps) {
             <HeroCopy />
             <PortalOver />
           </PortalProvider>
-          <div className={styles.veil} data-portal-veil aria-hidden="true" />
+          <div className={styles.veil} data-portal-veil aria-hidden="true">
+            <span className={styles.veilGlow} data-veil-glow />
+            <span className={`${styles.veilRing} ${styles.veilRingA}`} data-veil-ring="a" />
+            <span className={`${styles.veilRing} ${styles.veilRingB}`} data-veil-ring="b" />
+            <span className={styles.veilWord} data-veil-word>
+              aeri
+            </span>
+          </div>
         </main>
       </div>
       <Cursor />

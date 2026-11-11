@@ -73,8 +73,8 @@ function portalMatrix(view: PortalViewport, state: PortalState, frame: ScrollFra
 }
 
 /** Photo-box CSS transform: intro zoom-in (scale) times the scroll dolly. */
-function boxTransform(scale: number, dolly: number): string {
-  return `translate(-50%, -50%) scale(${(1 + (1 - scale) * 0.12) * dolly})`;
+function boxTransform(scale: number, dolly: number, px = 0, py = 0): string {
+  return `translate(-50%, -50%) translate3d(${(px * -18).toFixed(2)}px, ${(py * -12).toFixed(2)}px, 0) scale(${(1 + (1 - scale) * 0.12) * dolly})`;
 }
 
 /**
@@ -92,8 +92,10 @@ function startFrameLoop(
     boxH: box.offsetHeight,
     vw: layer.clientWidth,
     vh: layer.clientHeight,
+    drop: box.offsetTop - layer.clientHeight / 2,
   };
   const observer = new ResizeObserver(() => {
+    view.drop = box.offsetTop - layer.clientHeight / 2;
     view.boxW = box.offsetWidth;
     view.boxH = box.offsetHeight;
     view.vw = layer.clientWidth;
@@ -138,7 +140,7 @@ export function PortalMedia({ heroUrl, aeriStillUrl }: MediaProps) {
       const frame = scrollFrame(s.p);
       layerEl.style.opacity = String(scale);
       // Photo eases from slightly zoomed-in (scale 0) to rest (scale 1), then dollies in with scroll.
-      boxEl.style.transform = boxTransform(scale, frame.dolly);
+      boxEl.style.transform = boxTransform(scale, frame.dolly, s.px, s.py);
       lightEl.style.transform = portalMatrix(view, s, frame);
       // Frame light + still Aeri ride the portal, then fade before it fills the viewport.
       lightEl.style.opacity = String(scale * clamp01(frame.light));
@@ -157,6 +159,7 @@ export function PortalMedia({ heroUrl, aeriStillUrl }: MediaProps) {
           <div ref={flash} className={styles.flash} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className={styles.aeri} src={aeriStillUrl} alt="" draggable={false} data-portal-aeri />
+          <span className={styles.floor} aria-hidden="true" />
         </div>
       </div>
       <div className={styles.shade} aria-hidden="true" />
@@ -183,7 +186,7 @@ export function PortalOver() {
     return startFrameLoop(layerEl, boxEl, state, (view, s) => {
       const scale = clamp01(s.scale);
       const frame = scrollFrame(s.p);
-      boxEl.style.transform = boxTransform(scale, frame.dolly);
+      boxEl.style.transform = boxTransform(scale, frame.dolly, s.px, s.py);
       planeEl.style.transform = portalMatrix(view, s, frame);
       // Rim fades in as scroll starts; at p = 0 the photo's own glass frame is what you see.
       layerEl.style.opacity = String(scale * clamp01(frame.rim));

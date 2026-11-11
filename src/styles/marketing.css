@@ -7,7 +7,32 @@
 .film[data-after-portal="true"]:not([data-enhanced="true"]) .controls,
 .film[data-after-portal="true"]:not([data-enhanced="true"]) .progress {
   visibility: hidden;
+  opacity: 0;
   pointer-events: none;
+}
+/* Scene + AERI fade in as the curtain lands, rather than popping when the film takes over. */
+.film[data-after-portal="true"] .scene,
+.film[data-after-portal="true"] .actorLayer {
+  transition:
+    opacity 900ms var(--ease),
+    visibility 0s linear 0s,
+    background-color 700ms ease;
+}
+.film[data-after-portal="true"]:not([data-enhanced="true"]) .scene,
+.film[data-after-portal="true"]:not([data-enhanced="true"]) .actorLayer {
+  transition:
+    opacity 400ms var(--ease),
+    visibility 0s linear 400ms,
+    background-color 700ms ease;
+}
+/*
+ * Curtain handoff: once the portal pin exists, the film is pulled up one viewport so it slides
+ * over the held stage (see CURTAIN_VIEWPORTS in portal-story/Page.tsx).
+ */
+html[data-portal-pinned="true"] #marketing {
+  position: relative;
+  z-index: 2;
+  margin-top: -100svh;
 }
 /*
  * Combined home: keep scene/actor out of document flow before enhance.
@@ -828,5 +853,23 @@
     .film .primary::after {
       display: none;
     }
+  }
+}
+
+/* Scroll reveals (useScrollReveal): only present when JS tagged the element, never under reduced motion. */
+@layer components {
+  [data-reveal="pending"] {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0);
+    filter: blur(6px);
+  }
+  [data-reveal="in"] {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition:
+      opacity 900ms var(--ease) var(--reveal-delay, 0ms),
+      transform 900ms var(--ease) var(--reveal-delay, 0ms),
+      filter 900ms var(--ease) var(--reveal-delay, 0ms);
   }
 }

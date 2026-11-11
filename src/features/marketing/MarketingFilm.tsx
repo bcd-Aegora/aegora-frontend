@@ -17,6 +17,7 @@ import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { CHAPTERS } from "./chapters";
 import { ClosingInvitation } from "./ClosingInvitation";
 import { useHoverMotion } from "./useHoverMotion";
+import { useScrollReveal } from "./useScrollReveal";
 import { useMarketingMotion } from "./useMarketingMotion";
 import { DeveloperIntegration } from "./DeveloperIntegration";
 import { GovernanceDemo } from "./GovernanceDemo";
@@ -24,6 +25,8 @@ import { ProductPreview } from "./ProductPreview";
 import { MiniAeri } from "./MiniAeri";
 
 const subscribe = () => () => {};
+/** How playful AERI is while idle: scales how often random idle behaviors play (0 = off). */
+const IDLE_LIFE = 1.5;
 const EMOTIONS: { mood: AeriMood; name: string; detail: string }[] = [
   { mood: "idle", name: "Listening", detail: "Ready for a request. Nothing authorized yet." },
   { mood: "happy", name: "Happy · Allow", detail: "Checks pass. This is permission to proceed — not proof of payment." },
@@ -161,6 +164,7 @@ export function MarketingFilm({ afterPortal = false }: MarketingFilmProps) {
     onChapter: changed,
   });
   useHoverMotion(filmRef, enhanced && !paused);
+  useScrollReveal(filmRef, hydrated && !reduced);
   const chapter = CHAPTERS[activeChapter] ?? CHAPTERS[0];
   const mood = override ?? chapter.mood;
   // Always include the Aegora hero (chapter 0) — afterPortal only changes chrome/scroll ownership.
@@ -266,12 +270,14 @@ export function MarketingFilm({ afterPortal = false }: MarketingFilmProps) {
           <span className="mascotAura" aria-hidden="true" />
 
           <AeriMascot
+            artworkSrc="/aeri/aeri-still-idle.png"
             renderMode="auto"
             mood={mood}
             hot={hot}
             pulse={pulse}
             motion={inputRef}
             paused={paused || reduced}
+            idleLife={enhanced && !paused ? IDLE_LIFE : 0}
             onRendererChange={setRenderer}
           />
           {activeChapter === 0 ? (

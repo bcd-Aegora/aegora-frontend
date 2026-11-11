@@ -18,9 +18,15 @@
 }
 
 /* object-fit: cover equivalent for the 16:9 hero still, centred in the viewport. */
+/* Short/wide viewports crop the photo so the mirror's top edge slides under the fixed header pill.
+   --portal-drop pushes the box down just enough to keep the mirror clear of it (0 on tall screens).
+   0.3389 = (hero y 116 / 720 - 0.5): the mirror's top edge relative to the box centre. */
 .photoBox {
+  --box-h: max(56.25vw, 100svh);
+  --mirror-top: calc(50svh - 0.3389 * var(--box-h));
+  --portal-drop: clamp(0px, calc(96px - var(--mirror-top)), 64px);
   position: absolute;
-  top: 50%;
+  top: calc(50% + var(--portal-drop));
   left: 50%;
   width: max(100vw, calc(100svh * 16 / 9));
   aspect-ratio: 16 / 9;
@@ -95,13 +101,25 @@
 .aeri {
   position: absolute;
   left: 0;
-  top: 29%;
+  top: 30%;
   width: 100%;
   aspect-ratio: 1;
   object-fit: contain;
   user-select: none;
-  -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent 98%);
-  mask-image: radial-gradient(closest-side, #000 70%, transparent 98%);
+  filter: drop-shadow(0 28px 36px rgb(18 31 92 / 0.38)) drop-shadow(0 0 40px rgb(164 232 246 / 0.35));
+}
+
+/* Mobile / tablet: the copy stacks over the lower half of the frame, so lift the still Aeri into the
+   frame's upper half instead of letting the headline cover its face. */
+@media (max-width: 1023.98px) {
+  .aeri {
+    top: 5%;
+  }
+
+
+  .floor {
+    top: 48%;
+  }
 }
 
 .rim {
@@ -120,4 +138,16 @@
   inset: 0;
   background: var(--portal-pearl);
   opacity: 0;
+}
+
+/* Soft reflective floor under Aeri (plane px; 418 x 1024). */
+.floor {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 62%;
+  height: 90px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%, rgb(164 232 246 / 0.55), rgb(202 178 246 / 0.2) 45%, transparent 70%);
+  filter: blur(6px);
 }

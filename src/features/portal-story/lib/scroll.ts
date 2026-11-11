@@ -125,6 +125,8 @@ export type PortalViewport = {
   /** Viewport (media/over layer) layout size in px. */
   vw: number;
   vh: number;
+  /** How far the photo box is pushed below viewport centre (px) to keep the mirror clear of the header. */
+  drop?: number;
 };
 
 /**
@@ -152,7 +154,10 @@ export function portalQuadAt(rest: Quad, view: PortalViewport, frame: ScrollFram
   if (halfW === 0 || halfH === 0) return turned;
   // The box (and so the portal) is scaled by `dolly` about the viewport centre.
   const cover =
-    Math.max(view.vw / frame.dolly / (2 * halfW), view.vh / frame.dolly / (2 * halfH)) *
+    Math.max(
+      view.vw / frame.dolly / (2 * halfW),
+      (view.vh + 2 * (view.drop ?? 0)) / frame.dolly / (2 * halfH),
+    ) *
     COVER_MARGIN;
   return scaleQuad(turned, boxCenter, 1 + (cover - 1) * frame.grow);
 }

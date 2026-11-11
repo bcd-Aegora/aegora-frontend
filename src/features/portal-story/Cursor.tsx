@@ -60,6 +60,8 @@ export function Cursor() {
       if (event.pointerType === "touch") return;
       tx = event.clientX;
       ty = event.clientY;
+      const target = event.target instanceof Element ? event.target : null;
+      el.dataset.hover = target?.closest("a, button, summary") ? "true" : "false";
       if (!seen) {
         seen = true;
         x = tx;
