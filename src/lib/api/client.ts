@@ -7,6 +7,7 @@ import type {
   ApiPreflightResult,
   ApprovalStatus,
 } from "./types";
+import { PROXY_BASE_PATH } from "./upstream";
 
 export class ApiClientError extends Error {
   readonly code: string;
@@ -23,7 +24,12 @@ export class ApiClientError extends Error {
 }
 
 export type ApiClientOptions = {
+  /**
+   * Talk to this backend directly (tests, server-side use). Leave unset in the browser:
+   * requests then go to the same-origin /api/aegora proxy, which holds the credential.
+   */
   baseUrl?: string;
+  /** Only for direct server-side calls. Never pass a secret from browser code. */
   token?: string;
   workspaceId?: string;
   /** Give up on a request after this long so a hung backend cannot leave a page loading forever. */
@@ -44,12 +50,10 @@ export class ApiClient {
 
   constructor(options: ApiClientOptions = {}) {
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-    this.baseUrl = (
-      options.baseUrl ??
-      process.env.NEXT_PUBLIC_API_BASE_URL ??
-      ""
-    ).replace(/\/$/, "");
-    this.token = options.token ?? process.env.NEXT_PUBLIC_API_TOKEN ?? "dev";
+    // NEXT_PUBLIC_API_BASE_URL is now only the "a backend exists" switch; the browser never calls it.
+    const configured = (options.baseUrl ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
+    this.baseUrl = options.baseUrl ? configured : configured ? PROXY_BASE_PATH : "";
+    this.token = options.token ?? "";
     this.workspaceId = options.workspaceId ?? "ws_demo";
   }
 
@@ -145,7 +149,7 @@ export class ApiClient {
     const response = await fetch(`${this.baseUrl}${path}`, {
       method,
       headers: {
-        authorization: `Bearer ${this.token}`,
+        ...(this.token ? { authorization: `Bearer ${this.token}` } : {}),
         "x-workspace-id": this.workspaceId,
         ...(body !== undefined ? { "content-type": "application/json" } : {}),
       },

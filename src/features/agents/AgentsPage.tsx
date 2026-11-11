@@ -11,10 +11,10 @@ import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Term } from "@/components/ui/Term";
-import { AgentSpend } from "./AgentSpend";
+import { AgentCard } from "./AgentCard";
 import { mapApiAgent } from "./mapApiAgent";
 import { INITIAL_AGENTS } from "./mockAgents";
-import { STATUS_EFFECT, STATUS_LABEL, STATUS_TONE } from "./statusStyles";
+import { STATUS_LABEL } from "./statusStyles";
 import type { Agent, AgentStatus } from "./types";
 
 type Feedback = { tone: "success" | "danger" | "warning"; text: string; field?: "name" } | null;
@@ -29,14 +29,6 @@ function nextId(name: string): string {
   return `agt_${slug || "agent"}_${Date.now().toString(36)}`;
 }
 
-/** Fixed locale + UTC so server and browser render identical text (no hydration mismatch). */
-function formatUpdated(iso: string): string {
-  return `${new Date(iso).toLocaleString("en-US", {
-    timeZone: "UTC",
-    dateStyle: "medium",
-    timeStyle: "short",
-  })} UTC`;
-}
 
 const FILTERS: readonly (AgentStatus | "ALL")[] = ["ALL", "ACTIVE", "PAUSED", "REVOKED"];
 
@@ -47,10 +39,7 @@ export function AgentsPage({
 }) {
   const api = useMemo(
     () =>
-      new ApiClient({
-        workspaceId,
-        token: process.env.NEXT_PUBLIC_API_TOKEN ?? "dev",
-      }),
+      new ApiClient({ workspaceId }),
     [workspaceId],
   );
   const live = api.isConfigured();
@@ -296,95 +285,18 @@ export function AgentsPage({
         />
       ) : (
         <ul className="space-y-3">
-          {visible.map((agent) => {
-            const confirming = confirmingRevoke === agent.id;
-            const busy = busyId === agent.id;
-            return (
-              <li key={agent.id} className="glass lift rounded-[1.35rem] p-4 sm:p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-xl font-semibold tracking-tight break-words">{agent.name}</h2>
-                      <StatusBadge tone={STATUS_TONE[agent.status]}>
-                        {STATUS_LABEL[agent.status]}
-                      </StatusBadge>
-                    </div>
-                    <p className="mt-1 text-sm text-brand-muted">{STATUS_EFFECT[agent.status]}</p>
-                    <p className="mt-1.5 text-sm text-brand-muted">
-                      {agent.walletLabel} · {agent.network}
-                    </p>
-                    <p className="mt-1 text-xs text-brand-muted">
-                      Updated <time dateTime={agent.updatedAt}>{formatUpdated(agent.updatedAt)}</time>
-                    </p>
-                    {agent.status !== "REVOKED" ? (
-                      <AgentSpend agentId={agent.id} agentName={agent.name} />
-                    ) : null}
-                  </div>
-                  {!confirming ? (
-                    <div className="flex flex-wrap gap-2">
-                      {agent.status === "ACTIVE" ? (
-                        <Button
-                          variant="secondary"
-                          aria-label={`Pause ${agent.name}`}
-                          disabled={busy}
-                          onClick={() => void setStatus(agent, "PAUSED")}
-                        >
-                          Pause
-                        </Button>
-                      ) : null}
-                      {agent.status === "PAUSED" ? (
-                        <Button
-                          variant="secondary"
-                          aria-label={`Resume ${agent.name}`}
-                          disabled={busy}
-                          onClick={() => void setStatus(agent, "ACTIVE")}
-                        >
-                          Resume
-                        </Button>
-                      ) : null}
-                      {agent.status !== "REVOKED" ? (
-                        <Button
-                          variant="danger"
-                          aria-label={`Revoke ${agent.name}`}
-                          disabled={busy}
-                          onClick={() => setConfirmingRevoke(agent.id)}
-                        >
-                          Revoke…
-                        </Button>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
-
-                {confirming ? (
-                  <div
-                    role="alertdialog"
-                    aria-label={`Confirm revoking ${agent.name}`}
-                    className="mt-4 rounded-lg border border-bad/30 bg-bad-soft p-3 text-sm text-bad-ink"
-                  >
-                    <p className="font-semibold">Revoke {agent.name}?</p>
-                    <p className="mt-1">
-                      It will never be able to propose payments again, including from{" "}
-                      {agent.walletLabel.toLowerCase()} on {agent.network}. To use it again you would
-                      register a new agent. If you only need a break, pause it instead.
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <Button
-                        variant="dangerSolid"
-                        disabled={busy}
-                        onClick={() => void setStatus(agent, "REVOKED")}
-                      >
-                        Yes, revoke {agent.name}
-                      </Button>
-                      <Button variant="secondary" onClick={() => setConfirmingRevoke(null)}>
-                        Keep it
-                      </Button>
-                    </div>
-                  </div>
-                ) : null}
-              </li>
-            );
-          })}
+          {visible.map((agent) => (
+            <li key={agent.id} className="glass lift rounded-[1.35rem] p-4 sm:p-5">
+              <AgentCard
+                agent={agent}
+                confirming={confirmingRevoke === agent.id}
+                busy={busyId === agent.id}
+                onSetStatus={(status) => void setStatus(agent, status)}
+                onAskRevoke={() => setConfirmingRevoke(agent.id)}
+                onCancelRevoke={() => setConfirmingRevoke(null)}
+              />
+            </li>
+          ))}
         </ul>
       )}
     </section>

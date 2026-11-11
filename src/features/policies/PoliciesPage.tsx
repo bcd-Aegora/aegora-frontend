@@ -30,10 +30,7 @@ type Feedback = { tone: "success" | "danger" | "info" | "warning"; text: string 
 export function PoliciesPage({ workspaceId = "ws_demo" }: { workspaceId?: string }) {
   const api = useMemo(
     () =>
-      new ApiClient({
-        workspaceId,
-        token: process.env.NEXT_PUBLIC_API_TOKEN ?? "dev",
-      }),
+      new ApiClient({ workspaceId }),
     [workspaceId],
   );
   const live = api.isConfigured();

@@ -9,7 +9,7 @@ Next.js web console for owners, developers, approvers, reviewers and providers.
 ```bash
 cp .env.example .env.local
 # NEXT_PUBLIC_API_BASE_URL=http://localhost:4000
-# NEXT_PUBLIC_API_TOKEN=dev
+# AEGORA_API_TOKEN=dev   (server-only; the browser calls /api/aegora, which adds it)
 npm run dev
 ```
 
