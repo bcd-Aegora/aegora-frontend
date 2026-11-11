@@ -24,6 +24,15 @@ test("safeNextPath rejects open redirects", () => {
   assert.equal(safeNextPath(null), "/overview");
 });
 
+test("safeNextPath rejects backslash and encoded tricks browsers treat as a host", () => {
+  assert.equal(safeNextPath("/\\evil.com"), "/overview");
+  assert.equal(safeNextPath("/\\/evil.com"), "/overview");
+  assert.equal(safeNextPath("/%2f/evil.com"), "/overview");
+  assert.equal(safeNextPath("/overview\\..\\evil"), "/overview");
+  assert.equal(safeNextPath("/overview\nSet-Cookie: x=1"), "/overview");
+  assert.equal(safeNextPath("/transactions?tx=txn_0102"), "/transactions?tx=txn_0102");
+});
+
 test("encode/decode round-trips session", () => {
   assert.deepEqual(decodeSession(encodeSession(sample)), sample);
 });

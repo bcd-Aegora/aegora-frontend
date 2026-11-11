@@ -1,10 +1,13 @@
+/** Demo console roles — UX only; backend `WorkspaceRole` remains authoritative. */
+export type SessionRole = "owner" | "admin" | "developer" | "reviewer";
+
 export type Session = {
   userId: string;
   email: string;
   workspaceId: string;
   workspaceName: string;
   /** Demo stub only. UI must never treat this as authoritative. */
-  role: "owner";
+  role: SessionRole;
 };
 
 export type SignInInput = {

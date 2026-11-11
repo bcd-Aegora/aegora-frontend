@@ -12,10 +12,13 @@ import {
 import { BrandWordmark } from "@/components/brand/BrandWordmark";
 import { AeriMascot } from "@/components/aeri/AeriMascot";
 import type { AeriMood } from "@/components/aeri/types";
+import { filmOwnsChrome, writeHomeChrome } from "@/lib/homeChrome";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
+import { scrollHomeTo } from "@/features/portal-story/lib/pin";
 import { CHAPTERS } from "./chapters";
 import { ClosingInvitation } from "./ClosingInvitation";
 import { useHoverMotion } from "./useHoverMotion";
+import { useScrollReveal } from "./useScrollReveal";
 import { useMarketingMotion } from "./useMarketingMotion";
 import { DeveloperIntegration } from "./DeveloperIntegration";
 import { GovernanceDemo } from "./GovernanceDemo";
@@ -23,6 +26,8 @@ import { ProductPreview } from "./ProductPreview";
 import { MiniAeri } from "./MiniAeri";
 
 const subscribe = () => () => {};
+/** How playful AERI is while idle: scales how often random idle behaviors play (0 = off). */
+const IDLE_LIFE = 1.5;
 const EMOTIONS: { mood: AeriMood; name: string; detail: string }[] = [
   { mood: "idle", name: "Listening", detail: "Ready for a request. Nothing authorized yet." },
   { mood: "happy", name: "Happy · Allow", detail: "Checks pass. This is permission to proceed — not proof of payment." },
@@ -57,8 +62,20 @@ function Arrow() {
 }
 
 function PrimaryCta({ href, children }: { href: string; children: ReactNode }) {
+  const hash = href.startsWith("#") ? href.slice(1) : null;
   return (
-    <a href={href} className="primary">
+    <a
+      href={href}
+      className="primary"
+      onClick={
+        hash
+          ? (event) => {
+              event.preventDefault();
+              scrollHomeTo(hash);
+            }
+          : undefined
+      }
+    >
       <span>{children}</span>
       <span className="primary-orb" aria-hidden="true">
         <Arrow />
@@ -67,11 +84,17 @@ function PrimaryCta({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-export function MarketingFilm() {
+type MarketingFilmProps = {
+  /** When true, this film sits under the GSAP portal opener: keep chrome/scroll ownership with the portal; still open on the Aegora hero. */
+  afterPortal?: boolean;
+};
+
+export function MarketingFilm({ afterPortal = false }: MarketingFilmProps) {
   const filmRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const afterRef = useRef<HTMLDivElement>(null);
   const [late, setLate] = useState(false);
+  const [atFooter, setAtFooter] = useState(false);
   const mascotRef = useRef<HTMLButtonElement>(null);
   const progressBarRef = useRef<HTMLSpanElement>(null);
   const reduced = usePrefersReducedMotion();
@@ -82,6 +105,8 @@ export function MarketingFilm() {
   const [hot, setHot] = useState(false);
   const [pulse, setPulse] = useState(false);
   const [renderer, setRenderer] = useState<"layered" | "three" | "unavailable">("layered");
+  /** Under the portal opener, keep film layers non-fixed until this continuum enters view — otherwise they cover the GSAP portal. */
+  const [filmInView, setFilmInView] = useState(!afterPortal);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
@@ -93,7 +118,9 @@ export function MarketingFilm() {
 
   // A reload should open on the hero, not wherever the visitor had scrolled to in the film.
   // A #hash link still wins, so in-page anchors keep working.
+  // When embedded under the portal opener, the portal owns restoration / initial scroll.
   useEffect(() => {
+    if (afterPortal) return;
     if (!("scrollRestoration" in history)) return;
     const previous = history.scrollRestoration;
     history.scrollRestoration = "manual";
@@ -101,7 +128,7 @@ export function MarketingFilm() {
     return () => {
       history.scrollRestoration = previous;
     };
-  }, []);
+  }, [afterPortal]);
 
   // Past the film: hide the floating AERI panel so it never sits on top of later sections.
   useEffect(() => {
@@ -114,12 +141,43 @@ export function MarketingFilm() {
     return () => io.disconnect();
   }, []);
 
+  // At the footer the small AERI guide is enough: hide the big floating one so there is only one.
+  useEffect(() => {
+    const el = document.querySelector("footer.footer");
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) => setAtFooter(entry.isIntersecting), { threshold: 0.05 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // Combined home: one shared handoff with the portal nav (see `@/lib/homeChrome`).
+  useEffect(() => {
+    if (!afterPortal) return;
+    const el = filmRef.current;
+    if (!el) return;
+
+    const sync = () => {
+      const owns = filmOwnsChrome(el.getBoundingClientRect().top);
+      setFilmInView(owns);
+      writeHomeChrome(owns ? "film" : "portal");
+    };
+
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync);
+    return () => {
+      window.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+      writeHomeChrome("portal");
+    };
+  }, [afterPortal]);
+
   const changed = useCallback((i: number) => {
     setActiveChapter(i);
     setOverride(null);
   }, []);
 
-  const enhanced = hydrated && !reduced;
+  const enhanced = hydrated && !reduced && filmInView;
   const { inputRef, pointerRef } = useMarketingMotion({
     trackRef,
     mascotRef,
@@ -129,8 +187,11 @@ export function MarketingFilm() {
     onChapter: changed,
   });
   useHoverMotion(filmRef, enhanced && !paused);
-  const chapter = CHAPTERS[activeChapter];
+  useScrollReveal(filmRef, hydrated && !reduced);
+  const chapter = CHAPTERS[activeChapter] ?? CHAPTERS[0];
   const mood = override ?? chapter.mood;
+  // Always include the Aegora hero (chapter 0) — afterPortal only changes chrome/scroll ownership.
+  const chapters = CHAPTERS.map((item, i) => ({ item, i }));
 
   const hello = () => {
     setOverride(mood === "happy" ? "idle" : "happy");
@@ -144,10 +205,11 @@ export function MarketingFilm() {
       ref={filmRef}
       className="film"
       data-enhanced={enhanced}
+      data-after-portal={afterPortal || undefined}
       data-paused={paused}
       data-copy-right={false}
       data-dark={enhanced && Boolean(chapter.light)}
-      data-late={late}
+      data-late={late || atFooter}
       onPointerMove={(e) => {
         if (
           !paused &&
@@ -165,25 +227,27 @@ export function MarketingFilm() {
       <a href="#story" className="skip">
         Skip to the story
       </a>
-      <header className="header">
-        <a href="#intro" aria-label="Aegora home" className="wordmark">
-          <BrandWordmark />
-        </a>
-        <nav className="nav" aria-label="Main navigation">
-          <a href="#story">The idea</a>
-          <a href="#playground">Try a request</a>
-          <a href="#product">Console</a>
-          <a href="#questions">Questions</a>
-        </nav>
-        <div className="header-actions">
-          <Link className="header-demo" href="/preflight">
-            Guided demo
-          </Link>
-          <Link className="signin" href="/login">
-            Sign in <Arrow />
-          </Link>
-        </div>
-      </header>
+      {!afterPortal ? (
+        <header className="header" data-chrome="active">
+          <a href="#intro" aria-label="Aegora home" className="wordmark">
+            <BrandWordmark />
+          </a>
+          <nav className="nav" aria-label="Main navigation">
+            <a href="#story">The idea</a>
+            <a href="#playground">Try a request</a>
+            <a href="#product">Console</a>
+            <a href="#questions">Questions</a>
+          </nav>
+          <div className="header-actions">
+            <Link className="header-demo" href="/preflight">
+              Guided demo
+            </Link>
+            <Link className="signin" href="/login">
+              Sign in <Arrow />
+            </Link>
+          </div>
+        </header>
+      ) : null}
       <div
         className="scene"
         style={{ backgroundColor: enhanced ? chapter.sky : undefined }}
@@ -193,6 +257,21 @@ export function MarketingFilm() {
         <div className="scene-duneFar" />
         <div className="scene-dune" />
         <div className="scene-water" />
+        {/* One refined horizon: a fine line of light that draws as the film scrolls, a pool of Aeri's
+            glow on it and a soft reflective floor beneath. Decorative only. */}
+        <div className="film-horizon">
+          <span className="film-horizon-floor" />
+          <span className="film-horizon-pool" />
+          <span className="film-horizon-line" />
+          <span className="film-horizon-spark" />
+        </div>
+        {/* Hero stage: a halo and a column of light behind AERI. */}
+        <div className="film-stage">
+          <span className="film-stage-beam" />
+          <span className="film-stage-halo" />
+
+
+        </div>
         <div className="scene-ring film-ring" />
         <div className="scene-aurora film-aurora" />
         <span className="scene-word film-word">aeri</span>
@@ -229,12 +308,14 @@ export function MarketingFilm() {
           <span className="mascotAura" aria-hidden="true" />
 
           <AeriMascot
+            artworkSrc="/aeri/aeri-still-idle.png"
             renderMode="auto"
             mood={mood}
             hot={hot}
             pulse={pulse}
             motion={inputRef}
             paused={paused || reduced}
+            idleLife={enhanced && !paused ? IDLE_LIFE : 0}
             onRendererChange={setRenderer}
           />
           {activeChapter === 0 ? (
@@ -245,7 +326,7 @@ export function MarketingFilm() {
         </button>
       </div>
       <div ref={trackRef} className="track">
-        {CHAPTERS.map((item, i) => (
+        {chapters.map(({ item, i }) => (
           <section
             key={item.title}
             id={i === 0 ? "intro" : i === 1 ? "story" : i === 3 ? "decisions" : `chapter-${i}`}
@@ -273,8 +354,8 @@ export function MarketingFilm() {
                   </p>
                   <div className="actions">
                     <PrimaryCta href="#playground">Try a payment request</PrimaryCta>
-                    <Link href="/signup" className="secondary">
-                      Create workspace
+                    <Link href="/login" className="secondary">
+                      Open the console
                     </Link>
                   </div>
                   <p className="heroTrust">Demo only · Test network · No funds move</p>
@@ -333,8 +414,8 @@ export function MarketingFilm() {
                   <div className="emotion-next-step">
                     <div className="emotion-next-actions">
                       <PrimaryCta href="#playground">Try a payment request</PrimaryCta>
-                      <Link href="/signup" className="emotion-workspace-link">
-                        Create workspace <Arrow />
+                      <Link href="/login" className="emotion-workspace-link">
+                        Open the console <Arrow />
                       </Link>
                     </div>
                     <p>Next: pick an example and watch Allow · Review · Block.</p>
@@ -380,9 +461,9 @@ export function MarketingFilm() {
             <br />
             <span>Then start.</span>
           </h2>
-          <p>Short answers before you open a workspace or try the guided demo.</p>
-          <Link href="/signup" className="primary">
-            <span>Create workspace</span>
+          <p>Short answers before you try a request or open the console demo.</p>
+          <Link href="/preflight" className="primary">
+            <span>Explore the guided demo</span>
             <span className="primary-orb" aria-hidden="true">
               <Arrow />
             </span>
@@ -405,14 +486,43 @@ export function MarketingFilm() {
       <div className="progress" aria-hidden="true">
         <span ref={progressBarRef} />
       </div>
-      <MiniAeri visible={late} />
+      <MiniAeri visible={late || atFooter} />
       <footer className="footer">
-        <a href="#intro" aria-label="Aegora home">
-          <BrandWordmark />
-        </a>
-        <p>Autonomy, without losing control.</p>
+        <div className="footer-brand">
+          <a href="#intro" aria-label="Aegora home">
+            <BrandWordmark />
+          </a>
+          <p>Autonomy, without losing control.</p>
+          <ul className="footer-badges" aria-label="Demo status">
+            <li>Demo only</li>
+            <li>Test network</li>
+            <li>No funds move</li>
+          </ul>
+        </div>
+        <nav className="footer-nav" aria-label="Footer">
+          <div>
+            <span>Explore</span>
+            <a href="#story">The idea</a>
+            <a href="#playground">Try a request</a>
+            <a href="#product">Console</a>
+            <a href="#questions">Questions</a>
+          </div>
+          <div>
+            <span>Start</span>
+            <Link href="/preflight">Guided demo</Link>
+            <Link href="/signup">Create workspace</Link>
+            <Link href="/login">Sign in</Link>
+          </div>
+        </nav>
         <div className="footer-meta">
-          <span>Illustrative demo · No live transactions</span>
+          <span className="footer-status">
+            <i aria-hidden="true" />
+            Illustrative demo · No live transactions
+          </span>
+          <span className="footer-copy">© {new Date().getFullYear()} Aegora</span>
+          <a className="footer-top" href="#intro">
+            Back to top <span aria-hidden="true">↑</span>
+          </a>
           <button
             type="button"
             className="motionToggle"

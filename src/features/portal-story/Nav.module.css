@@ -1,0 +1,197 @@
+/* Shared home header: MarketingFilm floating glass pill, kept through the portal handoff. */
+.header {
+  position: fixed;
+  left: 50%;
+  right: auto;
+  top: 14px;
+  translate: -50% 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(1080px, calc(100% - 32px));
+  padding: 8px 10px 8px 22px;
+  border: 1px solid rgb(255 255 255 / 0.42);
+  border-radius: 999px;
+  background: rgb(245 248 255 / 0.22);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 10px 40px rgb(38 58 105 / 0.12);
+  color: var(--portal-white);
+  opacity: 0;
+  transition:
+    color 400ms ease,
+    background-color 400ms ease,
+    border-color 400ms ease,
+    box-shadow 400ms ease;
+}
+
+.header[data-theme="dark"] {
+  color: var(--portal-ink);
+  border-color: rgb(255 255 255 / 0.69);
+  background: rgb(245 248 255 / 0.72);
+  box-shadow: 0 10px 40px rgb(38 58 105 / 0.09);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.wordmark :global(img) {
+  width: 28px;
+  height: 28px;
+}
+
+.wordmark :global(span span) {
+  font-size: 1.35rem;
+}
+
+.links {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+  font-size: 0.85rem;
+}
+
+.link {
+  padding: 10px 0;
+  font-weight: 550;
+  white-space: nowrap;
+  opacity: 0.82;
+  text-underline-offset: 5px;
+  transition: opacity 250ms ease;
+}
+
+.link:hover,
+.link[data-active="true"] {
+  opacity: 1;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.demo,
+.signIn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color 250ms ease,
+    color 250ms ease,
+    border-color 250ms ease,
+    filter 250ms ease,
+    box-shadow 250ms ease;
+}
+
+.demo {
+  color: inherit;
+  background: rgb(255 255 255 / 0.55);
+  border: 1px solid rgb(25 43 120 / 0.12);
+}
+
+.header[data-theme="light"] .demo {
+  background: rgb(255 255 255 / 0.28);
+  border-color: rgb(255 255 255 / 0.35);
+}
+
+.signIn {
+  gap: 12px;
+  padding: 8px 16px;
+  border: 1px solid currentColor;
+}
+
+.header[data-theme="dark"] .signIn {
+  background: var(--portal-ink);
+  color: #fff;
+  border-color: var(--portal-ink);
+}
+
+.header[data-theme="light"] .signIn {
+  background: rgb(255 255 255 / 0.92);
+  color: var(--portal-ink);
+  border-color: transparent;
+}
+
+.arrow {
+  width: 18px;
+  height: 18px;
+}
+
+@media (hover: hover) {
+  .signIn:hover,
+  .demo:hover {
+    filter: brightness(1.08);
+  }
+}
+
+.link:focus-visible,
+.demo:focus-visible,
+.signIn:focus-visible,
+.wordmark:focus-visible {
+  outline: 2px solid var(--portal-cyan);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header,
+  .link,
+  .demo,
+  .signIn {
+    transition-duration: 150ms;
+  }
+}
+
+@media (max-width: 1000px) {
+  .links {
+    gap: 16px;
+  }
+}
+
+@media (max-width: 760px) {
+  .header {
+    top: 8px;
+    width: min(1080px, calc(100% - 24px));
+    padding: 6px 8px 6px 16px;
+    gap: 10px;
+  }
+
+  .links {
+    display: none;
+  }
+
+  .wordmark :global(img) {
+    width: 24px;
+    height: 24px;
+  }
+
+  .wordmark :global(span span) {
+    font-size: 1.2rem;
+  }
+
+  .demo {
+    display: none;
+  }
+
+  .signIn {
+    gap: 8px;
+    padding-inline: 12px;
+    min-height: 40px;
+    font-size: 0.75rem;
+  }
+}

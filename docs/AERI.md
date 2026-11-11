@@ -6,6 +6,8 @@ AERI blinks occasionally and holds its clicked greeting for 900ms. On account pa
 
 The shared Three.js scene now loads `/aeri/aeri.glb` and uses its authored shell, ribbon, and idle eye geometry on the landing, login, and signup pages. Runtime materials use `public/aeri/palette.json`. Procedural geometry serves as a loading/network fallback. Scroll, pointer tracking, and decision expressions remain controlled by the website. The canvas `data-model` attribute reports `blender-glb` after successful loading.
 
+The experimental `/portal` route (`src/features/portal-story/`) is a separate scroll-pinned two-screen story: a still Aeri cutout (`/portal/aeri-still.png`) rides inside a measured glass frame on the hero still (`/portal/hero.jpg`, corners in `lib/corners.ts`), then screen 2 uses live `AeriMascot` with the same illustrative Allow / Review / Block moods. The main marketing landing (`/`) keeps native scroll and is unchanged until `/portal` is explicitly promoted.
+
 ## Rendering refinement
 
 The live model uses a surface-normal shader for a cyan/lilac edge glow. Eye materials render in the transparent pass to keep them out of the shell transmission buffer, preventing duplicated refracted eyes. Scroll turns finish between reading positions; pointer tracking is subtle across the page and stronger over the character. This remains a procedural approximation; matching the source artwork exactly requires a professionally authored model and material setup.

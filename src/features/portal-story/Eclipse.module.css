@@ -1,0 +1,145 @@
+/* Eclipse: a luminous ring around a backlit Aeri. --d is the ring diameter. */
+.stage {
+  --d: min(88svh, 118vw, 920px);
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: var(--d);
+  height: var(--d);
+  margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
+  pointer-events: none;
+}
+
+/* Cool light pooling behind everything, so Aeri reads as the source. */
+.backlight {
+  position: absolute;
+  inset: -22%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.95), rgb(202 178 246 / 0.38) 40%, rgb(164 232 246 / 0.2) 60%, transparent 76%);
+  opacity: 0;
+}
+
+.ring,
+.bloom {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+/* An iridescent opal line: the brand cyan, lilac and periwinkle swept round a fine band. */
+.ring {
+  background: conic-gradient(from 0deg, #a4e8f6, #cab2f6, #b3c6fb, #a4e8f6 60%, #cab2f6, #a4e8f6);
+  -webkit-mask: radial-gradient(closest-side, transparent 95%, #000 96%, #000 97%, transparent 98.4%);
+  mask: radial-gradient(closest-side, transparent 95%, #000 96%, #000 97%, transparent 98.4%);
+  filter: drop-shadow(0 0 6px rgb(179 198 251 / 0.9));
+  animation: opalTurn 40s linear infinite;
+}
+
+@keyframes opalTurn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* A faint inner hairline in brand indigo, offset from the ring, for depth. */
+.edge {
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  border: 1px solid rgb(25 43 120 / 0.14);
+}
+
+.bloom {
+  inset: -8%;
+  background: radial-gradient(closest-side, transparent 80%, rgb(202 178 246 / 0.4) 93%, transparent 100%);
+  filter: blur(22px);
+}
+
+.aeri {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 68%;
+  aspect-ratio: 1;
+  margin: -34% 0 0 -34%;
+  opacity: 0;
+}
+
+.aeri img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  filter: drop-shadow(0 28px 34px rgb(25 43 120 / 0.22)) drop-shadow(0 0 60px rgb(164 232 246 / 0.55))
+    drop-shadow(10px -6px 14px rgb(240 214 160 / 0.35));
+}
+
+/* Reflection pool under Aeri. */
+.floor {
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  top: 76%;
+  height: 7%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%, rgb(25 43 120 / 0.2), rgb(25 43 120 / 0.06) 55%, transparent 74%);
+  filter: blur(8px);
+  opacity: 0;
+}
+
+.dust {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.dust i {
+  position: absolute;
+  border-radius: 50%;
+  background: #d9b574;
+  box-shadow: 0 0 8px 1px rgb(217 181 116 / 0.6);
+  animation: drift 7s ease-in-out infinite alternate;
+}
+
+@keyframes drift {
+  from {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.35;
+  }
+  to {
+    transform: translate3d(6px, -16px, 0);
+    opacity: 1;
+  }
+}
+
+.line {
+  position: absolute;
+  left: 50%;
+  top: 104%;
+  translate: -50% 0;
+  font-family: var(--font-portal-display), system-ui, sans-serif;
+  font-size: clamp(15px, 1.5vw, 22px);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: rgb(25 43 120 / 0.78);
+  white-space: nowrap;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring,
+  .dust i {
+    animation: none;
+  }
+}
+
+@media (max-width: 1023.98px) {
+  .stage {
+    --d: min(92vw, 68svh);
+    top: 48%;
+  }
+
+  .dust i:nth-child(n + 7) {
+    display: none;
+  }
+}

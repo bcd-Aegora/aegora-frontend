@@ -15,6 +15,7 @@ import { toNumber } from "@/lib/format";
 import { ActivityChart, type ActivityPoint } from "./ActivityChart";
 import { HowItWorks } from "./HowItWorks";
 import { OverviewHero } from "./OverviewHero";
+import { formatTotals, sumByAsset } from "./sumByAsset";
 
 const step = (i: number) => ({ "--i": i }) as CSSProperties;
 
@@ -23,7 +24,7 @@ export function OverviewPage() {
 
   const today = INITIAL_TRANSACTIONS.filter((tx) => tx.requestedAt.startsWith(DEMO_DAY));
   const settled = today.filter((tx) => tx.outcome === "SETTLED");
-  const spent = settled.reduce((sum, tx) => sum + toNumber(tx.amount), 0);
+  const settledTotals = sumByAsset(settled);
   const policy = INITIAL_POLICIES[0];
   const budget = policy.versions[0].rules;
   // Match the budget's agent and denomination; workspace totals are a separate metric.
@@ -49,11 +50,15 @@ export function OverviewPage() {
   const chartAsset = today[0]?.asset ?? "USDC";
 
   // Running total of settled spend through the day, for the sparkline next to "Spent today".
-  const spendTrail = [...settled]
+  const spendTrail = settled
+    .filter((tx) => tx.asset === chartAsset)
     .sort((a, b) => a.requestedAt.localeCompare(b.requestedAt))
     .reduce<number[]>((trail, tx) => [...trail, (trail[trail.length - 1] ?? 0) + toNumber(tx.amount)], [0]);
+  // Bars compare one denomination only; the text beside each bar lists every asset.
   const spentByAgent = (name: string) =>
-    settled.filter((tx) => tx.agentName === name).reduce((sum, tx) => sum + toNumber(tx.amount), 0);
+    settled
+      .filter((tx) => tx.agentName === name && tx.asset === chartAsset)
+      .reduce((sum, tx) => sum + toNumber(tx.amount), 0);
   const maxAgentSpend = Math.max(1, ...INITIAL_AGENTS.map((a) => spentByAgent(a.name)));
 
   const activeAgents = INITIAL_AGENTS.filter((a) => a.status === "ACTIVE").length;
@@ -69,6 +74,7 @@ export function OverviewPage() {
       cta: "Review now",
     });
   }
+  const approvalItems = attention.length;
   pausedAgents.forEach((agent) =>
     attention.push({
       id: agent.id,
@@ -90,6 +96,7 @@ export function OverviewPage() {
     <div className="console-overview space-y-9 sm:space-y-11">
       <OverviewHero
         pendingCount={pending.length}
+        otherAttentionCount={attention.length - approvalItems}
         decisionCounts={decisionCounts}
         spent={policySpent}
         dailyBudget={toNumber(budget.dailyBudget)}
@@ -108,11 +115,15 @@ export function OverviewPage() {
                 bare
                 label="Spent today"
                 value={
-                  <>
-                    <CountUp value={spent} decimals={2} /> USDC
-                  </>
+                  settledTotals.length <= 1 ? (
+                    <>
+                      <CountUp value={settledTotals[0]?.[1] ?? 0} decimals={2} /> {settledTotals[0]?.[0] ?? chartAsset}
+                    </>
+                  ) : (
+                    formatTotals(settledTotals, chartAsset)
+                  )
                 }
-                hint={`${settled.length} settled payments`}
+                hint={`${settled.length} settled payment${settled.length === 1 ? "" : "s"}`}
                 trail={<Sparkline values={spendTrail} />}
                 href="/transactions"
               />
@@ -176,7 +187,7 @@ export function OverviewPage() {
             hint="The latest decisions, newest first."
             action={
               <Link href="/transactions" className="text-sm font-semibold text-brand-indigo underline underline-offset-2">
-                All transactions
+                All payments
               </Link>
             }
           />
@@ -217,7 +228,7 @@ export function OverviewPage() {
                       />
                     </div>
                     <span className="tabular-nums">
-                      {spentByAgent(agent.name).toFixed(2)} {chartAsset} settled today
+                      {formatTotals(sumByAsset(settled.filter((tx) => tx.agentName === agent.name)), chartAsset)} settled today
                     </span>
                   </div>
                 </li>

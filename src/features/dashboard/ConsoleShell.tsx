@@ -1,0 +1,266 @@
+"use client";
+
+import Link from "next/link";
+import {
+  useCallback,
+  useEffect,
+  useSyncExternalStore,
+  type CSSProperties,
+} from "react";
+import { BrandWordmark } from "@/components/brand/BrandWordmark";
+import { Button } from "@/components/ui/Button";
+import { ApiClient } from "@/lib/api/client";
+import { signOutAction } from "@/lib/auth/actions";
+import {
+  ROLE_THEME,
+  displayNameFromEmail,
+  initialsFromEmail,
+} from "@/lib/auth/role-theme";
+import type { Session } from "@/lib/auth/types";
+import { CommandPalette } from "./CommandPalette";
+import { ConsoleNav } from "./ConsoleNav";
+import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
+
+const RAIL_STORAGE_KEY = "aegora.console.rail";
+
+/** No-op subscribe: client snapshot is constantly `true` after mount. */
+const subscribeHydrated = () => () => {};
+
+type RailListener = () => void;
+const railListeners = new Set<RailListener>();
+
+function subscribeRail(onStoreChange: RailListener) {
+  railListeners.add(onStoreChange);
+  window.addEventListener("storage", onStoreChange);
+  return () => {
+    railListeners.delete(onStoreChange);
+    window.removeEventListener("storage", onStoreChange);
+  };
+}
+
+function readRailCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(RAIL_STORAGE_KEY) === "collapsed";
+  } catch {
+    return false;
+  }
+}
+
+function writeRailCollapsed(next: boolean) {
+  try {
+    window.localStorage.setItem(
+      RAIL_STORAGE_KEY,
+      next ? "collapsed" : "expanded",
+    );
+  } catch {
+    /* ignore private-mode storage failures */
+  }
+  railListeners.forEach((listener) => listener());
+}
+
+function getRailServerSnapshot() {
+  return false;
+}
+
+type Props = {
+  session: Session;
+  children: React.ReactNode;
+};
+
+/**
+ * Console chrome tuned to landing craft: pearl opal ground, indigo ink, quiet role accents.
+ * Username lives in the sidebar (preferred). Header keeps workspace + tools only.
+ */
+export function ConsoleShell({ session, children }: Props) {
+  const live = new ApiClient().isConfigured();
+  const theme = ROLE_THEME[session.role];
+  const userName = displayNameFromEmail(session.email);
+  const userInitials = initialsFromEmail(session.email);
+  const hydrated = useSyncExternalStore(
+    subscribeHydrated,
+    () => true,
+    () => false,
+  );
+  const collapsed = useSyncExternalStore(
+    subscribeRail,
+    readRailCollapsed,
+    getRailServerSnapshot,
+  );
+
+  const toggleRail = useCallback(() => {
+    writeRailCollapsed(!readRailCollapsed());
+  }, []);
+
+  /* "[" toggles the rail (ignored while typing or with modifiers). */
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "[" || event.metaKey || event.ctrlKey || event.altKey) return;
+      const el = event.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      toggleRail();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toggleRail]);
+
+  const roleVars = {
+    "--role-accent": theme.accent,
+    "--role-accent-hover": theme.accentHover,
+  } as CSSProperties;
+
+  return (
+    <div
+      className={`console-backdrop min-h-dvh text-ink ${hydrated ? "console-rail-ready" : ""}`}
+      data-demo-role={session.role}
+      data-rail={collapsed ? "collapsed" : "expanded"}
+      style={roleVars}
+    >
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+        style={{ background: "var(--brand-indigo)" }}
+      >
+        Skip to content
+      </a>
+
+      <p className="console-demo-banner px-4 py-1.5 text-center text-xs">
+        <strong className="font-semibold">Demo session</strong>
+        {" · "}
+        {live
+          ? "API connected. Role switcher maps to Matrix A. No settlement."
+          : "Illustrative data only — no payment is ever sent."}
+      </p>
+
+      <div className="console-shell">
+        <aside className="console-rail" aria-label="Console navigation">
+          <div className="console-rail-brand-row">
+            <Link
+              href="/overview"
+              aria-label="Aegora overview"
+              className="console-rail-brand"
+            >
+              <span className="console-rail-brand-inner">
+                <BrandWordmark />
+              </span>
+            </Link>
+          </div>
+
+          <button
+            type="button"
+            className="console-rail-handle"
+            onClick={toggleRail}
+            aria-expanded={!collapsed}
+            aria-controls="console-rail-nav"
+            aria-keyshortcuts="["
+            title={collapsed ? "Expand sidebar  [" : "Collapse sidebar  ["}
+          >
+            <RailToggleIcon collapsed={collapsed} />
+            <span className="sr-only">
+              {collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            </span>
+          </button>
+
+          <div id="console-rail-nav" className="console-rail-scroll">
+            <ConsoleNav variant="rail" role={session.role} collapsed={collapsed} />
+          </div>
+
+          <div className="console-rail-footer">
+            <div className="console-rail-user">
+              <span className="console-user-avatar" aria-hidden="true">
+                {userInitials}
+              </span>
+              <p className="console-rail-identity-copy">
+                <span className="console-rail-identity-name">{userName}</span>
+                <span className="console-rail-identity-role">{theme.label}</span>
+                <span className="console-rail-identity-email" title={session.email}>
+                  {session.email}
+                </span>
+              </p>
+            </div>
+
+            <p className="console-rail-netline" title="Base Sepolia · test network">
+              <span className="console-rail-net-dot" aria-hidden="true" />
+              <span className="console-rail-netline-text">Base Sepolia · test network</span>
+            </p>
+          </div>
+        </aside>
+
+        <div className="console-main-column min-w-0">
+          <header className="console-topbar">
+            <div className="console-topbar-row">
+              <div className="flex min-w-0 items-center gap-3">
+                <Link
+                  href="/overview"
+                  aria-label="Aegora overview"
+                  className="shrink-0 md:hidden"
+                >
+                  <BrandWordmark />
+                </Link>
+                <div className="min-w-0 leading-tight">
+                  <p className="truncate text-sm font-semibold tracking-tight text-brand-indigo">
+                    {session.workspaceName}
+                  </p>
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+                <DemoRoleSwitcher role={session.role} />
+                <CommandPalette />
+                <span className="console-network-chip hidden items-center gap-1.5 lg:inline-flex">
+                  <span className="stage-dot" aria-hidden="true" />
+                  Base Sepolia
+                </span>
+                <form action={signOutAction}>
+                  <Button variant="secondary" type="submit" className="min-h-10 px-3.5">
+                    Sign out
+                  </Button>
+                </form>
+              </div>
+            </div>
+            <div className="border-t border-[#192b7814] md:hidden">
+              <div className="flex items-center gap-2 px-3 pt-2">
+                <span className="console-user-avatar console-user-avatar--sm" aria-hidden="true">
+                  {userInitials}
+                </span>
+                <div className="min-w-0 leading-tight">
+                  <p className="truncate text-xs font-semibold text-brand-indigo">{userName}</p>
+                  <p className="truncate text-[0.65rem] text-brand-muted">
+                    {theme.label} · {session.email}
+                  </p>
+                </div>
+              </div>
+              <ConsoleNav key={`bar-${session.role}`} variant="bar" role={session.role} />
+            </div>
+          </header>
+
+          <main
+            id="main"
+            tabIndex={-1}
+            className="console-main px-4 py-7 outline-none sm:px-6 md:px-8 md:pt-8 md:pb-14"
+          >
+            <div className="mx-auto w-full max-w-6xl">{children}</div>
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RailToggleIcon({ collapsed }: { collapsed: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      width="14"
+      height="14"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="console-rail-handle-icon"
+      data-collapsed={collapsed}
+    >
+      <path d="M12 4.5 6.5 10l5.5 5.5" />
+    </svg>
+  );
+}

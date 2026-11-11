@@ -1,0 +1,48 @@
+/* Route-scoped reset: applies only inside .portalStory. */
+.portalStory,
+.portalStory *,
+.portalStory *::before,
+.portalStory *::after {
+  box-sizing: border-box;
+}
+
+.portalStory {
+  margin: 0;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/*
+ * Element resets use :where(.portalStory) so their specificity stays at element level (0,0,1).
+ * Otherwise `.portalStory p` (0,1,1) would beat single-class component rules in CSS Modules
+ * (e.g. `.body { margin-left }`, `.primary { color }`).
+ */
+:where(.portalStory) :is(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd, ul, ol) {
+  margin: 0;
+}
+
+:where(.portalStory) :is(ul, ol) {
+  padding: 0;
+  list-style: none;
+}
+
+:where(.portalStory) a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:where(.portalStory) button {
+  font: inherit;
+  color: inherit;
+}
+
+:where(.portalStory) :is(img, canvas, video) {
+  display: block;
+  max-width: 100%;
+}
+
+/* Scroll lock while the intro runs (set/cleared by PortalStoryPage on <html>). */
+html[data-portal-locked] {
+  overflow: hidden;
+}

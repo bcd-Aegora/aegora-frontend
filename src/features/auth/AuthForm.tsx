@@ -17,7 +17,7 @@ type AuthFormProps = {
 type Note = { tone: "error" | "info"; text: string } | null;
 
 const inputClass =
-  "auth-input min-h-12 w-full rounded-xl border border-[#cbd2e4] bg-white px-4 py-3 text-base text-ink shadow-[inset_0_1px_2px_#192b780c] outline-none transition placeholder:text-brand-muted/70 focus:border-[#5267ba] focus:shadow-[0_0_0_3px_#5267ba24] sm:text-[0.95rem]";
+  "auth-input min-h-12 w-full rounded-xl border border-[#cbd2e4] bg-white px-4 py-3 text-base text-ink shadow-[inset_0_1px_2px_#192b780c] outline-none transition placeholder:text-brand-muted/70 focus:border-[#5267ba] focus:shadow-[0_0_0_3px_#5267ba24] aria-[invalid=true]:border-bad sm:text-[0.95rem]";
 
 export function AuthForm({ mode, onActivity }: AuthFormProps) {
   const searchParams = useSearchParams();
@@ -32,6 +32,15 @@ export function AuthForm({ mode, onActivity }: AuthFormProps) {
   const [rules, setRules] = useState({ length: false, letter: false, number: false });
 
   const next = safeNextPath(searchParams.get("next"));
+
+  // After a failed check, mark the fields that need attention so the cue is not colour or one banner alone.
+  const failed = note?.tone === "error";
+  const invalid = {
+    workspace: failed && mode === "signup" && workspace.trim().length === 0,
+    email: failed && !/^\S+@\S+\.\S+$/.test(email.trim()),
+    password: failed && (mode === "login" ? password.length === 0 : password.length < 10),
+  };
+  const describedBy = failed ? noteId : undefined;
 
   const syncRules = (value: string) => {
     if (mode !== "signup") return;
@@ -80,9 +89,19 @@ export function AuthForm({ mode, onActivity }: AuthFormProps) {
     payload.set("next", next);
     if (mode === "signup") payload.set("workspace", workspace);
 
-    const result = mode === "login" ? await signInAction(payload) : await signUpAction(payload);
-    if (result?.error) {
-      setNote({ tone: "error", text: result.error });
+    try {
+      const result = mode === "login" ? await signInAction(payload) : await signUpAction(payload);
+      if (result?.error) {
+        setNote({ tone: "error", text: result.error });
+        onActivity?.("error");
+        setPending(false);
+      }
+    } catch (error) {
+      // A successful sign-in redirects by throwing; let the router handle that one.
+      const digest = (error as { digest?: unknown } | null)?.digest;
+      if (typeof digest === "string" && digest.startsWith("NEXT_REDIRECT")) throw error;
+      // Anything else is a failed request. Without this the button would say "Signing in…" forever.
+      setNote({ tone: "error", text: "Could not reach the server. You are not signed in. Check your connection and try again." });
       onActivity?.("error");
       setPending(false);
     }
@@ -172,6 +191,8 @@ export function AuthForm({ mode, onActivity }: AuthFormProps) {
                 type="text"
                 autoComplete="organization"
                 placeholder="Northwind finance"
+                aria-invalid={invalid.workspace || undefined}
+                aria-describedby={describedBy}
                 value={workspace}
                 onChange={(event) => setWorkspace(event.target.value)}
                 required
@@ -189,6 +210,8 @@ export function AuthForm({ mode, onActivity }: AuthFormProps) {
               autoComplete={mode === "login" ? "username" : "email"}
               inputMode="email"
               placeholder="you@company.com"
+              aria-invalid={invalid.email || undefined}
+              aria-describedby={describedBy}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               required
@@ -220,6 +243,8 @@ export function AuthForm({ mode, onActivity }: AuthFormProps) {
                 }}
                 required
                 minLength={10}
+                aria-invalid={invalid.password || undefined}
+                aria-describedby={describedBy}
               />
               <button
                 className="auth-ghost"

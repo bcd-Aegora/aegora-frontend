@@ -17,6 +17,10 @@ type Props = {
   renderMode?: AeriRenderMode;
   motion?: React.RefObject<AeriMotion>;
   paused?: boolean;
+  /** 0 (default) = off. Enables random playful idle behaviors; larger = more frequent. */
+  idleLife?: number;
+  /** Placeholder / fallback artwork. Defaults to the brand mark; pass a still matched to the 3D first frame for a seamless handoff. */
+  artworkSrc?: string;
   onRendererChange?: (renderer: "layered" | "three" | "unavailable") => void;
 };
 
@@ -38,21 +42,24 @@ export function AeriMascot({
   renderMode = "layered",
   motion,
   paused = false,
+  idleLife = 0,
+  artworkSrc = "/aeri/aegora-brand-mark.png",
   onRendererChange,
 }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<AeriScene | null>(null);
-  const latest = useRef({ mood, hot, pulse, paused, onRendererChange });
+  const latest = useRef({ mood, hot, pulse, paused, idleLife, onRendererChange });
   const [ready, setReady] = useState(false);
   const reduced = usePrefersReducedMotion();
 
   useEffect(() => {
-    latest.current = { mood, hot, pulse, paused, onRendererChange };
+    latest.current = { mood, hot, pulse, paused, idleLife, onRendererChange };
     scene.current?.setMood(mood);
     scene.current?.setPointer(motion?.current.x ?? 0, motion?.current.y ?? 0, hot, pulse);
+    scene.current?.setIdleLife(paused || reduced ? 0 : idleLife);
     scene.current?.setActive(!paused && !reduced);
-  }, [mood, hot, pulse, paused, onRendererChange, reduced, motion]);
+  }, [mood, hot, pulse, paused, idleLife, onRendererChange, reduced, motion]);
 
   useEffect(() => {
     const device = navigator as Navigator & {
@@ -97,6 +104,7 @@ export function AeriMascot({
         );
         scene.current = instance;
         instance?.setMood(latest.current.mood);
+        instance?.setIdleLife(latest.current.paused || reduced ? 0 : latest.current.idleLife);
         instance?.setActive(!latest.current.paused && !reduced);
       })
       .catch(() => {
@@ -169,7 +177,7 @@ export function AeriMascot({
       <span className="aeri-shadow" aria-hidden="true" />
       <Image
         className={`aeri-layer aeri-artwork ${showThree ? "aeri-concealed" : ""}`}
-        src="/aeri/aegora-brand-mark.png"
+        src={artworkSrc}
         width={1254}
         height={1254}
         alt=""

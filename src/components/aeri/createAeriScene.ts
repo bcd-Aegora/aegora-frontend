@@ -3,11 +3,14 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import palette from "../../../public/aeri/palette.json";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { AeriMood } from "./types";
+import { NEUTRAL_OFFSETS, createIdleDirector, easeOffsets, type IdleOffsets } from "./idleBehaviors";
 
 export type AeriScene = {
   setMood: (mood: AeriMood) => void;
   setPointer: (x: number, y: number, hot: boolean, pulse: boolean) => void;
   setProgress: (progress: number) => void;
+  /** 0 = off. Scales how often random idle behaviors play (1.5 is "hyperactive"). */
+  setIdleLife: (life: number) => void;
   setActive: (active: boolean) => void;
   dispose: () => void;
 };
@@ -25,6 +28,7 @@ export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, 
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = .95;
   const scene = new THREE.Scene();
+  // If the camera or model changes, re-export public/aeri/aeri-still-idle.png (idle mood, the hero mascot's first chapter) so its placeholder still matches.
   const camera = new THREE.PerspectiveCamera(33, 1, .1, 30);
   camera.position.set(0, .12, 5.1);
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -37,6 +41,8 @@ export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, 
   const key = new THREE.DirectionalLight(0xffffff, 1.9); key.position.set(-3, 4, 5); scene.add(key);
   const rim = new THREE.DirectionalLight(0x8ce5ff, 2.5); rim.position.set(4, -1, 2); scene.add(rim);
   const fill = new THREE.DirectionalLight(0xe6b5ff, 2); fill.position.set(-4, -2, 1); scene.add(fill);
+  // Champagne kicker: a thin warm edge on the crest reads as precious metal against the cool glass.
+  const kicker = new THREE.DirectionalLight(0xffe2b0, 1.6); kicker.position.set(2.5, 4, -2.5); scene.add(kicker);
 
   const body = new THREE.Group(); scene.add(body);
   const shellGeometry = new THREE.SphereGeometry(1, 64, 48);
@@ -56,7 +62,7 @@ export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, 
   shellGeometry.computeVertexNormals();
   const shellMaterial = new THREE.MeshPhysicalMaterial({
     vertexColors: true, metalness: 0, roughness: .085, transmission: .48,
-    thickness: .35, ior: 1.3, clearcoat: 1, clearcoatRoughness: .08,
+    thickness: .6, ior: 1.34, clearcoat: 1, clearcoatRoughness: .05, attenuationColor: new THREE.Color(0x4f5fd0), attenuationDistance: 1.4, sheen: 1, sheenColor: new THREE.Color(0xbfe9ff), sheenRoughness: .35,
     iridescence: 1, iridescenceIOR: 1.32, iridescenceThicknessMinimum: 130, iridescenceThicknessMaximum: 430,
     transparent: true, opacity: .94, side: THREE.FrontSide,
   });
@@ -87,7 +93,7 @@ export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, 
   const bandGeometry = new THREE.BufferGeometry();
   bandGeometry.setAttribute("position", new THREE.Float32BufferAttribute(bandVertices, 3));
   bandGeometry.setIndex(bandIndices); bandGeometry.computeVertexNormals();
-  const bandMaterial = new THREE.MeshPhysicalMaterial({ color: COLORS.idle, roughness: .2, metalness: .02, clearcoat: 1, side: THREE.DoubleSide, emissive: COLORS.idle, emissiveIntensity: .45 });
+  const bandMaterial = new THREE.MeshPhysicalMaterial({ color: COLORS.idle, roughness: .14, metalness: .55, clearcoat: 1, iridescence: .6, side: THREE.DoubleSide, emissive: COLORS.idle, emissiveIntensity: .35 });
   const band = new THREE.Mesh(bandGeometry, bandMaterial); band.rotation.z = -.18; body.add(band);
   const face = new THREE.Group(); body.add(face);
   const eyeMaterial = new THREE.MeshPhysicalMaterial({ color: palette.eyes, roughness: .16, metalness: .08, clearcoat: 1, transparent: true, opacity: 1 });
@@ -154,25 +160,41 @@ export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, 
     modelDone = true; announce();
   }, undefined, () => { if (!disposed) { canvas.dataset.model = "fallback"; modelDone = true; announce(); } });
 
+  // Idle life: a separate additive layer on top of the scroll/pointer-driven pose.
+  // `base` holds the lerped scroll/pointer pose; the body transform is base + eased idle offsets.
+  const idle = createIdleDirector();
+  const idleNow: IdleOffsets = { ...NEUTRAL_OFFSETS };
+  const base = {
+    rx: body.rotation.x, ry: body.rotation.y, rz: body.rotation.z,
+    sx: body.scale.x, sy: body.scale.y, sz: body.scale.z,
+  };
+  let idleLife = 0;
+
   const draw = (now: number) => {
     frame = 0;
     if (disposed || failed || !active || !intersecting || document.hidden) return;
     const dt = Math.min((now - (last || now)) / 1000, .05); last = now; elapsed += dt;
     const alpha = 1 - Math.exp(-8 * dt);
     const turn = THREE.MathUtils.smoothstep(target.progress, .035, .12) * Math.PI * 2 + THREE.MathUtils.smoothstep(target.progress, .15, .27) * Math.PI * 2 + THREE.MathUtils.smoothstep(target.progress, .60, .69) * Math.PI * 2;
-    body.rotation.y = THREE.MathUtils.lerp(body.rotation.y, turn + target.x * .7 + Math.sin(target.progress * Math.PI * 2) * .12, alpha);
-    body.rotation.x = THREE.MathUtils.lerp(body.rotation.x, target.y * .4 + Math.sin(target.progress * Math.PI * 4) * .18, alpha);
-    body.rotation.z = THREE.MathUtils.lerp(body.rotation.z, -target.x * .045 + Math.sin(elapsed * .65) * .025, alpha);
-    body.position.y = Math.sin(elapsed * 1.25) * .035 + (target.hot ? .025 : 0);
+    // Idle behaviors never run while the pointer is on AERI or a click is being acknowledged.
+    easeOffsets(idleNow, idle.update(dt, idleLife, target.hot || target.pulse), Math.min(1, dt * 25));
+    const idleKind = idle.kind ?? "";
+    if (canvas.dataset.idle !== idleKind) canvas.dataset.idle = idleKind;
+    base.ry = THREE.MathUtils.lerp(base.ry, turn + target.x * .7 + Math.sin(target.progress * Math.PI * 2) * .12, alpha);
+    base.rx = THREE.MathUtils.lerp(base.rx, target.y * .4 + Math.sin(target.progress * Math.PI * 4) * .18, alpha);
+    base.rz = THREE.MathUtils.lerp(base.rz, -target.x * .045 + Math.sin(elapsed * .65) * .025, alpha);
+    body.rotation.set(base.rx + idleNow.rotX, base.ry + idleNow.rotY, base.rz + idleNow.rotZ);
+    body.position.y = Math.sin(elapsed * 1.25) * .035 + (target.hot ? .025 : 0) + idleNow.y;
     const scale = target.pulse ? 1.035 : 1;
-    body.scale.x = THREE.MathUtils.lerp(body.scale.x, scale, alpha);
-    body.scale.y = THREE.MathUtils.lerp(body.scale.y, 1 / scale, alpha);
-    body.scale.z = THREE.MathUtils.lerp(body.scale.z, scale, alpha);
+    base.sx = THREE.MathUtils.lerp(base.sx, scale, alpha);
+    base.sy = THREE.MathUtils.lerp(base.sy, 1 / scale, alpha);
+    base.sz = THREE.MathUtils.lerp(base.sz, scale, alpha);
+    body.scale.set(base.sx * idleNow.scaleX, base.sy * idleNow.scaleY, base.sz * idleNow.scaleX);
     // Short, occasional blinks rather than a constant facial animation.
     const blinkTime = elapsed % 5.7;
     const blink = blinkTime > 4.9 && blinkTime < 5.08 ? Math.max(.08, Math.abs(blinkTime - 4.99) / .09) : 1;
-    face.scale.y = THREE.MathUtils.lerp(face.scale.y, blink * (target.hot ? .92 : 1), Math.min(1, dt * 35));
-    face.position.x = THREE.MathUtils.lerp(face.position.x, target.x * .045, alpha);
+    face.scale.y = THREE.MathUtils.lerp(face.scale.y, blink * idleNow.blink * (target.hot ? .92 : 1), Math.min(1, dt * 35));
+    face.position.x = THREE.MathUtils.lerp(face.position.x, target.x * .045 + idleNow.faceX, alpha);
     face.position.y = THREE.MathUtils.lerp(face.position.y, -target.y * .035, alpha);
     bandMaterial.color.lerp(targetColor, alpha); bandMaterial.emissive.copy(bandMaterial.color);
     try {
@@ -202,10 +224,15 @@ export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, 
     },
     setPointer(x, y, hot, pulse) { Object.assign(target, { x, y, hot, pulse }); },
     setProgress(progress) { target.progress = progress; },
+    setIdleLife(life) { idleLife = Math.max(0, life); },
     setActive(next) {
       active = next;
       if (!next && !failed) {
+        base.rx = base.ry = base.rz = 0;
+        idle.reset(); Object.assign(idleNow, NEUTRAL_OFFSETS);
+        canvas.dataset.idle = "";
         body.rotation.set(0, 0, 0); body.position.y = 0;
+        body.scale.set(base.sx, base.sy, base.sz); face.scale.y = 1;
         renderer.render(scene, camera);
         rendered = true; announce();
       }

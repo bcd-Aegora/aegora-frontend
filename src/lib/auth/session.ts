@@ -1,4 +1,5 @@
-import type { Session } from "./types";
+import type { Session, SessionRole } from "./types";
+import { isSessionRole } from "./demo";
 
 /** Demo stub cookie — not production security. Replace when backend auth lands. */
 export const SESSION_COOKIE = "aegora_session";
@@ -36,9 +37,15 @@ function base64UrlToBytes(base64url: string): Uint8Array {
   return bytes;
 }
 
+/**
+ * Only same-site app paths may be used as a post-login redirect target. Browsers treat a
+ * backslash like a slash, so "/\evil.com" would otherwise become "//evil.com". Requiring the
+ * second character to be a letter or digit rules out "//", "/\\", "/%2f", "/." and similar tricks.
+ */
 export function safeNextPath(raw: string | null | undefined): string {
   if (!raw) return DEFAULT_NEXT;
-  if (!raw.startsWith("/") || raw.startsWith("//")) return DEFAULT_NEXT;
+  if (!/^\/[A-Za-z0-9]/.test(raw)) return DEFAULT_NEXT;
+  if (/[\\\u0000-\u001f\u007f]/.test(raw)) return DEFAULT_NEXT;
   if (raw.includes("://")) return DEFAULT_NEXT;
   return raw;
 }
@@ -56,7 +63,8 @@ export function decodeSession(raw: string | undefined): Session | null {
       typeof parsed.email !== "string" ||
       typeof parsed.workspaceId !== "string" ||
       typeof parsed.workspaceName !== "string" ||
-      parsed.role !== "owner"
+      typeof parsed.role !== "string" ||
+      !isSessionRole(parsed.role)
     ) {
       return null;
     }
@@ -65,7 +73,7 @@ export function decodeSession(raw: string | undefined): Session | null {
       email: parsed.email,
       workspaceId: parsed.workspaceId,
       workspaceName: parsed.workspaceName,
-      role: "owner",
+      role: parsed.role as SessionRole,
     };
   } catch {
     return null;

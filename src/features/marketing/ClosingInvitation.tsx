@@ -36,8 +36,8 @@ export function ClosingInvitation() {
               →
             </span>
           </Link>
-          <Link href="/signup" className="secondary">
-            Create workspace
+          <Link href="/login" className="secondary">
+            Open the console
           </Link>
         </div>
         <small>Demo workspace · Sample data · No funds move</small>

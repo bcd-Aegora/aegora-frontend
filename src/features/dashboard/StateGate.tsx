@@ -2,6 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { ButtonLink, PageSkeleton, StatePanel } from "@/components/ui";
+import { ApiClient } from "@/lib/api/client";
 import { DASHBOARD_NAV } from "./nav";
 
 /**
@@ -13,7 +14,9 @@ import { DASHBOARD_NAV } from "./nav";
 export function StateGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const demo = useSearchParams().get("demo");
-  if (demo !== "loading" && demo !== "error" && demo !== "denied") return <>{children}</>;
+  // With a real API connected, a fake outage or fake "denied" screen would mislead, so the preview is off.
+  const live = new ApiClient().isConfigured();
+  if (live || (demo !== "loading" && demo !== "error" && demo !== "denied")) return <>{children}</>;
 
   const section =
     DASHBOARD_NAV.find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))?.label ??

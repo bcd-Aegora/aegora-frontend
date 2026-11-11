@@ -20,7 +20,8 @@ export default function Error({
     <section className="max-w-xl space-y-4">
       <h1 className="text-3xl">This page could not load</h1>
       <Notice tone="danger">
-        Something went wrong on our side. Nothing was changed or paid.
+        This page failed to display. If you were deciding a payment, open Payments to check its
+        state before you try again.
         {error.digest ? <span className="mt-1 block text-xs">Reference: {error.digest}</span> : null}
       </Notice>
       <div className="flex flex-wrap gap-2">

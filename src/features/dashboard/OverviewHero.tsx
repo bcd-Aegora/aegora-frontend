@@ -9,6 +9,8 @@ import { DecisionSplit } from "./DecisionSplit";
 
 type Props = {
   pendingCount: number;
+  /** Paused agents or degraded providers. Anything above 0 means "all clear" would be untrue. */
+  otherAttentionCount: number;
   decisionCounts: Record<Decision, number>;
   spent: number;
   dailyBudget: number;
@@ -21,8 +23,9 @@ type Props = {
  * happy (ALLOW) when the queue is clear. The page text says the same thing, so the mascot is
  * decoration plus reinforcement, never the only signal.
  */
-export function OverviewHero({ pendingCount, decisionCounts, spent, dailyBudget, asset, budgetLabel }: Props) {
+export function OverviewHero({ pendingCount, otherAttentionCount, decisionCounts, spent, dailyBudget, asset, budgetLabel }: Props) {
   const waiting = pendingCount > 0;
+  const clear = !waiting && otherAttentionCount === 0;
   // AERI turns toward the pointer. The ref is read by the mascot's own frame loop, so moving
   // the mouse never re-renders React. Reduced motion disables the loop inside AeriMascot.
   const gaze = useRef<AeriMotion>({ x: 0, y: 0, progress: 0 });
@@ -47,7 +50,7 @@ export function OverviewHero({ pendingCount, decisionCounts, spent, dailyBudget,
       <div className="relative z-[1] grid items-center gap-8 xl:grid-cols-[minmax(0,1.15fr)_minmax(17rem,0.85fr)] xl:gap-10">
         <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-6">
           <div className="h-32 w-32 shrink-0 sm:h-40 sm:w-40 lg:h-48 lg:w-48" aria-hidden="true">
-            <AeriMascot mood={waiting ? "calm" : "happy"} renderMode="auto" motion={gaze} />
+            <AeriMascot mood={clear ? "happy" : "calm"} renderMode="auto" motion={gaze} />
           </div>
           <div className="min-w-0">
             <p className="mb-2 text-[0.68rem] font-bold tracking-[0.14em] text-brand-indigo/70 uppercase">
@@ -56,19 +59,23 @@ export function OverviewHero({ pendingCount, decisionCounts, spent, dailyBudget,
             <h1 id="overview-title" className="font-display text-[1.75rem] leading-[1.08] tracking-tight sm:text-[2.35rem]">
               {waiting
                 ? `${pendingCount} payment${pendingCount === 1 ? "" : "s"} need${pendingCount === 1 ? "s" : ""} your decision`
-                : "All clear. Every request has a decision."}
+                : clear
+                  ? "All clear. Every request has a decision."
+                  : "No payment needs a decision, but something needs attention"}
             </h1>
             <p className="mt-3 max-w-lg text-sm leading-relaxed text-brand-muted sm:text-[1.02rem]">
               {waiting
                 ? "Nothing settles until someone reviews. You see the amount, provider and policy for each."
-                : "No demo payment is waiting on you. Explore a request, its policy decision and its evidence."}
+                : clear
+                  ? "No demo payment is waiting on you. Explore a request, its policy decision and its evidence."
+                  : "A paused agent or a degraded provider can stop payments. See Needs attention below."}
             </p>
             <div className="mt-5 flex flex-wrap gap-2.5">
               <Link
                 href="/preflight"
                 className="ui-button ui-button--primary inline-flex min-h-11 items-center rounded-xl px-5 text-sm font-semibold text-white"
               >
-                Start guided demo →
+                Try the policy simulator →
               </Link>
               <Link
                 href="/approvals"
@@ -81,7 +88,7 @@ export function OverviewHero({ pendingCount, decisionCounts, spent, dailyBudget,
               href="/transactions"
               className="mt-3.5 inline-flex min-h-9 items-center text-sm font-semibold text-brand-indigo underline underline-offset-4"
             >
-              See all requests
+              See all payments
             </Link>
           </div>
         </div>

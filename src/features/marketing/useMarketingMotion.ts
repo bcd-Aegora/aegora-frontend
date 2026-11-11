@@ -39,11 +39,15 @@ export function useMarketingMotion({ trackRef, mascotRef, progressBarRef, enable
       velocity += window.scrollY - prevY; prevY = window.scrollY;
       film?.style.setProperty("--p", t.toFixed(4));
       if (progressBarRef.current) progressBarRef.current.style.transform = `scaleX(${t})`;
-      let closest = 0, distance = Infinity;
-      sections.forEach((section, i) => {
+      let closest = Number(sections[0]?.dataset.chapter ?? 0);
+      let distance = Infinity;
+      sections.forEach((section) => {
         const rect = section.getBoundingClientRect();
         const delta = Math.abs(rect.top + rect.height / 2 - window.innerHeight / 2);
-        if (delta < distance) { closest = i; distance = delta; }
+        if (delta < distance) {
+          closest = Number(section.dataset.chapter ?? 0);
+          distance = delta;
+        }
       });
       if (closest !== chapter) { chapter = closest; onChapter(closest); }
       if (!settled || paused) { x = targetX; y = targetY; scale = targetScale; settled = true;

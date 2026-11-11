@@ -1,0 +1,51 @@
+import { ApiClientError } from "@/lib/api/client";
+
+export type ApprovalFailure = {
+  tone: "danger" | "warning";
+  text: string;
+  /** Only a dependency failure is worth retrying; a denied or stale decision is not. */
+  retryable: boolean;
+};
+
+/**
+ * Turns an API failure into copy a reviewer can act on. UX only: the backend decides
+ * who may approve and whether a request is still decidable.
+ */
+export function describeApprovalError(error: unknown, action: "load" | "decide"): ApprovalFailure {
+  if (error instanceof ApiClientError) {
+    const ref = error.correlationId ? ` Reference ${error.correlationId}.` : "";
+    if (error.status === 401) {
+      return { tone: "warning", retryable: false, text: `Your session has expired. Sign in again to continue.${ref}` };
+    }
+    if (error.status === 403) {
+      return {
+        tone: "danger",
+        retryable: false,
+        text:
+          action === "decide"
+            ? `You do not have permission to decide this request. Ask a workspace owner or approver. Nothing was paid.${ref}`
+            : `You do not have permission to view approvals in this workspace.${ref}`,
+      };
+    }
+    if (error.status === 404 || error.status === 409 || error.status === 410) {
+      return {
+        tone: "warning",
+        retryable: false,
+        text: `This request was already decided or has expired, so your decision was not applied. Refresh the queue to see its current state. Nothing was paid.${ref}`,
+      };
+    }
+    return {
+      tone: "danger",
+      retryable: true,
+      text: `${error.message} (${error.code}).${ref}${action === "decide" ? " Your decision was not recorded and nothing was paid." : ""}`,
+    };
+  }
+  return {
+    tone: "danger",
+    retryable: true,
+    text:
+      action === "load"
+        ? "Could not reach the Aegora API, so the approval queue is unknown. This is not an empty queue."
+        : "Could not reach the Aegora API. Your decision was not recorded and nothing was paid.",
+  };
+}
