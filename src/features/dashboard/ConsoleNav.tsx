@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { usePendingApprovals } from "@/features/approvals/approvalsStore";
 import { can, WorkspacePermissions } from "@/lib/auth/permissions";
 import type { SessionRole } from "@/lib/auth/types";
@@ -57,47 +58,106 @@ export function ConsoleNav({
     );
   }
 
-  if (collapsed) {
-    return (
-      <nav aria-label="Console" className="grid gap-1">
-        <ul className="grid gap-1">
-          {items.map((item) => (
-            <li key={item.href}>
-              <NavLink
-                item={item}
-                active={isActive(item.href)}
-                badge={badgeFor(item.href)}
-                iconOnly
-              />
-            </li>
-          ))}
-        </ul>
-      </nav>
-    );
+  return (
+    <RailNav
+      items={items}
+      collapsed={collapsed}
+      isActive={isActive}
+      badgeFor={badgeFor}
+    />
+  );
+}
+
+type NavItem = (typeof DASHBOARD_NAV)[number];
+type Tip = { label: string; top: number; left: number };
+
+/**
+ * One stable DOM for both rail states: icons never move, labels clip + fade,
+ * group headings melt into hairlines. Collapsed items get a flyout tooltip.
+ * The tooltip is `position: fixed` because the rail clips overflow.
+ */
+function RailNav({
+  items,
+  collapsed,
+  isActive,
+  badgeFor,
+}: {
+  items: NavItem[];
+  collapsed: boolean;
+  isActive: (href: string) => boolean;
+  badgeFor: (href: string) => number;
+}) {
+  const [tip, setTip] = useState<Tip | null>(null);
+  const [prevCollapsed, setPrevCollapsed] = useState(collapsed);
+  if (prevCollapsed !== collapsed) {
+    setPrevCollapsed(collapsed);
+    setTip(null);
   }
 
+  const showTip = (label: string, el: HTMLElement) => {
+    if (!collapsed) return;
+    const r = el.getBoundingClientRect();
+    setTip({ label, top: r.top + r.height / 2, left: r.right + 14 });
+  };
+  const hideTip = () => setTip(null);
+
   return (
-    <nav aria-label="Console" className="grid gap-5">
+    <nav aria-label="Console" className="console-rail-nav">
       {GROUPS.map((group) => {
         const groupItems = items.filter((item) => item.group === group);
         if (groupItems.length === 0) return null;
         return (
-          <div key={group}>
-            <p className="console-nav-group px-3 pb-1.5">{group}</p>
-            <ul className="grid gap-0.5">
-              {groupItems.map((item) => (
-                <li key={item.href}>
-                  <NavLink
-                    item={item}
-                    active={isActive(item.href)}
-                    badge={badgeFor(item.href)}
-                  />
-                </li>
-              ))}
+          <div key={group} className="console-nav-section">
+            <p className="console-nav-group" aria-hidden={collapsed || undefined}>
+              <span className="console-nav-group-text">{group}</span>
+            </p>
+            <ul className="console-nav-list">
+              {groupItems.map((item) => {
+                const active = isActive(item.href);
+                const badge = badgeFor(item.href);
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      className={`console-nav-link console-nav-link--rail ${
+                        active ? "console-nav-active" : ""
+                      }`}
+                      onMouseEnter={(e) => showTip(item.label, e.currentTarget)}
+                      onMouseLeave={hideTip}
+                      onFocus={(e) => showTip(item.label, e.currentTarget)}
+                      onBlur={hideTip}
+                    >
+                      <span className="console-nav-icon">
+                        <NavIcon name={item.icon} />
+                        {badge > 0 ? (
+                          <span className="console-nav-dot" aria-hidden="true" />
+                        ) : null}
+                      </span>
+                      <span className="console-nav-label">{item.label}</span>
+                      {badge > 0 ? (
+                        <span className="console-nav-count">
+                          {badge}
+                          <span className="sr-only"> waiting</span>
+                        </span>
+                      ) : null}
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         );
       })}
+      {collapsed && tip ? (
+        <span
+          className="console-rail-tip"
+          style={{ top: tip.top, left: tip.left }}
+          aria-hidden="true"
+        >
+          {tip.label}
+        </span>
+      ) : null}
     </nav>
   );
 }
@@ -109,7 +169,7 @@ function NavLink({
   compact = false,
   iconOnly = false,
 }: {
-  item: (typeof DASHBOARD_NAV)[number];
+  item: NavItem;
   active: boolean;
   badge: number;
   compact?: boolean;

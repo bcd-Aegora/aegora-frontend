@@ -681,24 +681,6 @@
   transform: scale(0.97);
 }
 
-/* Active pip grows in from the center. */
-.console-backdrop .console-nav-link--rail::before {
-  content: "";
-  position: absolute;
-  left: -1px;
-  top: 50%;
-  width: 3px;
-  height: 1.4rem;
-  border-radius: 0 3px 3px 0;
-  background: linear-gradient(180deg, var(--role-accent), var(--role-accent-hover));
-  transform: translateY(-50%) scaleY(0);
-  transition: transform 260ms var(--rail-ease);
-}
-
-.console-backdrop .console-nav-link--rail.console-nav-active::before {
-  transform: translateY(-50%) scaleY(1);
-}
-
 .console-backdrop .console-nav-icon {
   position: relative;
   display: grid;
