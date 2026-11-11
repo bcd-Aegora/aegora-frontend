@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import {
   useCallback,
@@ -67,13 +66,21 @@ export function ConsoleShell({ session, children }: Props) {
     });
   }, []);
 
+  /* "[" toggles the rail (ignored while typing or with modifiers). */
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "[" || event.metaKey || event.ctrlKey || event.altKey) return;
+      const el = event.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      toggleRail();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toggleRail]);
+
   const roleVars = {
     "--role-accent": theme.accent,
     "--role-accent-hover": theme.accentHover,
-    "--role-wash": theme.wash,
-    "--role-banner-bg": theme.bannerBg,
-    "--role-banner-fg": theme.bannerFg,
-    "--role-rail-glow": theme.railGlow,
   } as CSSProperties;
 
   return (
@@ -94,8 +101,6 @@ export function ConsoleShell({ session, children }: Props) {
       <p className="console-demo-banner px-4 py-1.5 text-center text-xs">
         <strong className="font-semibold">Demo session</strong>
         {" · "}
-        <span className="console-banner-role">{theme.label}</span>
-        {" · "}
         {live
           ? "API connected. Role switcher maps to Matrix A. No settlement."
           : "Illustrative data only — no payment is ever sent."}
@@ -103,98 +108,55 @@ export function ConsoleShell({ session, children }: Props) {
 
       <div className="console-shell">
         <aside className="console-rail" aria-label="Console navigation">
-          <div className="console-rail-glow" aria-hidden="true" />
           <div className="console-rail-brand-row">
             <Link
               href="/overview"
               aria-label="Aegora overview"
               className="console-rail-brand"
             >
-              {collapsed ? (
-                <Image
-                  src="/aeri/aegora-brand-mark.png"
-                  width={36}
-                  height={36}
-                  alt=""
-                  className="h-9 w-9 object-contain"
-                />
-              ) : (
+              <span className="console-rail-brand-inner">
                 <BrandWordmark />
-              )}
-            </Link>
-            <button
-              type="button"
-              className="console-rail-toggle"
-              onClick={toggleRail}
-              aria-expanded={!collapsed}
-              aria-controls="console-rail-nav"
-              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            >
-              <RailToggleIcon collapsed={collapsed} />
-              <span className="sr-only">
-                {collapsed ? "Expand sidebar" : "Collapse sidebar"}
               </span>
-            </button>
+            </Link>
           </div>
 
+          <button
+            type="button"
+            className="console-rail-handle"
+            onClick={toggleRail}
+            aria-expanded={!collapsed}
+            aria-controls="console-rail-nav"
+            aria-keyshortcuts="["
+            title={collapsed ? "Expand sidebar  [" : "Collapse sidebar  ["}
+          >
+            <RailToggleIcon collapsed={collapsed} />
+            <span className="sr-only">
+              {collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            </span>
+          </button>
+
           <div id="console-rail-nav" className="console-rail-scroll">
-            <ConsoleNav
-              key={`${session.role}-${collapsed ? "c" : "e"}`}
-              variant="rail"
-              role={session.role}
-              collapsed={collapsed}
-            />
+            <ConsoleNav variant="rail" role={session.role} collapsed={collapsed} />
           </div>
 
           <div className="console-rail-footer">
-            <div
-              className={`console-rail-identity ${collapsed ? "console-rail-identity--collapsed" : ""}`}
-            >
-              {collapsed ? (
-                <span
-                  className="console-user-avatar console-user-avatar--sm"
-                  title={`${userName} · ${theme.label}`}
-                  aria-label={`${userName}, ${theme.label}`}
-                >
-                  {userInitials}
+            <div className="console-rail-user">
+              <span className="console-user-avatar" aria-hidden="true">
+                {userInitials}
+              </span>
+              <p className="console-rail-identity-copy">
+                <span className="console-rail-identity-name">{userName}</span>
+                <span className="console-rail-identity-role">{theme.label}</span>
+                <span className="console-rail-identity-email" title={session.email}>
+                  {session.email}
                 </span>
-              ) : (
-                <>
-                  <div className="console-rail-user">
-                    <span className="console-user-avatar" aria-hidden="true">
-                      {userInitials}
-                    </span>
-                    <p className="console-rail-identity-copy">
-                      <span className="console-rail-identity-name">{userName}</span>
-                      <span className="block truncate" title={session.email}>
-                        {session.email}
-                      </span>
-                    </p>
-                  </div>
-                  <div className="console-rail-identity-meta">
-                    <span className="console-role-chip" title={`Demo role: ${theme.label}`}>
-                      {theme.chip}
-                    </span>
-                    <span className="console-rail-identity-role">{theme.label}</span>
-                  </div>
-                </>
-              )}
+              </p>
             </div>
 
-            {!collapsed ? (
-              <p className="console-rail-footnote">
-                <span className="font-semibold text-brand-indigo">Test network.</span>{" "}
-                Base Sepolia only. No real funds move in this demo.
-              </p>
-            ) : (
-              <p
-                className="console-rail-footnote console-rail-footnote--collapsed"
-                title="Base Sepolia · test network"
-              >
-                <span className="console-rail-net-dot" aria-hidden="true" />
-                <span className="sr-only">Base Sepolia test network</span>
-              </p>
-            )}
+            <p className="console-rail-netline" title="Base Sepolia · test network">
+              <span className="console-rail-net-dot" aria-hidden="true" />
+              <span className="console-rail-netline-text">Base Sepolia · test network</span>
+            </p>
           </div>
         </aside>
 
@@ -239,9 +201,10 @@ export function ConsoleShell({ session, children }: Props) {
                 </span>
                 <div className="min-w-0 leading-tight">
                   <p className="truncate text-xs font-semibold text-brand-indigo">{userName}</p>
-                  <p className="truncate text-[0.65rem] text-brand-muted">{theme.label}</p>
+                  <p className="truncate text-[0.65rem] text-brand-muted">
+                    {theme.label} · {session.email}
+                  </p>
                 </div>
-                <span className="console-role-chip ml-auto">{theme.chip}</span>
               </div>
               <ConsoleNav key={`bar-${session.role}`} variant="bar" role={session.role} />
             </div>
@@ -264,18 +227,18 @@ function RailToggleIcon({ collapsed }: { collapsed: boolean }) {
   return (
     <svg
       viewBox="0 0 20 20"
-      width="18"
-      height="18"
+      width="14"
+      height="14"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.7"
+      strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className={`transition-transform duration-200 ease-[var(--ease)] ${collapsed ? "rotate-180" : ""}`}
+      className="console-rail-handle-icon"
+      data-collapsed={collapsed}
     >
-      <path d="M12.5 4.5 7.5 10l5 5.5" />
-      <path d="M4.5 3.5v13" opacity="0.45" />
+      <path d="M12 4.5 6.5 10l5.5 5.5" />
     </svg>
   );
 }
