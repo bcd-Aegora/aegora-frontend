@@ -86,10 +86,13 @@ export function PoliciesPage({
 
   const agentsRef = useRef(new Map<string, ApiAgent>());
   const triggerRef = useRef<HTMLElement | null>(null);
+  /** Bumped when a load run starts or ends, so retries from an older fleet can tell they are stale. */
+  const runRef = useRef(0);
 
   /** Fetches one agent's policies and merges the result into state. Never throws. */
   const loadAgentPolicy = useCallback(
     async (agent: ApiAgent, isCancelled: () => boolean) => {
+      if (isCancelled()) return;
       setRowLoad((current) => ({ ...current, [agent.id]: { kind: "loading" } }));
       try {
         const rows = await api.listPolicies(agent.id);
@@ -119,6 +122,7 @@ export function PoliciesPage({
 
   useEffect(() => {
     if (!live) return;
+    runRef.current += 1;
     let cancelled = false;
     const isCancelled = () => cancelled;
     (async () => {
@@ -147,6 +151,7 @@ export function PoliciesPage({
     })();
     return () => {
       cancelled = true;
+      runRef.current += 1;
     };
   }, [api, live, reloadKey, loadAgentPolicy]);
 
@@ -217,7 +222,8 @@ export function PoliciesPage({
 
   const retryRow = (agentId: string) => {
     const agent = agentsRef.current.get(agentId);
-    if (agent) void loadAgentPolicy(agent, () => false);
+    const gen = runRef.current;
+    if (agent) void loadAgentPolicy(agent, () => runRef.current !== gen);
   };
 
   const startEdit = (policy: AgentPolicy) => {
