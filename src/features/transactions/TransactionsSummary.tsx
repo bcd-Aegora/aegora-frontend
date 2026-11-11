@@ -1,4 +1,3 @@
-import { Card } from "@/components/ui";
 import { DECISION_META, type Decision } from "@/lib/domain/decision";
 import { formatAmount, toNumber } from "@/lib/format";
 import type { Transaction } from "./types";
@@ -30,15 +29,15 @@ export function TransactionsSummary({ transactions }: { transactions: readonly T
   const summary = ORDER.map((d) => `${money(byDecision[d])} ${DECISION_META[d].label.toLowerCase()}`).join(", ");
 
   return (
-    <Card tone="featured" className="space-y-5 sm:!p-6">
+    <section aria-label="Payment totals" className="premium-hero space-y-7 rounded-[1.6rem] p-6 sm:p-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold tracking-wide text-brand-muted uppercase">Requested in total</p>
-          <p className="mt-1 font-display text-4xl font-bold tracking-tight text-brand-indigo tabular-nums">
+          <p className="text-xs font-semibold tracking-[0.14em] text-white/70 uppercase">Requested in total</p>
+          <p className="mt-2 font-display text-5xl font-bold tracking-tight text-white tabular-nums sm:text-6xl">
             {money(requested)}
           </p>
         </div>
-        <p className="max-w-xs text-xs text-brand-muted">
+        <p className="max-w-xs text-xs leading-relaxed text-white/70">
           Across {transactions.length} requests. The bar is sized by amount, not by how many requests.
         </p>
       </div>
@@ -47,7 +46,7 @@ export function TransactionsSummary({ transactions }: { transactions: readonly T
         <div
           role="img"
           aria-label={`Requested amount by decision: ${summary}`}
-          className="reveal-x flex h-4 gap-0.5 overflow-hidden rounded-full bg-brand-ice"
+          className="reveal-x flex h-3 gap-1 overflow-hidden rounded-full bg-white/15"
         >
           {ORDER.filter((d) => byDecision[d] > 0).map((d) => (
             <div
@@ -65,16 +64,16 @@ export function TransactionsSummary({ transactions }: { transactions: readonly T
           { label: "On hold", value: held, tone: "bg-warn", note: "Waiting or settling" },
           { label: "Stopped", value: stopped, tone: "bg-bad", note: "Refused, rejected or expired" },
         ].map((item) => (
-          <div key={item.label} className="glass-thin rounded-2xl px-4 py-3">
-            <dt className="flex items-center gap-2 text-xs font-semibold text-brand-muted">
+          <div key={item.label} className="rounded-2xl bg-white/10 px-4 py-3.5 backdrop-blur-sm">
+            <dt className="flex items-center gap-2 text-xs font-semibold text-white/75">
               <span aria-hidden="true" className={`h-2 w-2 rounded-full ${item.tone}`} />
               {item.label}
             </dt>
-            <dd className="mt-1 font-display text-xl font-bold tracking-tight tabular-nums">{money(item.value)}</dd>
-            <dd className="text-xs text-brand-muted">{item.note}</dd>
+            <dd className="mt-1.5 font-display text-2xl font-bold tracking-tight text-white tabular-nums">{money(item.value)}</dd>
+            <dd className="text-xs text-white/65">{item.note}</dd>
           </div>
         ))}
       </dl>
-    </Card>
+    </section>
   );
 }

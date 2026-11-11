@@ -103,7 +103,7 @@ export function CommandPalette() {
       <button
         type="button"
         onClick={openPalette}
-        className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-brand-indigo/15 bg-white/70 px-3 text-sm text-brand-muted transition duration-150 hover:bg-white hover:text-brand-indigo active:scale-[0.98]"
+        className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-ink/5 bg-white/70 px-3 text-sm text-brand-muted transition duration-150 hover:bg-white hover:text-brand-indigo active:scale-[0.98]"
       >
         <svg
           viewBox="0 0 24 24"
@@ -119,7 +119,7 @@ export function CommandPalette() {
           <path d="m16 16 4 4" />
         </svg>
         <span>Jump to</span>
-        <kbd className="hidden rounded border border-brand-indigo/15 bg-brand-pearl px-1.5 py-0.5 font-body text-xs text-brand-muted md:inline">
+        <kbd className="hidden rounded border border-ink/5 bg-brand-pearl px-1.5 py-0.5 font-body text-xs text-brand-muted md:inline">
           Ctrl K
         </kbd>
       </button>
@@ -130,9 +130,9 @@ export function CommandPalette() {
         onClick={(event) => {
           if (event.target === dialog.current) dialog.current?.close();
         }}
-        className="palette m-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-white/80 bg-white p-0 text-ink shadow-[0_30px_80px_#192b7855] backdrop:bg-ink/40"
+        className="palette m-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-transparent bg-white p-0 text-ink shadow-[0_30px_80px_#192b7855] backdrop:bg-ink/40"
       >
-        <div className="border-b border-brand-indigo/10 p-3">
+        <div className="border-b border-ink/5 p-3">
           <input
             role="combobox"
             aria-expanded="true"
@@ -190,7 +190,7 @@ export function CommandPalette() {
           </ul>
         )}
 
-        <p className="border-t border-brand-indigo/10 bg-brand-pearl px-4 py-2 text-xs text-brand-muted">
+        <p className="border-t border-ink/5 bg-brand-pearl px-4 py-2 text-xs text-brand-muted">
           Up and down to move, Enter to open, Esc to close.
         </p>
       </dialog>

@@ -103,7 +103,7 @@ export function OverviewHero({ pendingCount, otherAttentionCount, decisionCounts
             <h2 className="mb-3 font-display text-base font-semibold tracking-tight">Decisions today</h2>
             <DecisionSplit counts={decisionCounts} />
           </div>
-          <div className="flex items-center gap-4 border-t border-[#dfe4f4] pt-5">
+          <div className="flex items-center gap-4 border-t border-transparent pt-5">
             <RingGauge
               label="Daily budget used"
               used={spent}

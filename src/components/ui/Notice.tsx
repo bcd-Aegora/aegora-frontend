@@ -3,10 +3,10 @@ import type { ReactNode } from "react";
 type Tone = "info" | "success" | "warning" | "danger";
 
 const TONE: Record<Tone, string> = {
-  info: "border-brand-indigo/15 bg-brand-ice/70 text-brand-indigo",
-  success: "border-ok/25 bg-ok-soft text-ok-ink",
-  warning: "border-warn/30 bg-warn-soft text-warn-ink",
-  danger: "border-bad/30 bg-bad-soft text-bad-ink",
+  info: "border-ink/5 bg-brand-ice/70 text-brand-indigo",
+  success: "border-transparent bg-ok-soft text-ok-ink",
+  warning: "border-transparent bg-warn-soft text-warn-ink",
+  danger: "border-transparent bg-bad-soft text-bad-ink",
 };
 
 /**

@@ -571,11 +571,9 @@
   background: linear-gradient(145deg, #ffffffd8, #f3f6ffc2);
 }
 
+/* No outlined edges anywhere in the console: depth comes from fill and soft shadow. */
 .console-backdrop .opal-edge::before {
-  display: block;
-  opacity: 1;
-  padding: 1.5px;
-  background: linear-gradient(135deg, #7fdff5 0%, #cab2f6 45%, #9eb4f8 100%);
+  display: none;
 }
 
 .console-backdrop .ui-card {
@@ -594,17 +592,17 @@
 }
 
 .console-backdrop .ui-card--attention {
+  background: linear-gradient(165deg, #fffdf4, #fff7dc);
   box-shadow:
     inset 0 1px 0 #ffffffd9,
-    0 0 0 1px color-mix(in srgb, var(--warn) 30%, transparent),
-    0 22px 48px -26px #c48a1238;
+    0 22px 48px -22px #c48a1255;
 }
 
 .console-backdrop .ui-card--danger {
+  background: linear-gradient(165deg, #fffafa, #ffeeeb);
   box-shadow:
     inset 0 1px 0 #ffffffd9,
-    0 0 0 1px color-mix(in srgb, var(--bad) 30%, transparent),
-    0 22px 48px -26px #d93f4538;
+    0 22px 48px -22px #d93f4552;
 }
 
 .console-backdrop .console-nav-link {
@@ -856,7 +854,7 @@
 }
 
 .console-backdrop .ui-button--secondary {
-  border-color: #c8d0e6;
+  border-color: transparent;
   background: linear-gradient(180deg, #ffffff, #f7f9ff);
   box-shadow:
     inset 0 1px 0 #fffffff2,
@@ -865,23 +863,15 @@
 
 .console-backdrop .ui-button--secondary:hover {
   background: linear-gradient(180deg, #ffffff, #eef2ff);
-  border-color: #b3bedd;
+  border-color: transparent;
 }
 
 .console-backdrop .ui-field {
   border-radius: 14px;
-  border-color: #c5cde4;
-  background: #fff;
-  box-shadow: inset 0 1px 2px #192b7810;
-}
-
-.console-backdrop .ui-field:focus {
-  border-color: #5267ba;
-  box-shadow: 0 0 0 4px #5267ba22;
 }
 
 .console-backdrop .ui-field[aria-invalid="true"] {
-  border-color: var(--bad);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--bad) 55%, transparent);
 }
 
 .console-backdrop .ui-page-header h1 {
@@ -1129,4 +1119,138 @@
     height: 1px;
     background: linear-gradient(90deg, #b3c6fb, #cab2f6);
   }
+}
+
+/*
+ * Console-wide: borderless, tonal surfaces.
+ * Depth comes from fill and soft indigo shadow, never from a coloured outline.
+ * Applies to every console page, so shared primitives (chips, fields, badges, timeline) look identical everywhere.
+ */
+.console-backdrop :is(.glass, .glass-strong, .glass-thin) {
+  border-color: transparent;
+}
+.console-backdrop [aria-pressed="false"] {
+  border-color: transparent;
+  background: #ffffffd9;
+  box-shadow: 0 1px 2px #192b780d, 0 8px 18px -10px #3a4aa83d;
+}
+.console-backdrop [aria-pressed="false"]:hover {
+  background: #fff;
+}
+.console-backdrop .ui-field {
+  border-color: transparent;
+  background: #ffffffd9;
+  box-shadow: 0 1px 2px #192b780d, 0 8px 18px -10px #3a4aa83d;
+}
+.console-backdrop .ui-field:focus {
+  box-shadow: 0 0 0 3px #5267ba33, 0 8px 18px -10px #3a4aa83d;
+}
+/* Chips keep their dot and label; the hairline ring in the tone hue goes. */
+.console-backdrop .ring-1.ring-inset {
+  --tw-ring-shadow: 0 0 #0000;
+  box-shadow: none;
+}
+/* Timeline: unreached steps are a quiet tinted disc instead of an outlined one. */
+.console-backdrop ol[aria-label^="Audit timeline"] > li > span[aria-hidden="true"] {
+  border-color: transparent;
+}
+.console-backdrop ol[aria-label^="Audit timeline"] > li > span.bg-white {
+  background: #e9eefb;
+}
+
+.premium-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(120% 140% at 100% 0%, #3a4fc4 0%, transparent 55%),
+    radial-gradient(90% 120% at 0% 100%, #5b3fb0 0%, transparent 60%),
+    linear-gradient(160deg, var(--ink-deep) 0%, var(--ink-deep-2) 100%);
+  box-shadow: var(--shadow-raise-ink);
+}
+.premium-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, #ffffff14 0%, transparent 38%);
+  pointer-events: none;
+}
+.premium-row {
+  transition: transform 0.25s var(--ease);
+}
+.premium-row .ui-card {
+  transition: box-shadow 0.25s var(--ease);
+}
+.premium-row[data-open="true"] .ui-card {
+  box-shadow: var(--shadow-raise-3);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .premium-row:hover {
+    transform: translateY(-1px);
+  }
+}
+
+/* Facts and text inside the dark hero read as light-on-ink. */
+.premium-hero dt {
+  color: #ffffffb8;
+}
+.premium-hero dd {
+  color: #fff;
+}
+.premium-hero .hero-note {
+  color: #ffffffb3;
+}
+
+/*
+ * Final pass: no outlined edges on shell chrome either. Active and hover states are shown by fill,
+ * so the whole console reads as one tonal system.
+ */
+.console-backdrop .console-network-chip,
+.console-backdrop .console-rail-handle,
+.console-backdrop .console-rail-user,
+.console-backdrop .console-user-avatar,
+.console-backdrop .console-role-chip,
+.console-backdrop .console-nav-link,
+.console-backdrop .console-nav-active,
+.console-backdrop .console-nav-link:hover:not(.console-nav-active),
+.console-backdrop .console-nav-link--rail.console-nav-active,
+.console-backdrop[data-rail="collapsed"] .console-nav-link--rail.console-nav-active,
+.console-backdrop[data-rail="collapsed"] .console-nav-link--rail:hover:not(.console-nav-active),
+.console-backdrop .ui-button--primary {
+  border-color: transparent;
+}
+.console-backdrop .console-nav-active,
+.console-backdrop .console-nav-link--rail.console-nav-active {
+  box-shadow: 0 1px 2px #192b780d, 0 10px 20px -12px #3a4aa855;
+  background: #fff;
+}
+.console-backdrop .ui-empty {
+  border: 0;
+  box-shadow: var(--shadow-raise-1);
+}
+
+/* Structural separators become tone and shadow, so no coloured hairlines frame the console. */
+.console-backdrop {
+  --console-line-soft: #eef1fa;
+}
+.console-backdrop .console-rail {
+  border-right-color: transparent;
+}
+.console-backdrop .console-topbar,
+.console-backdrop .console-demo-banner {
+  border-bottom-color: transparent;
+}
+.console-backdrop .console-topbar {
+  box-shadow: 0 14px 30px -24px #192b7840;
+}
+.console-backdrop .console-rail-footer,
+.console-backdrop .console-overview-summary {
+  border-top-color: transparent;
+}
+.console-backdrop .ui-stat,
+.console-backdrop .console-table-wrap {
+  border-color: transparent;
+  box-shadow: var(--shadow-raise-1);
 }

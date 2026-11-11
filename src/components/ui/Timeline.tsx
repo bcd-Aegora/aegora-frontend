@@ -10,10 +10,10 @@ export type TimelineStep = {
 };
 
 const MARK: Record<TimelineState, { dot: string; label: string }> = {
-  done: { dot: "border-ok bg-ok text-white", label: "Done" },
-  pending: { dot: "border-warn bg-warn-soft text-warn-ink", label: "Waiting" },
-  skipped: { dot: "border-brand-indigo/25 bg-white text-brand-muted", label: "Not reached" },
-  failed: { dot: "border-bad bg-bad text-white", label: "Stopped" },
+  done: { dot: "border-transparent bg-ok text-white", label: "Done" },
+  pending: { dot: "border-transparent bg-warn-soft text-warn-ink", label: "Waiting" },
+  skipped: { dot: "border-transparent bg-brand-ice text-brand-muted", label: "Not reached" },
+  failed: { dot: "border-transparent bg-bad text-white", label: "Stopped" },
 };
 
 const GLYPH: Record<TimelineState, string> = { done: "✓", pending: "…", skipped: "–", failed: "✕" };

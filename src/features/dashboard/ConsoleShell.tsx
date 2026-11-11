@@ -216,7 +216,7 @@ export function ConsoleShell({ session, children }: Props) {
                 </form>
               </div>
             </div>
-            <div className="border-t border-[#192b7814] md:hidden">
+            <div className="border-t border-ink/5 md:hidden">
               <div className="flex items-center gap-2 px-3 pt-2">
                 <span className="console-user-avatar console-user-avatar--sm" aria-hidden="true">
                   {userInitials}

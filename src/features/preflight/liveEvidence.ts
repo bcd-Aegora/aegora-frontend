@@ -17,6 +17,8 @@ export function evidenceFromPreflight(input: {
   amountBaseUnits: string;
   provider: string;
   verified: boolean;
+  /** Local draft limits for display when the API response does not echo them. */
+  policyLimits?: Pick<DemoPolicy, "limitCents" | "thresholdCents">;
 }): DemoEvidence {
   const { result } = input;
   const amountDisplay = Number.parseFloat(
@@ -25,8 +27,8 @@ export function evidenceFromPreflight(input: {
   const amountCents = Math.round(amountDisplay * 100);
   const policy: DemoPolicy = Object.freeze({
     version: result.policyVersion,
-    limitCents: 0,
-    thresholdCents: 0,
+    limitCents: input.policyLimits?.limitCents ?? 0,
+    thresholdCents: input.policyLimits?.thresholdCents ?? 0,
   });
 
   return Object.freeze({

@@ -31,7 +31,7 @@ export function Stat({ label, value, hint, href, attention, bare, trail }: StatP
   );
   const classes = bare
     ? `flex h-full flex-col px-5 py-4 text-ink ${attention ? "bg-warn-soft/60" : ""}`
-    : `glass flex h-full flex-col rounded-[1.15rem] px-5 py-4 text-ink ${attention ? "!border-warn/50" : ""}`;
+    : `glass flex h-full flex-col rounded-[1.15rem] px-5 py-4 text-ink ${attention ? "bg-warn-soft/60" : ""}`;
   if (!href) return <div className={`ui-stat ${classes}`}>{body}</div>;
   return (
     <Link

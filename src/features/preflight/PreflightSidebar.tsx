@@ -1,4 +1,4 @@
-import { Card } from "@/components/ui";
+import { Card, DecisionBadge } from "@/components/ui";
 import { demoMoney, type DemoEvidence, type DemoPolicy } from "./simulator";
 
 type Props = {
@@ -6,77 +6,119 @@ type Props = {
   agentId: string | null;
   policies: DemoPolicy[];
   history: DemoEvidence[];
+  activeEvidenceId?: string | null;
   onOpenSnapshot: (snapshot: DemoEvidence) => void;
 };
 
-/** Working context, policy versions and evidence history shown beside the guided steps. */
-export function PreflightSidebar({ agent, agentId, policies, history, onOpenSnapshot }: Props) {
+/** Working context: active agent/policy and evidence history for the Try workbench. */
+export function PreflightSidebar({
+  agent,
+  agentId,
+  policies,
+  history,
+  activeEvidenceId,
+  onOpenSnapshot,
+}: Props) {
   const policy = policies.at(-1);
+
   return (
-    <aside className="space-y-4" aria-label="Context and history">
+    <aside className="space-y-4 xl:sticky xl:top-6" aria-label="Context and history">
       <Card className="space-y-4">
         <p className="text-xs font-semibold uppercase tracking-widest text-brand-muted">
-          Your working context
+          Working context
         </p>
-        <h2 className="break-words text-xl">{agent || "No agent yet"}</h2>
-        <p className="text-sm text-brand-muted">
-          {policy ? `Active policy v${policy.version}` : "No saved policy"}
-          {agentId ? ` · ${agentId}` : ""}
-        </p>
-        {policy && (
-          <dl className="space-y-3 text-sm">
+        <div>
+          <h2 className="break-words text-xl font-semibold tracking-tight">
+            {agent || "No agent yet"}
+          </h2>
+          <p className="mt-1 text-sm text-brand-muted">
+            {policy ? `Active policy v${policy.version}` : "No saved policy"}
+            {agentId ? (
+              <>
+                {" · "}
+                <span className="font-mono text-xs">{agentId}</span>
+              </>
+            ) : null}
+          </p>
+        </div>
+        {policy ? (
+          <dl className="grid grid-cols-2 gap-3 text-sm">
             <div>
               <dt className="text-brand-muted">Per-request limit</dt>
-              <dd className="font-semibold">{demoMoney(policy.limitCents)} USDC</dd>
+              <dd className="mt-0.5 font-semibold tabular-nums">
+                {demoMoney(policy.limitCents)} USDC
+              </dd>
             </div>
             <div>
-              <dt className="text-brand-muted">Human review above</dt>
-              <dd className="font-semibold">{demoMoney(policy.thresholdCents)} USDC</dd>
+              <dt className="text-brand-muted">Review above</dt>
+              <dd className="mt-0.5 font-semibold tabular-nums">
+                {demoMoney(policy.thresholdCents)} USDC
+              </dd>
             </div>
           </dl>
-        )}
-      </Card>
-      <Card className="space-y-3">
-        <h2 className="text-lg">Policy versions</h2>
-        {policies.length ? (
-          <ol className="space-y-3 text-sm">
-            {policies.map((item) => (
-              <li key={item.version} className="border-t border-brand-indigo/10 pt-3">
-                <strong>v{item.version}</strong> · {item === policy ? "Active" : "Superseded"}
-                <p className="mt-1 text-xs text-brand-muted">
-                  Limit {demoMoney(item.limitCents)} / review above {demoMoney(item.thresholdCents)}
-                </p>
-              </li>
-            ))}
-          </ol>
         ) : (
-          <p className="text-sm text-brand-muted">Save your first policy to begin.</p>
+          <p className="text-sm text-brand-muted">
+            Finish setup to pin limits here while you try intents.
+          </p>
         )}
+
+        {policies.length > 0 ? (
+          <div className="border-t border-ink/5 pt-3">
+            <h3 className="text-sm font-semibold">Policy versions</h3>
+            <ol className="mt-2 space-y-2 text-xs text-brand-muted">
+              {[...policies].reverse().map((item) => (
+                <li key={item.version} className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="font-semibold text-brand-indigo">v{item.version}</span>
+                  <span>{item === policy ? "Active" : "Superseded"}</span>
+                  <span className="tabular-nums">
+                    limit {demoMoney(item.limitCents)} · review {demoMoney(item.thresholdCents)}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
       </Card>
+
       <Card className="space-y-3">
-        <h2 className="text-lg">Evidence snapshots</h2>
+        <h2 className="text-base font-semibold tracking-tight">Evidence history</h2>
         {history.length ? (
-          <ol className="max-h-72 space-y-2 overflow-auto">
-            {history.map((item, index) => (
-              <li key={`${item.id}-${index}`}>
-                <button
-                  type="button"
-                  className="min-h-11 w-full rounded-lg border border-brand-indigo/10 p-2 text-left text-xs hover:bg-brand-ice/50 focus-visible:outline-2 focus-visible:outline-brand-indigo"
-                  onClick={() => onOpenSnapshot(item)}
-                >
-                  <span className="font-semibold">
-                    Snapshot {index + 1} · {item.decision}
-                    {!item.simulation ? " · API" : ""}
-                  </span>
-                  <span className="mt-1 block">
-                    Policy v{item.policy.version} · {demoMoney(item.intent.amountCents)} {item.asset}
-                  </span>
-                </button>
-              </li>
-            ))}
+          <ol className="max-h-80 space-y-2 overflow-auto">
+            {[...history].reverse().map((item, index) => {
+              const ordinal = history.length - index;
+              const selected = item.id === activeEvidenceId;
+              return (
+                <li key={`${item.id}-${ordinal}`}>
+                  <button
+                    type="button"
+                    aria-current={selected ? "true" : undefined}
+                    className={`min-h-11 w-full rounded-xl border p-2.5 text-left text-xs transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-indigo ${
+                      selected
+                        ? "border-ink/5 bg-brand-ice/70"
+                        : "border-ink/5 hover:bg-brand-ice/50"
+                    }`}
+                    onClick={() => onOpenSnapshot(item)}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="font-semibold">
+                        #{ordinal}
+                        {!item.simulation ? " · API" : ""}
+                      </span>
+                      <DecisionBadge decision={item.decision} />
+                    </span>
+                    <span className="mt-1.5 block text-brand-muted tabular-nums">
+                      Policy v{item.policy.version} · {demoMoney(item.intent.amountCents)}{" "}
+                      {item.asset}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
           </ol>
         ) : (
-          <p className="text-sm text-brand-muted">Your first evaluated intent will appear here.</p>
+          <p className="text-sm text-brand-muted">
+            Evaluated intents appear here so you can reopen any decision.
+          </p>
         )}
       </Card>
     </aside>

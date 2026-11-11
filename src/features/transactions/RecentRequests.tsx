@@ -23,7 +23,7 @@ export function RecentRequests(props: {
   const items = sortByRequestedAtDesc(transactions).slice(0, limit);
 
   return (
-    <ul className="divide-y divide-brand-indigo/10">
+    <ul className="divide-y divide-ink/5">
       {items.map((tx) => (
         <RequestRow key={tx.id} tx={tx} variant="compact" />
       ))}

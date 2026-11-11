@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { sortByRequestedAtDesc } from "./sortTransactions";
+import { sortByRequestedAtDesc, sortTransactions } from "./sortTransactions";
 import type { Transaction } from "./types";
 
 function stub(partial: Pick<Transaction, "id" | "requestedAt">): Transaction {
@@ -49,4 +49,18 @@ test("sortByRequestedAtDesc keeps equal timestamps in original relative order", 
     sorted.map((tx) => tx.id),
     ["first", "second"],
   );
+});
+
+test("sortTransactions orders by amount numerically and keeps ties stable", () => {
+  const mk = (id: string, amount: string) => ({ ...stub({ id, requestedAt: "2026-11-04T09:00:00.000Z" }), amount });
+  const list = [mk("a", "9.50"), mk("b", "120.00"), mk("c", "9.50")];
+  assert.deepEqual(sortTransactions(list, "AMOUNT_DESC").map((t) => t.id), ["b", "a", "c"]);
+  assert.deepEqual(sortTransactions(list, "AMOUNT_ASC").map((t) => t.id), ["a", "c", "b"]);
+  assert.deepEqual(list.map((t) => t.id), ["a", "b", "c"]);
+});
+
+test("sortTransactions OLDEST puts earliest first", () => {
+  const a = stub({ id: "a", requestedAt: "2026-11-04T11:00:00.000Z" });
+  const b = stub({ id: "b", requestedAt: "2026-11-04T09:00:00.000Z" });
+  assert.deepEqual(sortTransactions([a, b], "OLDEST").map((t) => t.id), ["b", "a"]);
 });

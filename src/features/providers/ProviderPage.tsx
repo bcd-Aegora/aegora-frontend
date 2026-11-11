@@ -50,7 +50,7 @@ export function ProviderPage() {
   const confirming = total("Confirming");
 
   return (
-    <section className="space-y-8">
+    <section className="premium-scope space-y-8">
       <PageHeader
         title="Provider studio"
         description="The other side of the payment: what a service provider sees. Its services, prices, and the money it has received."
@@ -58,33 +58,33 @@ export function ProviderPage() {
         eyebrow={<StatusBadge tone="neutral">{`Demo view · ${PROVIDER}`}</StatusBadge>}
       />
 
-      <Card tone="featured" className="sm:!p-6">
+      <section aria-label={`${PROVIDER} overview`} className="premium-hero rounded-[1.6rem] p-6 sm:p-8">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-2xl font-bold tracking-tight text-brand-indigo">{PROVIDER}</h2>
+          <h2 className="font-display text-3xl font-bold tracking-tight text-white">{PROVIDER}</h2>
           <StatusBadge tone={VERIFICATION_TONE[verification]}>{VERIFICATION_LABEL[verification]}</StatusBadge>
           <StatusBadge tone={HEALTH_TONE[health]}>{HEALTH_LABEL[health]}</StatusBadge>
         </div>
-        <p className="mt-1 text-sm text-brand-muted">
+        <p className="hero-note mt-2 text-sm">
           Verified providers can be paid by agents whose policies require verification.
         </p>
-        <dl className="mt-5 grid gap-3 sm:grid-cols-3">
+        <dl className="mt-7 grid gap-3 sm:grid-cols-3">
           {[
             { label: "Settled", value: settled, tone: "bg-ok" },
             { label: "Confirming", value: confirming, tone: "bg-warn" },
             { label: "Payments", value: null, tone: "bg-brand-periwinkle" },
           ].map((item) => (
-            <div key={item.label} className="glass-thin rounded-2xl px-4 py-3">
-              <dt className="flex items-center gap-2 text-xs font-semibold text-brand-muted">
+            <div key={item.label} className="rounded-2xl bg-white/10 px-4 py-3.5">
+              <dt className="flex items-center gap-2 text-xs font-semibold">
                 <span aria-hidden="true" className={`h-2 w-2 rounded-full ${item.tone}`} />
                 {item.label}
               </dt>
-              <dd className="mt-1 font-display text-2xl font-bold tracking-tight tabular-nums">
+              <dd className="mt-1.5 font-display text-2xl font-bold tracking-tight tabular-nums">
                 {item.value === null ? INCOMING.length : formatAmount(item.value.toFixed(2), "USDC")}
               </dd>
             </div>
           ))}
         </dl>
-        <div className="mt-4">
+        <div className="mt-6">
           <Facts
             columns={3}
             items={[
@@ -94,17 +94,17 @@ export function ProviderPage() {
             ]}
           />
         </div>
-      </Card>
+      </section>
 
       <div className="space-y-3">
         <SectionHeading title="Services and prices" hint="Agents see this price before any payment is proposed." />
         {services.length === 0 ? (
           <EmptyState title="No services listed" description="This provider has not registered a service yet." />
         ) : (
-        <ul className="grid gap-2.5">
+        <ul className="grid gap-3.5">
           {services.map((service) => (
             <li key={service.id}>
-              <Card className="!p-4">
+              <Card className="!rounded-[1.4rem] !p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold">{service.name}</p>
@@ -127,14 +127,17 @@ export function ProviderPage() {
         {INCOMING.length < 1 ? (
           <EmptyState title="No incoming payments" description="Verified payments from agents will appear here with their settlement status." />
         ) : (
-        <ul className="grid gap-2.5">
+        <ul className="grid gap-3.5">
           {INCOMING.map((payment) => (
             <li key={payment.id}>
-              <Card className="relative overflow-hidden !p-4 pl-6">
+              <Card className="flex gap-4 !rounded-[1.4rem] !p-5">
                 <span
                   aria-hidden="true"
-                  className={`absolute inset-y-0 left-0 w-1.5 ${payment.tone === "success" ? "bg-ok" : "bg-warn"}`}
-                />
+                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-bold ${payment.tone === "success" ? "bg-ok-soft text-ok-ink" : "bg-warn-soft text-warn-ink"}`}
+                >
+                  {payment.tone === "success" ? "✓" : "…"}
+                </span>
+                <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-semibold">
                     {payment.service}{" "}
@@ -150,6 +153,7 @@ export function ProviderPage() {
                 <p className="mt-1 text-xs text-brand-muted">
                   Tx <code className="font-mono">{shortHash(payment.tx)}</code>
                 </p>
+                </div>
               </Card>
             </li>
           ))}

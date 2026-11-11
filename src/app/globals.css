@@ -435,6 +435,34 @@
   }
 }
 
+/* Console drawer (components/ui/Drawer): one authored entrance. The panel eases in from the right while the backdrop fades. */
+@keyframes ui-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(1.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ui-drawer-backdrop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ui-drawer[open] {
+    animation: ui-drawer-in 0.34s var(--ease) both;
+  }
+  .ui-drawer[open]::backdrop {
+    animation: ui-drawer-backdrop 0.34s var(--ease) both;
+  }
+}
+
 /* ---------- Browser surfaces ---------- */
 @layer base {
   html {

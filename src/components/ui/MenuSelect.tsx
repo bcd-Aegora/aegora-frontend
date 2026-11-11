@@ -12,6 +12,8 @@ type Props<T extends string> = {
   options: readonly MenuOption<T>[];
   onChange: (value: T) => void;
   icon?: ReactNode;
+  /** Keep the label for screen readers only, for when the icon already says what the pill is. */
+  hideLabel?: boolean;
   /** Which edge of the pill the menu lines up with. */
   align?: "left" | "right";
   className?: string;
@@ -39,6 +41,7 @@ export function MenuSelect<T extends string>({
   options,
   onChange,
   icon,
+  hideLabel = false,
   align = "left",
   className = "",
 }: Props<T>) {
@@ -134,7 +137,7 @@ export function MenuSelect<T extends string>({
             openMenu();
           }
         }}
-        className="glass inline-flex min-h-11 w-full items-center gap-2 rounded-full border border-[#d5dcf0] px-4 text-sm text-brand-indigo transition hover:brightness-[1.02] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-indigo md:min-h-10"
+        className="glass inline-flex min-h-11 w-full items-center gap-2 rounded-full border border-transparent px-4 text-sm text-brand-indigo transition hover:brightness-[1.02] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-indigo md:min-h-10"
       >
         {icon ? (
           <span aria-hidden="true" className="shrink-0 text-brand-muted">
@@ -142,7 +145,7 @@ export function MenuSelect<T extends string>({
           </span>
         ) : null}
         <span className="min-w-0 flex-1 truncate text-left">
-          <span className="text-brand-muted">{label}: </span>
+          <span className={hideLabel ? "sr-only" : "text-brand-muted"}>{label}: </span>
           <span className="font-semibold">{current?.label}</span>
         </span>
         <svg

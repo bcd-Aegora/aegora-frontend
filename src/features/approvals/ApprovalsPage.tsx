@@ -23,6 +23,8 @@ import type { SessionRole } from "@/lib/auth/types";
 import { formatAmount, toNumber } from "@/lib/format";
 import { ApprovalDetail, type PendingDecision } from "./ApprovalDetail";
 import { ApprovalQueue } from "./ApprovalQueue";
+import { ApprovalToolbar } from "./ApprovalToolbar";
+import { DEFAULT_QUERY, isNarrowed, listApprovals, type ListingQuery } from "./approvalListing";
 import {
   decideApproval,
   replaceApprovals,
@@ -67,6 +69,7 @@ export function ApprovalsPage({
   // A failed load must never look like an empty queue: a reviewer would think nothing needs them.
   const [loadFailure, setLoadFailure] = useState<ApprovalFailure | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [query, setQuery] = useState<ListingQuery>(DEFAULT_QUERY);
   // Guards against a double click sending the same decision twice.
   const [submitting, setSubmitting] = useState(false);
 
@@ -103,14 +106,20 @@ export function ApprovalsPage({
   const earliestExpiry = [...waiting].sort((a, b) => a.expiresAt.localeCompare(b.expiresAt))[0]?.expiresAt;
 
   // Derived, so a decided request never leaves a stale selection behind.
-  const activeId = waiting.some((entry) => entry.id === focusId) ? focusId : (waiting[0]?.id ?? null);
-  const item = waiting.find((entry) => entry.id === activeId) ?? null;
+  const visible = useMemo(() => listApprovals(waiting, query), [waiting, query]);
+  const counts = {
+    all: waiting.length,
+    flagged: waiting.filter((entry) => entry.riskFlags.length > 0).length,
+    clear: waiting.filter((entry) => entry.riskFlags.length === 0).length,
+  };
+  const activeId = visible.some((entry) => entry.id === focusId) ? focusId : (visible[0]?.id ?? null);
+  const item = visible.find((entry) => entry.id === activeId) ?? null;
   const active = item && pending?.id === item.id ? pending : null;
 
   const moveFocus = (direction: 1 | -1) => {
-    if (waiting.length === 0) return;
-    const index = waiting.findIndex((entry) => entry.id === activeId);
-    const next = waiting[(index + direction + waiting.length) % waiting.length];
+    if (visible.length === 0) return;
+    const index = visible.findIndex((entry) => entry.id === activeId);
+    const next = visible[(index + direction + visible.length) % visible.length];
     setFocusId(next.id);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.getElementById(`approval-${next.id}`)?.scrollIntoView({
@@ -150,8 +159,8 @@ export function ApprovalsPage({
       return;
     }
     const decision = pending.kind;
-    const index = waiting.findIndex((entry) => entry.id === target.id);
-    const successor = waiting[index + 1] ?? waiting[index - 1];
+    const index = visible.findIndex((entry) => entry.id === target.id);
+    const successor = visible[index + 1] ?? visible[index - 1];
 
     if (!live) {
       decideApproval(target.id, decision, reviewer, note);
@@ -299,6 +308,16 @@ export function ApprovalsPage({
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)]">
           <ApprovalQueue
             waiting={waiting}
+            visible={visible}
+            toolbar={
+              <ApprovalToolbar
+                query={query}
+                onChange={(patch) => setQuery((current) => ({ ...current, ...patch }))}
+                counts={counts}
+                narrowed={isNarrowed(query)}
+                onClear={() => setQuery((current) => ({ ...current, search: "", risk: "ALL" }))}
+              />
+            }
             activeId={activeId}
             totalWaiting={totalWaiting}
             sameAsset={sameAsset}

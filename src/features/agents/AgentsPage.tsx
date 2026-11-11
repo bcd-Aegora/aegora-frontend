@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type CSSProperties, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { ApiClient } from "@/lib/api/client";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
@@ -7,21 +8,30 @@ import { can, WorkspacePermissions } from "@/lib/auth/permissions";
 import type { SessionRole } from "@/lib/auth/types";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Field } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Term } from "@/components/ui/Term";
 import { AgentCard } from "./AgentCard";
-import { AgentSeal } from "./AgentSeal";
 import { AgentToolbar } from "./AgentToolbar";
+import { validateAgentName } from "./agentName";
+import { NewAgentPanel } from "./NewAgentPanel";
 import { DEFAULT_QUERY, PAGE_SIZE, isNarrowed, listAgents, networksOf, type ListingQuery } from "./agentListing";
 import { FleetSummary } from "./FleetSummary";
 import { mapApiAgent } from "./mapApiAgent";
 import { INITIAL_AGENTS } from "./mockAgents";
 import type { Agent, AgentStatus } from "./types";
 
-type Feedback = { tone: "success" | "danger" | "warning"; text: string; field?: "name" } | null;
+type Feedback = {
+  tone: "success" | "danger" | "warning";
+  text: string;
+  field?: "name";
+  /** An optional next step shown after the message. */
+  link?: { href: string; label: string };
+} | null;
+
+/** A new agent has no policy yet, so the natural next step is its spending rules. */
+const NEXT_STEP_LINK = { href: "/policies", label: "Set its spending rules →" };
 
 function nextId(name: string): string {
   const slug = name
@@ -91,6 +101,7 @@ export function AgentsPage({
   const [justCreatedId, setJustCreatedId] = useState<string | null>(null);
   // The create form is on demand: the list is what people come here for.
   const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const newButtonRef = useRef<HTMLButtonElement>(null);
   const [confirmingRevoke, setConfirmingRevoke] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -150,6 +161,12 @@ export function AgentsPage({
 
   useEffect(() => {
     if (!justCreatedId) return;
+    // Bring the new card into view: the panel above it just closed, so the page may be scrolled past it.
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById(`agent-${justCreatedId}`)?.scrollIntoView({
+      behavior: reduce ? "auto" : "smooth",
+      block: "center",
+    });
     const timer = setTimeout(() => setJustCreatedId(null), NEW_AGENT_CUE_MS);
     return () => clearTimeout(timer);
   }, [justCreatedId]);
@@ -180,6 +197,7 @@ export function AgentsPage({
   const closeForm = () => {
     setCreating(false);
     setName("");
+    setCreateError(null);
     if (nameError) setFeedback(null);
     newButtonRef.current?.focus();
   };
@@ -187,18 +205,20 @@ export function AgentsPage({
   const onCreate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = name.trim();
-    if (trimmed.length < 2) {
-      setFeedback({ tone: "danger", field: "name", text: "Name the agent (at least 2 characters)." });
-      return;
-    }
-    if (agents.some((agent) => agent.name.toLowerCase() === trimmed.toLowerCase())) {
+    // The panel already blocks these, but Enter or a stale list can still get here, so check again.
+    const check = validateAgentName(
+      trimmed,
+      agents.map((agent) => agent.name),
+    );
+    if (!check.valid) {
       setFeedback({
         tone: "danger",
         field: "name",
-        text: `An agent named ${trimmed} already exists. Pick a different name.`,
+        text: check.message ?? "Name the agent (at least 2 characters).",
       });
       return;
     }
+    setCreateError(null);
 
     if (!live) {
       const created: Agent = {
@@ -215,6 +235,7 @@ export function AgentsPage({
       setFeedback({
         tone: "success",
         text: `Created ${trimmed}. Demo only: set NEXT_PUBLIC_API_BASE_URL to save to the backend.`,
+        link: NEXT_STEP_LINK,
       });
       return;
     }
@@ -230,10 +251,10 @@ export function AgentsPage({
       setAgents((current) => [mapped, ...current]);
       showNewest(mapped.id);
       setName("");
-      setFeedback({ tone: "success", text: `Created ${trimmed} via API.` });
+      setFeedback({ tone: "success", text: `Created ${trimmed} via API.`, link: NEXT_STEP_LINK });
     } catch (error) {
-      const failure = describeApiError(error, { mode: "saving", subject: "agents" });
-      setFeedback({ tone: failure.tone, text: failure.text });
+      // Keep the panel open with the name intact and say why, right next to the button.
+      setCreateError(describeApiError(error, { mode: "saving", subject: "agents" }).text);
     } finally {
       setBusyId(null);
     }
@@ -321,48 +342,23 @@ export function AgentsPage({
       {!loading || agents.length > 0 ? <FleetSummary counts={counts} /> : null}
 
       {canWrite && formOpen ? (
-        <form
-          id="new-agent-form"
-          onSubmit={onCreate}
-          onKeyDown={(event) => {
-            if (event.key === "Escape" && !emptyFleet) {
-              event.stopPropagation();
-              closeForm();
-            }
+        <NewAgentPanel
+          name={name}
+          onNameChange={(value) => {
+            setName(value);
+            // Typing means the earlier failure no longer describes what is in the field.
+            setCreateError(null);
+            if (nameError) setFeedback(null);
           }}
-          noValidate
-          aria-label="Register a new agent"
-          className="glass grid gap-4 rounded-[1.5rem] p-4 motion-safe:animate-[pop_200ms_var(--ease)_both] sm:p-5 md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-start md:gap-5"
-        >
-          <div className="hidden md:mt-7 md:block">
-            <AgentSeal name={name} status={name.trim() ? "ACTIVE" : undefined} size="md" />
-          </div>
-          <Field
-            label="New agent name"
-            name="name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="ResearchBot"
-            autoComplete="off"
-            autoFocus={!emptyFleet}
-            hint="Starts Active on Base Sepolia with a bounded test wallet. Policy still checks every payment it proposes."
-            error={nameError}
-          />
-          <div className="flex gap-2 md:mt-7">
-            {!emptyFleet ? (
-              <Button variant="ghost" className="flex-1 md:flex-none" onClick={closeForm}>
-                Cancel
-              </Button>
-            ) : null}
-            <Button
-              type="submit"
-              className="flex-1 md:flex-none"
-              disabled={busyId === "create" || loading}
-            >
-              {busyId === "create" ? "Creating…" : "Create agent"}
-            </Button>
-          </div>
-        </form>
+          onSubmit={onCreate}
+          onCancel={emptyFleet ? undefined : closeForm}
+          creating={busyId === "create"}
+          disabled={loading}
+          existingNames={agents.map((agent) => agent.name)}
+          fieldError={nameError}
+          submitError={createError}
+          autoFocus={!emptyFleet}
+        />
       ) : !canWrite ? (
         <Notice tone="warning">
           Your current demo role cannot create agents. Switch to Owner. Pause and revoke also require
@@ -372,7 +368,19 @@ export function AgentsPage({
 
       {(feedback && !nameError) || loadFailure ? (
         <div className="space-y-3">
-          {feedback && !nameError ? <Notice tone={feedback.tone}>{feedback.text}</Notice> : null}
+          {feedback && !nameError ? (
+            <Notice tone={feedback.tone}>
+              {feedback.text}
+              {feedback.link ? (
+                <>
+                  {" "}
+                  <Link href={feedback.link.href} className="font-semibold whitespace-nowrap underline underline-offset-2">
+                    {feedback.link.label}
+                  </Link>
+                </>
+              ) : null}
+            </Notice>
+          ) : null}
           {loadFailure && !loading ? (
             <Notice tone={loadFailure.tone}>
               <p>{loadFailure.text}</p>
@@ -438,6 +446,7 @@ export function AgentsPage({
           {visible.map((agent, index) => (
             <li
               key={agent.id}
+              id={`agent-${agent.id}`}
               className="rise flex min-w-0"
               style={{ "--i": Math.min(index, 6) } as CSSProperties}
             >

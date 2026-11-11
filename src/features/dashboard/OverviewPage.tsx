@@ -121,7 +121,7 @@ export function OverviewPage() {
           {asOf ? `As of ${asOf} UTC (latest request) · ` : ""}Sample data, no funds sent
         </p>
         <Card tone="featured" className="opal-edge !p-0">
-          <ul className="grid grid-cols-2 divide-[#e4e8f4]/90 max-lg:[&>li]:border-[#e4e8f4]/90 max-lg:[&>li:nth-child(even)]:border-l max-lg:[&>li:nth-child(n+3)]:border-t lg:grid-cols-4 lg:divide-x">
+          <ul className="grid grid-cols-2 divide-ink/5 max-lg:[&>li]:border-transparent max-lg:[&>li:nth-child(even)]:border-l max-lg:[&>li:nth-child(n+3)]:border-t lg:grid-cols-4 lg:divide-x">
             <li>
               <Stat bare label="Active agents" value={<CountUp value={activeAgents} />} hint={`${INITIAL_AGENTS.length} registered`} href="/agents" />
             </li>
@@ -173,7 +173,7 @@ export function OverviewPage() {
             }
           />
           <Card tone="attention" className="!p-0 overflow-hidden">
-            <ul className="divide-y divide-brand-indigo/10">
+            <ul className="divide-y divide-ink/5">
               {attention.map((item) => (
                 <li key={item.id}>
                   <Link
@@ -189,7 +189,7 @@ export function OverviewPage() {
                       </svg>
                     </span>
                     <p className="min-w-0 flex-1 basis-64 text-sm leading-snug">{item.text}</p>
-                    <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-white/80 px-3.5 text-sm font-semibold text-brand-indigo ring-1 ring-inset ring-brand-indigo/15 transition duration-200 ease-[var(--ease)] group-hover:bg-brand-indigo group-hover:text-white">
+                    <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-white/80 px-3.5 text-sm font-semibold text-brand-indigo ring-1 ring-inset ring-transparent transition duration-200 ease-[var(--ease)] group-hover:bg-brand-indigo group-hover:text-white">
                       {item.cta}
                       <span aria-hidden="true" className="transition-transform duration-200 ease-[var(--ease)] group-hover:translate-x-0.5">
                         →
@@ -242,7 +242,7 @@ export function OverviewPage() {
             {INITIAL_AGENTS.length === 0 ? (
               <EmptyState title="No agents yet" description="Create an agent on the Agents page. Until then, nothing can ask to pay." />
             ) : (
-            <ul className="divide-y divide-brand-indigo/10">
+            <ul className="divide-y divide-ink/5">
               {INITIAL_AGENTS.map((agent) => (
                 <li key={agent.id} className="space-y-2.5 px-4 py-3.5 transition-colors duration-200 hover:bg-white/60">
                   <div className="flex items-center justify-between gap-3">

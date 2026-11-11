@@ -29,4 +29,8 @@ export type ApiPreflightResult = Schemas["PreflightResponseDto"];
 
 export type ApiApproval = Schemas["ApprovalResponseDto"];
 
+export type ApiSettlePayment = Schemas["SettlePaymentDto"];
+export type ApiTransaction = Schemas["TransactionResponseDto"];
+export type TransactionStatus = ApiTransaction["status"];
+
 export type ApiErrorBody = Schemas["ApiErrorResponseDto"];

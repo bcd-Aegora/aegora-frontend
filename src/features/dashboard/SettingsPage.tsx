@@ -48,7 +48,7 @@ export function SettingsPage({ session }: { session: Session }) {
         </div>
         <StatusBadge tone="neutral">Demo session</StatusBadge>
       </Card>
-      <dl className="glass divide-y divide-brand-indigo/10 rounded-3xl">
+      <dl className="glass divide-y divide-ink/5 rounded-3xl">
         {rows.map(([label, value]) => (
           <div key={label} className="grid gap-0.5 px-4 py-3 sm:grid-cols-[11rem_1fr] sm:gap-4">
             <dt className="text-sm text-brand-muted">{label}</dt>
@@ -72,7 +72,7 @@ export function SettingsPage({ session }: { session: Session }) {
       </div>
       <div className="space-y-3">
         <h2 className="font-display text-lg font-semibold tracking-tight">Plain-language glossary</h2>
-        <dl className="glass divide-y divide-brand-indigo/10 rounded-3xl">
+        <dl className="glass divide-y divide-ink/5 rounded-3xl">
           {Object.values(GLOSSARY).map((entry) => (
             <div key={entry.term} className="grid gap-0.5 px-4 py-3 sm:grid-cols-[11rem_1fr] sm:gap-4">
               <dt className="text-sm font-semibold">{entry.term}</dt>

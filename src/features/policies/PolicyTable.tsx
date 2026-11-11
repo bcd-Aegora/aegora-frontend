@@ -1,3 +1,4 @@
+import { ListHeader } from "@/components/ui";
 import { POLICY_GRID, PolicyRow } from "./PolicyRow";
 import type { RowLoad } from "./policyListing";
 import type { AgentPolicy } from "./types";
@@ -16,15 +17,7 @@ const HEADINGS = ["Agent", "Status", "Version", "Daily budget", "Per-tx max", "R
 export function PolicyTable({ policies, load, canWrite, onOpen, onRetry }: Props) {
   return (
     <div>
-      <div
-        aria-hidden="true"
-        className={`hidden px-4 pb-2 text-xs font-semibold tracking-wide text-brand-muted uppercase ${POLICY_GRID}`}
-      >
-        {HEADINGS.map((heading) => (
-          <span key={heading}>{heading}</span>
-        ))}
-        <span />
-      </div>
+      <ListHeader grid={POLICY_GRID} headings={HEADINGS} />
       <ul className="space-y-2" aria-label="Agent policies">
         {policies.map((policy) => (
           <PolicyRow

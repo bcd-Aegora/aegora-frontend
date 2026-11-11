@@ -45,14 +45,14 @@ export function ActivityChart({ points, asset }: { points: readonly ActivityPoin
           <span>0</span>
         </div>
         <ol
-          className="relative flex h-44 min-w-0 flex-1 items-end gap-2 border-b border-brand-indigo/15 sm:gap-3"
+          className="relative flex h-44 min-w-0 flex-1 items-end gap-2 border-b border-ink/5 sm:gap-3"
           aria-label={`Today's ${points.length} requests, oldest first`}
         >
           {[0.25, 0.5, 0.75].map((line) => (
             <li
               key={line}
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 border-t border-dashed border-brand-indigo/10"
+              className="pointer-events-none absolute inset-x-0 border-t border-dashed border-ink/5"
               style={{ bottom: `${line * 100}%` }}
             />
           ))}

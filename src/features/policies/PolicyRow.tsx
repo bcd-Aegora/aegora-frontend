@@ -1,11 +1,11 @@
-import { Button, StatusBadge, type StatusTone } from "@/components/ui";
+import { Button, Monogram, ROW_INTERACTIVE, ROW_SURFACE, StatusBadge, type StatusTone } from "@/components/ui";
 import { useRef, type ReactNode } from "react";
 import { hasPolicy, type RowState } from "./policyListing";
 import type { AgentPolicy } from "./types";
 
 /** Eight columns on desktop; on mobile the row stacks and the limit cells are hidden. */
 export const POLICY_GRID =
-  "md:grid md:grid-cols-[minmax(0,2fr)_minmax(5.5rem,auto)_minmax(6.5rem,auto)_repeat(3,minmax(0,1fr))_minmax(7rem,auto)_auto] md:items-center md:gap-4";
+  "md:grid md:grid-cols-[minmax(0,2.8fr)_minmax(5.5rem,auto)_minmax(6.5rem,auto)_repeat(3,minmax(0,1fr))_minmax(7rem,auto)_auto] md:items-center md:gap-4";
 
 const AGENT_TONE: Record<AgentPolicy["agentStatus"], StatusTone> = {
   ACTIVE: "success",
@@ -76,11 +76,14 @@ export function PolicyRow({ policy, state, canWrite, onOpen, onRetry }: Props) {
         if (!trigger) return;
         onOpen(policy, trigger);
       }}
-      className={`glass-thin rounded-2xl p-4 transition md:cursor-pointer md:py-3 ${POLICY_GRID}`}
+      className={`${ROW_SURFACE} ${state ? "" : ROW_INTERACTIVE} ${POLICY_GRID}`}
     >
-      <div className="min-w-0">
-        <p className="truncate font-semibold">{policy.agentName}</p>
-        <p className="truncate font-mono text-xs text-brand-muted">{policy.agentId}</p>
+      <div className="flex min-w-0 items-center gap-3">
+        <Monogram name={policy.agentName} />
+        <div className="min-w-0">
+          <p className="truncate font-semibold tracking-tight">{policy.agentName}</p>
+          <p className="truncate font-mono text-xs text-brand-muted">{policy.agentId}</p>
+        </div>
       </div>
       <div className="mt-2 md:mt-0">
         <StatusBadge tone={AGENT_TONE[policy.agentStatus]}>{AGENT_LABEL[policy.agentStatus]}</StatusBadge>

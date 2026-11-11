@@ -50,7 +50,7 @@ function LifecycleTrack({ status }: { status: AgentStatus }) {
   return (
     <ol
       aria-label="Agent lifecycle: active and paused can swap freely; revoked is final"
-      className="inline-flex flex-wrap items-center gap-1 self-start rounded-full border border-brand-indigo/10 bg-white/60 p-0.5 text-[0.7rem]"
+      className="inline-flex flex-wrap items-center gap-1 self-start rounded-full border border-ink/5 bg-white/60 p-0.5 text-[0.7rem]"
     >
       {step("ACTIVE", "Active")}
       <li aria-hidden="true" className="text-brand-muted">⇄</li>
@@ -150,7 +150,7 @@ export function AgentCard({
 
       <p className="text-sm leading-relaxed text-brand-muted">{STATUS_EFFECT[agent.status]}</p>
 
-      <div className="space-y-4 border-t border-brand-indigo/10 pt-5">
+      <div className="space-y-4 border-t border-ink/5 pt-5">
         <Facts
           items={[
             { label: "Wallet", value: agent.walletLabel },
@@ -177,7 +177,7 @@ export function AgentCard({
               onCancelRevoke();
             }
           }}
-          className="rounded-xl border border-bad/30 bg-bad-soft p-4 text-sm text-bad-ink"
+          className="rounded-xl border border-transparent bg-bad-soft p-4 text-sm text-bad-ink"
         >
           <p className="font-semibold">Revoke {agent.name}? This cannot be undone.</p>
           <ul className="mt-2 list-disc space-y-1 pl-5">

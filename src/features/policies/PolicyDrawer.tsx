@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Button, Notice } from "@/components/ui";
+import { useState, type FormEvent } from "react";
+import { Button, Drawer, Notice } from "@/components/ui";
 import { PolicyCard } from "./PolicyCard";
 import type { Draft, DraftErrors } from "./policyDraft";
 import type { RowState } from "./policyListing";
@@ -31,10 +31,7 @@ type Props = {
   onClose: () => void;
 };
 
-/**
- * Right-side panel for one agent's policy. A native modal <dialog> supplies the focus trap, Escape and
- * backdrop. Mount it per agent (key by agentId) so local state never leaks between agents.
- */
+/** One agent's policy in the shared console Drawer. Mount it per agent (key by agentId) so local state never leaks. */
 export function PolicyDrawer({
   policy,
   state,
@@ -52,22 +49,7 @@ export function PolicyDrawer({
   onRetry,
   onClose,
 }: Props) {
-  const ref = useRef<HTMLDialogElement>(null);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
-  }, []);
-
-  // A modal dialog does not lock page scroll by itself.
-  useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, []);
 
   /** Closing with unsaved edits asks first; otherwise it closes straight away. */
   const requestClose = () => {
@@ -75,29 +57,8 @@ export function PolicyDrawer({
     else onClose();
   };
 
-  /**
-   * Safety net for closes the browser performs without going through onCancel (for example a
-   * second Escape press without user activation). Those skip requestClose, so the parent is told
-   * here. Does not re-open the dialog.
-   */
-  const handleNativeClose = () => {
-    if (!ref.current?.open) onClose();
-  };
-
   return (
-    <dialog
-      ref={ref}
-      aria-label={`Policy for ${policy.agentName}`}
-      onCancel={(event) => {
-        event.preventDefault();
-        requestClose();
-      }}
-      onClose={handleNativeClose}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) requestClose();
-      }}
-      className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-[40rem] overflow-y-auto border-l border-white/60 bg-brand-pearl p-0 text-ink shadow-2xl backdrop:bg-black/40"
-    >
+    <Drawer label={`Policy for ${policy.agentName}`} width="lg" onRequestClose={requestClose} onClosed={onClose}>
       <div className="p-4 sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-3">
           <p className="text-xs font-semibold tracking-wide text-brand-muted uppercase">Policy details</p>
@@ -151,6 +112,6 @@ export function PolicyDrawer({
           />
         )}
       </div>
-    </dialog>
+    </Drawer>
   );
 }

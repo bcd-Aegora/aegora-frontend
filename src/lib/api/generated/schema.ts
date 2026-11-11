@@ -245,6 +245,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/payments/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Settle a payment request after ALLOW (or approved REVIEW). Stub adapter only in this cut. */
+        post: operations["PaymentsController_settle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/payments/transactions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one settlement transaction by id */
+        get: operations["PaymentsController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/dev/bootstrap": {
         parameters: {
             query?: never;
@@ -410,6 +444,30 @@ export interface components {
         DecideApprovalDto: {
             /** @description Optional note recorded with the human decision */
             note?: string | null;
+        };
+        SettlePaymentDto: {
+            /** @description Payment request id from preflight */
+            paymentRequestId: string;
+        };
+        TransactionResponseDto: {
+            id: string;
+            workspaceId: string;
+            agentId: string;
+            paymentRequestId: string;
+            amountBaseUnits: string;
+            asset: string;
+            network: string;
+            providerId: string;
+            /** @enum {string} */
+            status: "CREATED" | "SUBMITTED" | "SETTLED" | "FAILED" | "UNCERTAIN";
+            settlementReference: string | null;
+            failureDetail: string | null;
+            createdBySubject: string;
+            correlationId: string | null;
+            submittedAt: string | null;
+            completedAt: string | null;
+            createdAt: string;
+            updatedAt: string;
         };
         ApiErrorDetailDto: {
             /**
@@ -802,6 +860,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApprovalResponseDto"];
+                };
+            };
+        };
+    };
+    PaymentsController_settle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettlePaymentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionResponseDto"];
+                };
+            };
+        };
+    };
+    PaymentsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionResponseDto"];
                 };
             };
         };

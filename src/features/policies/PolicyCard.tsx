@@ -184,7 +184,7 @@ export function PolicyCard({
                     ▾
                   </span>
                 </summary>
-                <ul className="grid gap-3 border-t border-brand-indigo/10 p-3">
+                <ul className="grid gap-3 border-t border-ink/5 p-3">
                   {older.map((version) => (
                     <li key={version.version} className="rounded-lg bg-brand-pearl/60 p-3">
                       <p className="text-sm font-semibold">
