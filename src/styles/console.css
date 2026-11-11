@@ -681,6 +681,45 @@
   transform: scale(0.97);
 }
 
+/* Collapsed: centered icon tiles — active is a quiet square, not a left-bar strip. */
+.console-backdrop[data-rail="collapsed"] .console-rail-scroll {
+  padding-inline: 0.55rem;
+}
+
+.console-backdrop[data-rail="collapsed"] .console-nav-link--rail {
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-inline: auto;
+  justify-content: center;
+  padding: 0;
+  border-radius: 12px;
+}
+
+.console-backdrop[data-rail="collapsed"] .console-nav-link--rail.console-nav-active {
+  box-shadow: none;
+  border-color: color-mix(in srgb, var(--role-accent) 32%, #192b781a);
+  background:
+    radial-gradient(circle at 30% 25%, #ffffffcc, transparent 55%),
+    color-mix(in srgb, var(--role-accent) 14%, #ffffff);
+  color: var(--role-accent);
+}
+
+.console-backdrop[data-rail="collapsed"] .console-nav-link--rail.console-nav-active .console-nav-icon svg {
+  color: var(--role-accent);
+}
+
+.console-backdrop[data-rail="collapsed"] .console-nav-link--rail:hover:not(.console-nav-active) {
+  background: #ffffffd8;
+  border-color: #192b7814;
+  box-shadow: none;
+}
+
+.console-backdrop[data-rail="collapsed"] .console-rail .console-nav-group {
+  padding-inline: 0;
+  display: grid;
+  place-items: center;
+}
+
 .console-backdrop .console-nav-icon {
   position: relative;
   display: grid;

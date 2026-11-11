@@ -15,6 +15,12 @@ describe("providerSlug", () => {
   it("caps the slug length", () => {
     assert.equal(providerSlug("a".repeat(200)).length, "prov_".length + 48);
   });
+
+  it("appends _unverified when the provider is not verified", () => {
+    assert.equal(providerSlug("Atlas", false), "prov_atlas_unverified");
+    assert.ok(providerSlug("a".repeat(200), false).endsWith("_unverified"));
+    assert.ok(providerSlug("a".repeat(200), false).length <= "prov_".length + 36 + "_unverified".length);
+  });
 });
 
 describe("buildLivePolicyRules", () => {

@@ -168,13 +168,8 @@ export function PreflightPage({
     if (!agentId) throw new Error("Pick an agent first.");
     if (!live) throw new Error("API is not configured.");
     // Local policy draft is optional: roles without policies:write reuse the agent’s active API policy.
-    if (!verified) {
-      throw new Error(
-        "The live API treats every provider as verified for now, so an unverified provider cannot be tested here. Tick “Provider is verified”, or run without NEXT_PUBLIC_API_BASE_URL to use the browser simulation.",
-      );
-    }
     const amountBaseUnits = displayToBaseUnits(amount.trim());
-    const providerId = providerSlug(provider);
+    const providerId = providerSlug(provider, verified);
     setBusy(true);
     try {
       const result = await api.preflight({
@@ -191,7 +186,7 @@ export function PreflightPage({
         agentName: agent,
         amountBaseUnits,
         provider: provider.trim(),
-        verified: true,
+        verified,
       });
       setEvidence(snapshot);
       setHistory((previous) => [...previous, snapshot]);
@@ -493,9 +488,11 @@ export function PreflightPage({
                 <CheckboxField
                   checked={verified}
                   onChange={(event) => setVerified(event.target.checked)}
-                  disabled={live}
                 >
-                  Provider is verified{live ? " (live trust stub always verified)" : " in this demonstration"}
+                  Provider is verified
+                  {live
+                    ? " (live stub: untick to send an `_unverified` provider id)"
+                    : " in this demonstration"}
                 </CheckboxField>
                 <div className="flex flex-wrap gap-2" aria-label="Example request presets">
                   <Button
@@ -516,11 +513,9 @@ export function PreflightPage({
                   >
                     Try 40.00 · REVIEW
                   </Button>
-                  {!live ? (
-                    <Button variant="secondary" onClick={() => setVerified(false)}>
-                      Try unverified provider
-                    </Button>
-                  ) : null}
+                  <Button variant="secondary" onClick={() => setVerified(false)}>
+                    Try unverified provider
+                  </Button>
                 </div>
                 {!live ? (
                   <SelectField
