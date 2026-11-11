@@ -1,9 +1,10 @@
 import Link from "next/link";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ComponentPropsWithRef, ReactNode } from "react";
 
 type Variant = "primary" | "approve" | "secondary" | "ghost" | "danger" | "dangerSolid" | "link";
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+/** React 19: `ref` is an ordinary prop, so callers can focus a button without forwardRef. */
+type ButtonProps = ComponentPropsWithRef<"button"> & {
   variant?: Variant;
   children: ReactNode;
 };

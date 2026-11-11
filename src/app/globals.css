@@ -359,6 +359,60 @@
   pointer-events: none;
 }
 
+/*
+ * Agent credential card. One pearl-to-ice surface; the status only changes the weight:
+ * Active gets a faint periwinkle glow at the top, Paused is flatter, Revoked is flat and quiet.
+ * isolation + z-index -1 keep the glow behind the content without wrapping every child.
+ */
+.agent-card {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid #ffffffb3;
+  background: linear-gradient(160deg, #ffffff 0%, var(--brand-pearl) 55%, var(--brand-ice) 100%);
+  box-shadow: var(--shadow-raise-1);
+}
+.agent-card[data-status="ACTIVE"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 8rem;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(24rem 8rem at 50% 0%, #b3c6fb59, transparent 70%);
+  pointer-events: none;
+}
+.agent-card[data-status="PAUSED"] {
+  background: linear-gradient(160deg, #ffffff 0%, var(--brand-pearl) 100%);
+}
+.agent-card[data-status="REVOKED"] {
+  background: #ffffffb8;
+  box-shadow: 0 8px 22px -12px #3a4aa826;
+}
+
+/* A just-created card carries a periwinkle ring. With reduced motion it simply holds until the cue ends. */
+.agent-new {
+  box-shadow:
+    0 0 0 3px #b3c6fb,
+    var(--shadow-raise-2);
+}
+@keyframes agent-new-ring {
+  from {
+    box-shadow:
+      0 0 0 6px #b3c6fb99,
+      var(--shadow-raise-2);
+  }
+  to {
+    box-shadow:
+      0 0 0 3px #b3c6fb00,
+      var(--shadow-raise-1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .agent-new {
+    animation: agent-new-ring 2s var(--ease) both;
+  }
+}
+
 /* The dark decision surface: depth from a light source at the top left, not from a flat fill. */
 .ink-surface {
   background:

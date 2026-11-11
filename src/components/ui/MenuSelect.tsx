@@ -1,0 +1,198 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { moveIndex, typeaheadIndex } from "./menuNav";
+
+export type MenuOption<T extends string> = { value: T; label: string };
+
+type Props<T extends string> = {
+  /** Names the control, e.g. "Sort". Shown on the pill as "Sort: Recently changed". */
+  label: string;
+  value: T;
+  options: readonly MenuOption<T>[];
+  onChange: (value: T) => void;
+  icon?: ReactNode;
+  /** Which edge of the pill the menu lines up with. */
+  align?: "left" | "right";
+  className?: string;
+};
+
+/** How long typed letters keep counting as one search before the buffer resets. */
+const TYPEAHEAD_RESET_MS = 600;
+
+function Check() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="m3.5 8.5 3 3 6-7" />
+    </svg>
+  );
+}
+
+/**
+ * A pill that opens a small listbox. Native <select> cannot be styled to match the chips, so this
+ * follows the WAI-ARIA listbox pattern: focus moves to the list, arrows/Home/End move the highlight,
+ * Enter or Space picks, Escape closes and returns focus to the pill, and letters jump by label.
+ */
+export function MenuSelect<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  icon,
+  align = "left",
+  className = "",
+}: Props<T>) {
+  const id = useId();
+  const listId = `${id}-list`;
+  const [open, setOpen] = useState(false);
+  const selectedIndex = Math.max(
+    0,
+    options.findIndex((option) => option.value === value),
+  );
+  const [active, setActive] = useState(selectedIndex);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const typed = useRef({ text: "", timer: 0 });
+
+  const openMenu = () => {
+    setActive(selectedIndex);
+    setOpen(true);
+  };
+  const closeMenu = (returnFocus: boolean) => {
+    setOpen(false);
+    if (returnFocus) buttonRef.current?.focus();
+  };
+  const choose = (index: number) => {
+    const option = options[index];
+    if (option) onChange(option.value);
+    closeMenu(true);
+  };
+
+  // Focus lives on the list while it is open so the arrow keys work.
+  useEffect(() => {
+    if (open) listRef.current?.focus();
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open]);
+
+  useEffect(() => {
+    const pending = typed.current;
+    return () => window.clearTimeout(pending.timer);
+  }, []);
+
+  const onListKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
+    const { key } = event;
+    if (key === "ArrowDown" || key === "ArrowUp" || key === "Home" || key === "End") {
+      event.preventDefault();
+      setActive((current) => moveIndex(current, key, options.length));
+    } else if (key === "Enter" || key === " ") {
+      event.preventDefault();
+      choose(active);
+    } else if (key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      closeMenu(true);
+    } else if (key === "Tab") {
+      setOpen(false);
+    } else if (key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      window.clearTimeout(typed.current.timer);
+      typed.current.text += key;
+      typed.current.timer = window.setTimeout(() => {
+        typed.current.text = "";
+      }, TYPEAHEAD_RESET_MS);
+      const match = typeaheadIndex(
+        options.map((option) => option.label),
+        typed.current.text,
+        active,
+      );
+      if (match >= 0) setActive(match);
+    }
+  };
+
+  const current = options[selectedIndex];
+
+  return (
+    <div ref={rootRef} className={`relative ${className}`.trim()}>
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        onClick={() => (open ? closeMenu(false) : openMenu())}
+        onKeyDown={(event) => {
+          if (!open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+            event.preventDefault();
+            openMenu();
+          }
+        }}
+        className="glass inline-flex min-h-11 w-full items-center gap-2 rounded-full border border-[#d5dcf0] px-4 text-sm text-brand-indigo transition hover:brightness-[1.02] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-indigo md:min-h-10"
+      >
+        {icon ? (
+          <span aria-hidden="true" className="shrink-0 text-brand-muted">
+            {icon}
+          </span>
+        ) : null}
+        <span className="min-w-0 flex-1 truncate text-left">
+          <span className="text-brand-muted">{label}: </span>
+          <span className="font-semibold">{current?.label}</span>
+        </span>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          className={`h-4 w-4 shrink-0 text-brand-muted transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="m4 6 4 4 4-4" />
+        </svg>
+      </button>
+
+      {open ? (
+        <ul
+          ref={listRef}
+          id={listId}
+          role="listbox"
+          tabIndex={-1}
+          aria-label={label}
+          aria-activedescendant={`${id}-opt-${active}`}
+          onKeyDown={onListKeyDown}
+          className={`glass-strong absolute z-30 mt-2 min-w-full w-max max-w-[min(20rem,calc(100vw-2rem))] rounded-2xl p-1.5 shadow-[var(--shadow-raise-3)] outline-none motion-safe:animate-[pop_160ms_var(--ease)_both] ${
+            align === "right" ? "right-0" : "left-0"
+          }`}
+        >
+          {options.map((option, index) => {
+            const selected = option.value === value;
+            return (
+              <li
+                key={option.value}
+                id={`${id}-opt-${index}`}
+                role="option"
+                aria-selected={selected}
+                onPointerEnter={() => setActive(index)}
+                onClick={() => choose(index)}
+                className={`flex min-h-11 cursor-pointer items-center justify-between gap-6 rounded-xl px-3 text-sm text-ink md:min-h-10 ${
+                  index === active ? "bg-brand-ice" : ""
+                } ${selected ? "font-semibold" : ""}`}
+              >
+                <span>{option.label}</span>
+                {selected ? <Check /> : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </div>
+  );
+}

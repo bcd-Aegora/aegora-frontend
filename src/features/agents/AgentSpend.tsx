@@ -11,14 +11,14 @@ import { toNumber } from "@/lib/format";
 export function AgentSpend({ agentId, agentName }: { agentId: string; agentName: string }) {
   const rules = INITIAL_POLICIES.find((p) => p.agentId === agentId)?.versions[0]?.rules;
   if (!rules) {
-    return <p className="mt-3 text-xs text-brand-muted">No policy published yet, so there is no budget to show.</p>;
+    return <p className="text-xs text-brand-muted">No policy published yet, so there is no budget to show.</p>;
   }
   const spent = INITIAL_TRANSACTIONS.filter(
     (tx) => tx.agentName === agentName && tx.outcome === "SETTLED" && tx.requestedAt.startsWith(DEMO_DAY),
   ).reduce((sum, tx) => sum + toNumber(tx.amount), 0);
   const limit = toNumber(rules.dailyBudget);
   return (
-    <div className="mt-3 max-w-sm">
+    <div className="rounded-2xl bg-white/70 p-4">
       <Meter
         label="Settled today vs daily budget"
         used={spent}

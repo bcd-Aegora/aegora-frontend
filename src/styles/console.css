@@ -1088,3 +1088,45 @@
     background: #ffffff;
   }
 }
+
+/* ---------- Overview polish ---------- */
+
+/* A calm pulse on the status dot while payments wait. Static under reduced motion. */
+@keyframes overview-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 #c48a1259; }
+  50% { box-shadow: 0 0 0 5px #c48a1200; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .console-backdrop .overview-pulse {
+    animation: overview-pulse 2.2s var(--ease) infinite;
+  }
+}
+
+/* Whole attention row is the link; the pill is its visual button. */
+.console-backdrop .attention-row {
+  transition: background-color 0.2s var(--ease);
+}
+.console-backdrop .attention-row:hover {
+  background: #fff8dd99;
+}
+
+/* KPI strip: numbers get a quiet lift on hover so each tile reads as a target. */
+.console-backdrop .console-overview .ui-stat {
+  transition: background-color 0.2s var(--ease);
+}
+.console-backdrop .console-overview a.ui-stat:hover {
+  background: #ffffffb3;
+}
+
+/* How it works: a hairline joins the three steps on wide screens. */
+@media (min-width: 768px) {
+  .console-backdrop .how-step:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 2.2rem;
+    right: -0.75rem;
+    width: 0.75rem;
+    height: 1px;
+    background: linear-gradient(90deg, #b3c6fb, #cab2f6);
+  }
+}

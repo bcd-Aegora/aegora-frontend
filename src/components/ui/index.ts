@@ -7,6 +7,7 @@ export { EmptyState } from "./EmptyState";
 export { Facts } from "./Facts";
 export { Field } from "./Field";
 export { FilterChips, type FilterOption } from "./FilterChips";
+export { MenuSelect, type MenuOption } from "./MenuSelect";
 export { Meter } from "./Meter";
 export { Notice } from "./Notice";
 export { PageHeader } from "./PageHeader";

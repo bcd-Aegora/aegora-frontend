@@ -48,6 +48,18 @@ export function OverviewPage() {
       label: `${tx.agentName} to ${tx.providerName}`,
     }));
   const chartAsset = today[0]?.asset ?? "USDC";
+  // Freshness of the figures below: the newest request in the ledger, not the wall clock.
+  const latest = points[points.length - 1]?.at;
+  const asOf = latest
+    ? new Date(latest).toLocaleString("en-US", {
+        timeZone: "UTC",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      })
+    : null;
 
   // Running total of settled spend through the day, for the sparkline next to "Spent today".
   const spendTrail = settled
@@ -104,7 +116,10 @@ export function OverviewPage() {
         budgetLabel={`Budget for ${policy.agentName}, policy v${policy.versions[0].version}. This bar only shows where you stand.`}
       />
 
-      <div className="rise" style={step(1)}>
+      <div className="rise space-y-2" style={step(1)}>
+        <p className="px-1 text-xs text-brand-muted tabular-nums">
+          {asOf ? `As of ${asOf} UTC (latest request) · ` : ""}Sample data, no funds sent
+        </p>
         <Card tone="featured" className="opal-edge !p-0">
           <ul className="grid grid-cols-2 divide-[#e4e8f4]/90 max-lg:[&>li]:border-[#e4e8f4]/90 max-lg:[&>li:nth-child(even)]:border-l max-lg:[&>li:nth-child(n+3)]:border-t lg:grid-cols-4 lg:divide-x">
             <li>
@@ -117,7 +132,8 @@ export function OverviewPage() {
                 value={
                   settledTotals.length <= 1 ? (
                     <>
-                      <CountUp value={settledTotals[0]?.[1] ?? 0} decimals={2} /> {settledTotals[0]?.[0] ?? chartAsset}
+                      <CountUp value={settledTotals[0]?.[1] ?? 0} decimals={2} />{" "}
+                      <span className="text-base font-semibold text-brand-muted">{settledTotals[0]?.[0] ?? chartAsset}</span>
                     </>
                   ) : (
                     formatTotals(settledTotals, chartAsset)
@@ -145,33 +161,40 @@ export function OverviewPage() {
         </Card>
       </div>
 
-      {points.length > 0 ? (
-        <div className="rise space-y-3" style={step(2)}>
-          <SectionHeading title="Today's requests" hint="One bar per request. Height is the amount; each bar opens its audit trail." />
-          <Card>
-            <ActivityChart points={points} asset={chartAsset} />
-          </Card>
-        </div>
-      ) : null}
-
       {attention.length > 0 ? (
         <div className="rise space-y-3" style={step(2)}>
-          <SectionHeading title="Needs attention" hint="Things only a person can resolve." />
-          <Card tone="attention" className="!p-0">
+          <SectionHeading
+            title="Needs attention"
+            hint="Things only a person can resolve."
+            action={
+              <span className="inline-flex items-center rounded-full bg-warn-soft px-2.5 py-1 text-xs font-bold text-warn-ink tabular-nums">
+                {attention.length} open
+              </span>
+            }
+          />
+          <Card tone="attention" className="!p-0 overflow-hidden">
             <ul className="divide-y divide-brand-indigo/10">
               {attention.map((item) => (
-                <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
-                  <p className="text-sm">
-                    <span aria-hidden="true" className="mr-2 text-warn">
-                      ▲
-                    </span>
-                    {item.text}
-                  </p>
+                <li key={item.id}>
                   <Link
                     href={item.href}
-                    className="inline-flex min-h-10 items-center text-sm font-semibold text-brand-indigo underline underline-offset-2"
+                    className="attention-row group flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 sm:px-5"
                   >
-                    {item.cta}
+                    <span
+                      aria-hidden="true"
+                      className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-warn-soft text-warn-ink shadow-[inset_0_1px_0_#ffffffb3]"
+                    >
+                      <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                        <path d="M8 3.5v5.5M8 12v.01" />
+                      </svg>
+                    </span>
+                    <p className="min-w-0 flex-1 basis-64 text-sm leading-snug">{item.text}</p>
+                    <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-white/80 px-3.5 text-sm font-semibold text-brand-indigo ring-1 ring-inset ring-brand-indigo/15 transition duration-200 ease-[var(--ease)] group-hover:bg-brand-indigo group-hover:text-white">
+                      {item.cta}
+                      <span aria-hidden="true" className="transition-transform duration-200 ease-[var(--ease)] group-hover:translate-x-0.5">
+                        →
+                      </span>
+                    </span>
                   </Link>
                 </li>
               ))}
@@ -180,8 +203,17 @@ export function OverviewPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
+      {points.length > 0 ? (
         <div className="rise space-y-3" style={step(3)}>
+          <SectionHeading title="Today's requests" hint="One bar per request. Height is the amount; each bar opens its audit trail." />
+          <Card>
+            <ActivityChart points={points} asset={chartAsset} />
+          </Card>
+        </div>
+      ) : null}
+
+      <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
+        <div className="rise space-y-3" style={step(4)}>
           <SectionHeading
             title="Recent requests"
             hint="The latest decisions, newest first."
@@ -196,7 +228,7 @@ export function OverviewPage() {
           </Card>
         </div>
 
-        <div className="rise space-y-3" style={step(4)}>
+        <div className="rise space-y-3" style={step(5)}>
           <SectionHeading
             title="Your agents"
             hint="Who can ask to spend right now."
@@ -212,11 +244,19 @@ export function OverviewPage() {
             ) : (
             <ul className="divide-y divide-brand-indigo/10">
               {INITIAL_AGENTS.map((agent) => (
-                <li key={agent.id} className="space-y-2 px-4 py-3">
+                <li key={agent.id} className="space-y-2.5 px-4 py-3.5 transition-colors duration-200 hover:bg-white/60">
                   <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold">{agent.name}</p>
-                      <p className="truncate text-xs text-brand-muted">{agent.network}</p>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[linear-gradient(135deg,#ece5ff,#dff0ff)] font-display text-sm font-bold text-brand-indigo shadow-[inset_0_1px_0_#ffffffcc]"
+                      >
+                        {agent.name.slice(0, 1).toUpperCase()}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold">{agent.name}</p>
+                        <p className="truncate text-xs text-brand-muted">{agent.network}</p>
+                      </div>
                     </div>
                     <StatusBadge tone={STATUS_TONE[agent.status]}>{STATUS_LABEL[agent.status]}</StatusBadge>
                   </div>

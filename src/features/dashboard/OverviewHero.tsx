@@ -49,20 +49,24 @@ export function OverviewHero({ pendingCount, otherAttentionCount, decisionCounts
       onPointerLeave={rest}
       className="console-overview-hero relative p-5 sm:p-8 lg:p-9"
     >
-      <div className="relative z-[1] grid items-center gap-8 xl:grid-cols-[minmax(0,1.15fr)_minmax(17rem,0.85fr)] xl:gap-10">
-        <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-6">
+      <div className="relative z-[1] grid items-center gap-7 xl:grid-cols-[minmax(0,1.3fr)_minmax(18.5rem,0.7fr)] xl:gap-9">
+        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-7">
           <div
-            className="h-32 w-32 shrink-0 sm:h-40 sm:w-40 lg:h-48 lg:w-48"
+            className="h-28 w-28 shrink-0 sm:h-36 sm:w-36 lg:h-40 lg:w-40"
             role="img"
             aria-label={AERI_LABELS[mood]}
           >
             <AeriMascot mood={mood} renderMode="auto" motion={gaze} />
           </div>
           <div className="min-w-0">
-            <p className="mb-2 text-[0.68rem] font-bold tracking-[0.14em] text-brand-indigo/70 uppercase">
+            <p className="mb-2.5 inline-flex items-center gap-2 text-[0.68rem] font-bold tracking-[0.14em] text-brand-indigo/70 uppercase">
+              <span
+                aria-hidden="true"
+                className={`h-1.5 w-1.5 rounded-full ${waiting ? "bg-warn" : clear ? "bg-ok" : "bg-warn"} ${waiting ? "overview-pulse" : ""}`}
+              />
               Workspace overview
             </p>
-            <h1 id="overview-title" className="font-display text-[1.75rem] leading-[1.08] tracking-tight sm:text-[2.35rem]">
+            <h1 id="overview-title" className="font-display text-[1.65rem] leading-[1.08] tracking-tight sm:text-[2.1rem]">
               {waiting
                 ? `${pendingCount} payment${pendingCount === 1 ? "" : "s"} need${pendingCount === 1 ? "s" : ""} your decision`
                 : clear
@@ -76,26 +80,21 @@ export function OverviewHero({ pendingCount, otherAttentionCount, decisionCounts
                   ? "No demo payment is waiting on you. Explore a request, its policy decision and its evidence."
                   : "A paused agent or a degraded provider can stop payments. See Needs attention below."}
             </p>
+            {/* The first action is whatever the approver most needs to do next. */}
             <div className="mt-5 flex flex-wrap gap-2.5">
               <Link
-                href="/preflight"
-                className="ui-button ui-button--primary inline-flex min-h-11 items-center rounded-xl px-5 text-sm font-semibold text-white"
+                href={waiting ? "/approvals" : "/preflight"}
+                className="ui-button ui-button--primary inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-5 text-sm font-semibold text-white"
               >
-                Try the policy simulator →
+                {waiting ? `Review ${pendingCount} waiting →` : "Try the policy simulator →"}
               </Link>
               <Link
-                href="/approvals"
-                className="ui-button ui-button--secondary glass inline-flex min-h-11 items-center rounded-xl px-5 text-sm font-semibold text-brand-indigo"
+                href={waiting ? "/preflight" : "/approvals"}
+                className="ui-button ui-button--secondary glass inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-5 text-sm font-semibold text-brand-indigo"
               >
-                {waiting ? `Review ${pendingCount} waiting` : "Open approvals"}
+                {waiting ? "Policy simulator" : "Open approvals"}
               </Link>
             </div>
-            <Link
-              href="/transactions"
-              className="mt-3.5 inline-flex min-h-9 items-center text-sm font-semibold text-brand-indigo underline underline-offset-4"
-            >
-              See all payments
-            </Link>
           </div>
         </div>
 
