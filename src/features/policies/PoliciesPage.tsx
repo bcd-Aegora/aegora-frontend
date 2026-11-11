@@ -78,6 +78,8 @@ export function PoliciesPage({
   // A failed agent-list load must not render as "No policies yet": the real state is unknown.
   const [loadFailure, setLoadFailure] = useState<ApiFailure | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  /** True once the current load run has started fetching policies; reset when a run starts. */
+  const [runFetched, setRunFetched] = useState(false);
 
   const [query, setQuery] = useState<ListingQuery>(() => parseQuery(searchParams));
   const [openId, setOpenId] = useState<string | null>(() => parseOpenAgent(searchParams));
@@ -86,7 +88,7 @@ export function PoliciesPage({
 
   const agentsRef = useRef(new Map<string, ApiAgent>());
   const triggerRef = useRef<HTMLElement | null>(null);
-  /** Bumped when a load run starts or ends, so retries from an older fleet can tell they are stale. */
+  /** Bumped when a load run starts and in the effect cleanup (not on natural completion), so retries from an older fleet can tell they are stale. */
   const runRef = useRef(0);
 
   /** Fetches one agent's policies and merges the result into state. Never throws. */
@@ -127,6 +129,7 @@ export function PoliciesPage({
     const isCancelled = () => cancelled;
     (async () => {
       setLoading(true);
+      setRunFetched(false);
       try {
         await api.bootstrapDemo();
         const agents = await api.listAgents();
@@ -139,6 +142,7 @@ export function PoliciesPage({
         setFeedback(null);
         setLoadFailure(null);
         setLoading(false);
+        setRunFetched(agents.length > 0);
         await mapWithConcurrency(agents, LOAD_CONCURRENCY, (agent) => loadAgentPolicy(agent, isCancelled));
       } catch (error) {
         if (!cancelled) {
@@ -159,7 +163,11 @@ export function PoliciesPage({
   useEffect(() => {
     const qs = toSearchString(query, openId);
     const path = window.location.pathname;
-    window.history.replaceState(null, "", qs ? `${path}?${qs}` : path);
+    try {
+      window.history.replaceState(null, "", qs ? `${path}?${qs}` : path);
+    } catch {
+      // URL mirroring is a convenience, losing it must not break the page.
+    }
   }, [query, openId]);
 
   // Give focus back to the row that opened the drawer once it has closed.
@@ -314,6 +322,14 @@ export function PoliciesPage({
   };
 
   const stillLoading = Object.values(rowLoad).filter((state) => state.kind === "loading").length;
+  const failedCount = Object.values(rowLoad).filter((state) => state.kind === "failed").length;
+  // Announced once, when the run's fetching has finished (not per agent).
+  const loadedMessage =
+    runFetched && !loading && stillLoading === 0
+      ? failedCount > 0
+        ? `Policies loaded. ${failedCount} couldn't load.`
+        : "Policies loaded."
+      : null;
 
   return (
     <section className="space-y-6">
@@ -341,9 +357,7 @@ export function PoliciesPage({
           </Notice>
         ) : null}
         {loading ? <Notice tone="info">Loading agents from API…</Notice> : null}
-        {!loading && stillLoading > 0 ? (
-          <Notice tone="info">Loading policies… {stillLoading} left.</Notice>
-        ) : null}
+        {loadedMessage ? <p className="sr-only">{loadedMessage}</p> : null}
         {feedback && !openPolicy ? <Notice tone={feedback.tone}>{feedback.text}</Notice> : null}
         {loadFailure && !loading ? (
           <Notice tone={loadFailure.tone}>
@@ -356,6 +370,11 @@ export function PoliciesPage({
           </Notice>
         ) : null}
       </div>
+
+      {/* Outside the live region: it changes once per agent and must not be announced each time. */}
+      {!loading && stillLoading > 0 ? (
+        <Notice tone="info">Loading policies… {stillLoading} left.</Notice>
+      ) : null}
 
       {policies.length > 0 ? (
         <PolicyToolbar
