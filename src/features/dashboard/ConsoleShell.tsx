@@ -10,7 +10,6 @@ import {
 import { BrandWordmark } from "@/components/brand/BrandWordmark";
 import { Button } from "@/components/ui/Button";
 import { ApiClient } from "@/lib/api/client";
-import { DEMO_ROLE_PROFILES } from "@/lib/auth/demo";
 import { signOutAction } from "@/lib/auth/actions";
 import {
   ROLE_THEME,
@@ -174,9 +173,6 @@ export function ConsoleShell({ session, children }: Props) {
                 <div className="min-w-0 leading-tight">
                   <p className="truncate text-sm font-semibold tracking-tight text-brand-indigo">
                     {session.workspaceName}
-                  </p>
-                  <p className="truncate text-xs text-brand-muted md:hidden">
-                    {userName} · {DEMO_ROLE_PROFILES[session.role].label}
                   </p>
                 </div>
               </div>

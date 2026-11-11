@@ -122,13 +122,13 @@
   height: 1.6rem;
   padding: 0;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--role-accent) 20%, #d5dcf0);
+  border: 1px solid #d5dcf0;
   background: linear-gradient(160deg, #ffffff, #f2f5ff);
-  color: var(--role-accent);
+  color: var(--brand-indigo);
   cursor: pointer;
   box-shadow:
     inset 0 1px 0 #fff,
-    0 6px 14px -8px color-mix(in srgb, var(--role-accent) 55%, transparent);
+    0 6px 14px -8px #192b7840;
   transition:
     transform 200ms var(--rail-ease),
     border-color 160ms var(--ease),
@@ -138,11 +138,11 @@
 
 .console-backdrop .console-rail-handle:hover {
   transform: scale(1.1);
-  border-color: color-mix(in srgb, var(--role-accent) 45%, #d5dcf0);
+  border-color: #b3bedd;
   background: #fff;
   box-shadow:
     inset 0 1px 0 #fff,
-    0 10px 20px -8px color-mix(in srgb, var(--role-accent) 65%, transparent);
+    0 10px 20px -8px #192b7850;
 }
 
 .console-backdrop .console-rail-handle:active {
@@ -150,7 +150,7 @@
 }
 
 .console-backdrop .console-rail-handle:focus-visible {
-  outline: 2px solid var(--role-accent);
+  outline: 2px solid var(--brand-indigo);
   outline-offset: 2px;
 }
 
@@ -215,7 +215,7 @@
   width: 1.5rem;
   height: 1px;
   border-radius: 1px;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--role-accent) 30%, #cfd6ec), transparent);
+  background: linear-gradient(90deg, transparent, #cfd6ec, transparent);
   opacity: 0;
   transform: translate(-50%, 2px);
   transition: opacity 200ms var(--ease);
@@ -254,7 +254,7 @@
   background: linear-gradient(160deg, #ffffff, #f6f8ff);
   box-shadow:
     inset 0 1px 0 #fff,
-    0 10px 22px -18px color-mix(in srgb, var(--role-accent) 50%, transparent);
+    0 10px 22px -18px #192b7833;
   transition:
     background var(--rail-dur) var(--rail-ease),
     border-color var(--rail-dur) var(--rail-ease),
@@ -674,7 +674,7 @@
 
 .console-backdrop .console-nav-link--rail:hover:not(.console-nav-active) {
   background: linear-gradient(100deg, #ffffffe6, #ffffff8c);
-  box-shadow: 0 8px 18px -16px color-mix(in srgb, var(--role-accent) 50%, transparent);
+  box-shadow: 0 8px 18px -16px #192b7828;
 }
 
 .console-backdrop .console-nav-link--rail:active {
