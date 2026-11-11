@@ -1,5 +1,5 @@
 import { Button, StatusBadge, type StatusTone } from "@/components/ui";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { hasPolicy, type RowState } from "./policyListing";
 import type { AgentPolicy } from "./types";
 
@@ -27,10 +27,11 @@ type Props = {
   onRetry: (agentId: string) => void;
 };
 
-function Money({ value, asset, network }: { value: string; asset: string; network: string }) {
+function Money({ label, value, asset, network }: { label: string; value: string; asset: string; network: string }) {
   return (
     <div className="hidden md:block">
       <p className="text-sm font-semibold tabular-nums">
+        <span className="sr-only">{label}: </span>
         {value} {asset}
       </p>
       <p className="text-xs text-brand-muted">{network}</p>
@@ -44,6 +45,8 @@ export function PolicyRow({ policy, state, canWrite, onOpen, onRetry }: Props) {
   const resolved = state === undefined;
   const real = resolved && hasPolicy(policy);
   const editable = canWrite && policy.agentStatus !== "REVOKED";
+  /* The action button is the focus target, so a drawer that closes can return focus to it. */
+  const actionRef = useRef<HTMLButtonElement>(null);
 
   let version: ReactNode;
   if (state?.kind === "loading") {
@@ -69,7 +72,9 @@ export function PolicyRow({ policy, state, canWrite, onOpen, onRetry }: Props) {
       onClick={(event) => {
         if (state?.kind === "loading" || state?.kind === "failed") return;
         if ((event.target as HTMLElement).closest("button")) return;
-        onOpen(policy, event.currentTarget);
+        const trigger = actionRef.current;
+        if (!trigger) return;
+        onOpen(policy, trigger);
       }}
       className={`glass-thin rounded-2xl p-4 transition md:cursor-pointer md:py-3 ${POLICY_GRID}`}
     >
@@ -89,14 +94,28 @@ export function PolicyRow({ policy, state, canWrite, onOpen, onRetry }: Props) {
               Daily {current.rules.dailyBudget} {current.rules.asset} · {current.rules.network}
             </p>
           </div>
-          <Money value={current.rules.dailyBudget} asset={current.rules.asset} network={current.rules.network} />
-          <Money value={current.rules.perTxMax} asset={current.rules.asset} network={current.rules.network} />
           <Money
+            label="Daily budget"
+            value={current.rules.dailyBudget}
+            asset={current.rules.asset}
+            network={current.rules.network}
+          />
+          <Money
+            label="Per-transaction max"
+            value={current.rules.perTxMax}
+            asset={current.rules.asset}
+            network={current.rules.network}
+          />
+          <Money
+            label="Review above"
             value={current.rules.approvalThreshold}
             asset={current.rules.asset}
             network={current.rules.network}
           />
-          <p className="hidden text-sm md:block">{current.anchored ? "On-chain" : "Not committed"}</p>
+          <p className="hidden text-sm md:block">
+            <span className="sr-only">Evidence: </span>
+            {current.anchored ? "On-chain" : "Not committed"}
+          </p>
         </>
       ) : (
         <>
@@ -110,6 +129,7 @@ export function PolicyRow({ policy, state, canWrite, onOpen, onRetry }: Props) {
 
       <div className="mt-3 md:mt-0 md:justify-self-end">
         <Button
+          ref={actionRef}
           variant="secondary"
           className="w-full md:w-auto"
           disabled={state?.kind === "loading"}
