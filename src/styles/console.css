@@ -1,6 +1,8 @@
-/* Premium light console — landing-adjacent opal world, calm work UI. */
+/* Premium light console — landing-adjacent opal world, calm work UI.
+   Role themes set --role-* on .console-backdrop[data-demo-role]. */
 .console-backdrop {
-  --console-rail-w: 15rem;
+  --console-rail-w: 15.5rem;
+  --console-rail-w-collapsed: 4.5rem;
   --console-banner-h: 1.8125rem; /* matches .console-demo-banner py-1.5 + text-xs */
   --console-header-h: 3.5rem;
   --console-chrome-h: calc(var(--console-banner-h) + var(--console-header-h));
@@ -9,19 +11,30 @@
   --console-surface: #ffffff;
   --console-pearl: linear-gradient(160deg, #ffffff 0%, #f8faff 42%, #eef3ff 100%);
   --console-pearl-strong: linear-gradient(155deg, #ffffff 0%, #f5f8ff 48%, #ebeffe 100%);
+  --role-accent: var(--brand-indigo);
+  --role-accent-hover: var(--brand-indigo-hover);
+  --role-wash: radial-gradient(42rem 28rem at 8% -4%, #b3c6fb55, transparent 58%),
+    radial-gradient(36rem 24rem at 92% 8%, #93c5fd40, transparent 55%),
+    radial-gradient(40rem 30rem at 70% 100%, #a4e8f640, transparent 60%);
+  --role-banner-bg: linear-gradient(180deg, #fff9ec, #fff3c8e6);
+  --role-banner-fg: var(--warn-ink);
+  --role-rail-glow: radial-gradient(16rem 12rem at 0% 0%, #a4e8f622, transparent 65%),
+    radial-gradient(14rem 14rem at 100% 18%, #93c5fd28, transparent 60%);
   position: relative;
   isolation: isolate;
-  background:
-    radial-gradient(42rem 28rem at 8% -4%, #b3c6fb55, transparent 58%),
-    radial-gradient(36rem 24rem at 92% 8%, #cab2f648, transparent 55%),
-    radial-gradient(40rem 30rem at 70% 100%, #a4e8f640, transparent 60%),
-    var(--opal-wash);
+  background: var(--role-wash), var(--opal-wash);
+  /* Keep body ink on brand indigo; role accent is for chips/nav only. */
   color: var(--brand-indigo);
+  transition: background 280ms var(--ease);
+}
+
+.console-backdrop[data-rail="collapsed"] {
+  --console-rail-w: var(--console-rail-w-collapsed);
 }
 
 @media (min-width: 1024px) {
-  .console-backdrop {
-    --console-rail-w: 16rem;
+  .console-backdrop[data-rail="expanded"] {
+    --console-rail-w: 16.25rem;
   }
 }
 
@@ -45,6 +58,7 @@
     display: grid;
     grid-template-columns: var(--console-rail-w) minmax(0, 1fr);
     align-items: start;
+    transition: grid-template-columns 280ms var(--ease);
   }
 }
 
@@ -59,12 +73,23 @@
     z-index: 20;
     display: flex;
     flex-direction: column;
+    width: var(--console-rail-w);
     height: calc(100dvh - var(--console-banner-h));
     max-height: calc(100dvh - var(--console-banner-h));
     overflow: hidden;
-    border-right: 1px solid #d5dcf2;
-    background: linear-gradient(180deg, #f7f9fff5 0%, #eef3fff0 100%);
-    box-shadow: inset -1px 0 0 #ffffffb8;
+    border-right: 1px solid color-mix(in srgb, var(--role-accent) 14%, #d5dcf2);
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--role-accent) 5%, #fbfcfff8) 0%,
+      #f3f6fff2 100%
+    );
+    box-shadow:
+      inset -1px 0 0 #ffffffb8,
+      8px 0 28px -24px color-mix(in srgb, var(--role-accent) 35%, transparent);
+    transition:
+      width 280ms var(--ease),
+      border-color 220ms var(--ease),
+      background 280ms var(--ease);
   }
 }
 
@@ -72,33 +97,93 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background:
-    radial-gradient(16rem 12rem at 0% 0%, #a4e8f622, transparent 65%),
-    radial-gradient(14rem 14rem at 100% 18%, #cab2f628, transparent 60%);
+  background: var(--role-rail-glow);
+  transition: background 280ms var(--ease);
+}
+
+.console-backdrop .console-rail-brand-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  min-height: var(--console-header-h);
+  padding: 0.55rem 0.7rem 0.35rem;
+}
+
+.console-backdrop[data-rail="collapsed"] .console-rail-brand-row {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.45rem 0.4rem;
 }
 
 .console-backdrop .console-rail-brand {
   display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  padding: 0 0.35rem;
+}
+
+.console-backdrop[data-rail="collapsed"] .console-rail-brand {
+  flex: 0;
+  justify-content: center;
+  padding: 0;
+}
+
+.console-backdrop .console-rail-toggle {
+  display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  min-height: var(--console-header-h);
-  padding: 0 0.55rem;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--role-accent) 18%, #d5dcf0);
+  background: linear-gradient(160deg, #ffffff, #f4f7ff);
+  color: var(--role-accent);
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 #fff;
+  transition:
+    background 160ms var(--ease),
+    border-color 160ms var(--ease),
+    color 160ms var(--ease),
+    box-shadow 160ms var(--ease);
+}
+
+.console-backdrop .console-rail-toggle:hover {
+  border-color: color-mix(in srgb, var(--role-accent) 34%, #d5dcf0);
+  background: #fff;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 8px 16px -14px color-mix(in srgb, var(--role-accent) 45%, transparent);
+}
+
+.console-backdrop .console-rail-toggle:focus-visible {
+  outline: 2px solid var(--role-accent);
+  outline-offset: 2px;
 }
 
 .console-backdrop .console-rail-scroll {
   position: relative;
   z-index: 1;
-  display: flex;
+  display: block;
   min-height: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: 1.15rem;
+  flex: 1 1 auto;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 0.75rem 1.15rem;
+  padding: 0.25rem 0.7rem 0.85rem;
+  scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: #b3c6fb transparent;
+  scrollbar-color: color-mix(in srgb, var(--role-accent) 35%, transparent) transparent;
+}
+
+.console-backdrop[data-rail="collapsed"] .console-rail-scroll {
+  padding-inline: 0.45rem;
 }
 
 .console-backdrop .console-rail-scroll::-webkit-scrollbar {
@@ -107,20 +192,141 @@
 
 .console-backdrop .console-rail-scroll::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: #b3c6fb88;
+  background: color-mix(in srgb, var(--role-accent) 32%, transparent);
+}
+
+.console-backdrop .console-rail-footer {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex-shrink: 0;
+  gap: 0.65rem;
+  padding: 0 0.7rem 1rem;
+  border-top: 1px solid #192b7812;
+  background: linear-gradient(180deg, transparent, #f3f6fff5 28%);
+}
+
+.console-backdrop[data-rail="collapsed"] .console-rail-footer {
+  padding-inline: 0.45rem;
+}
+
+.console-backdrop .console-rail-identity {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0.85rem 0.9rem;
+  border-radius: 14px;
+  border: 1px solid #192b781a;
+  background: linear-gradient(165deg, #fffffffa, #e5effff0);
+  box-shadow:
+    inset 0 1px 0 #fffffff5,
+    0 12px 28px -22px #192b7830;
+}
+
+.console-backdrop .console-rail-identity--collapsed {
+  place-items: center;
+  padding: 0.55rem 0.3rem;
+  gap: 0.35rem;
+}
+
+.console-backdrop .console-rail-user {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.console-backdrop .console-user-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--role-accent) 20%, #192b781a);
+  background: color-mix(in srgb, var(--role-accent) 10%, #ffffff);
+  color: var(--role-accent);
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+}
+
+.console-backdrop .console-user-avatar--sm {
+  width: 1.9rem;
+  height: 1.9rem;
+  font-size: 0.62rem;
+}
+
+.console-backdrop .console-rail-identity-copy {
+  margin: 0;
+  min-width: 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--brand-muted);
+}
+
+.console-backdrop .console-rail-identity-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--display);
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--brand-indigo);
+}
+
+.console-backdrop .console-rail-identity-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+}
+
+.console-backdrop .console-rail-identity-role {
+  font-size: 0.7rem;
+  color: var(--brand-muted);
+}
+
+.console-backdrop .console-network-chip .stage-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand-cyan);
+  flex-shrink: 0;
 }
 
 .console-backdrop .console-rail-footnote {
-  margin-top: auto;
   flex-shrink: 0;
-  border-radius: 14px;
-  padding: 0.8rem 0.9rem;
-  border: 1px solid #d9dff4;
-  background: linear-gradient(145deg, #ffffffd8, #eef2ffcc);
+  border-radius: 12px;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #192b7814;
+  background: #ffffffc8;
   color: var(--brand-muted);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   line-height: 1.45;
-  box-shadow: inset 0 1px 0 #fffffff0;
+}
+
+.console-backdrop .console-rail-footnote--collapsed {
+  display: grid;
+  place-items: center;
+  padding: 0.65rem 0;
+  border-radius: 12px;
+}
+
+.console-backdrop .console-rail-net-dot {
+  display: block;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--role-accent);
+  opacity: 0.75;
+}
+
+/* Avoid width flash before localStorage preference hydrates. */
+.console-backdrop:not(.console-rail-ready) .console-shell,
+.console-backdrop:not(.console-rail-ready) .console-rail {
+  transition: none;
 }
 
 .console-backdrop .console-network-chip {
@@ -180,10 +386,41 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  border-bottom: 1px solid color-mix(in srgb, var(--warn) 18%, transparent);
-  background: linear-gradient(180deg, #fff9ec, #fff3c8e6);
-  color: var(--warn-ink);
+  border-bottom: 1px solid #192b7814;
+  background: var(--role-banner-bg);
+  color: var(--role-banner-fg);
   letter-spacing: 0.01em;
+  transition:
+    background 280ms var(--ease),
+    color 220ms var(--ease);
+}
+
+.console-backdrop .console-banner-role {
+  font-weight: 650;
+  color: var(--role-accent);
+}
+
+.console-backdrop .console-role-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 8px;
+  padding: 0.28rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--role-accent) 22%, #192b781a);
+  background: color-mix(in srgb, var(--role-accent) 8%, #ffffff);
+  color: var(--role-accent);
+  font-size: 0.64rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.console-backdrop .console-role-chip::before {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: var(--role-accent);
 }
 
 .console-backdrop :is(.glass, .glass-strong, .glass-thin) {
@@ -268,21 +505,25 @@
 
 .console-backdrop .console-nav-active {
   border-color: transparent;
-  background: linear-gradient(135deg, #192b78, #2a3f96);
+  background: linear-gradient(
+    135deg,
+    var(--role-accent),
+    var(--role-accent-hover)
+  );
   color: #fff;
   box-shadow:
     inset 0 1px 0 #ffffff2e,
-    0 10px 20px -12px #192b7870;
+    0 10px 20px -12px color-mix(in srgb, var(--role-accent) 55%, transparent);
 }
 
 .console-backdrop .console-nav-active svg {
-  color: #d9dff8;
+  color: #ffffffd0;
 }
 
 .console-backdrop .console-nav-link:hover:not(.console-nav-active) {
   background: #ffffffd0;
   border-color: #d9dff4;
-  color: var(--brand-indigo);
+  color: var(--role-accent);
 }
 
 .console-backdrop .console-nav-group {
@@ -290,7 +531,11 @@
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: #5b6ca8;
+  color: color-mix(in srgb, var(--role-accent) 55%, #64748b);
+}
+
+.console-backdrop .console-nav-link:not(.console-nav-active) {
+  color: #2f3f78;
 }
 
 .console-backdrop .ui-button {

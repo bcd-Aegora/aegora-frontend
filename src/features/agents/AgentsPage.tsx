@@ -3,6 +3,8 @@
 import { FormEvent, useEffect, useId, useMemo, useState } from "react";
 import { ApiClient } from "@/lib/api/client";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
+import { can, WorkspacePermissions } from "@/lib/auth/permissions";
+import type { SessionRole } from "@/lib/auth/types";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
@@ -34,8 +36,10 @@ const FILTERS: readonly (AgentStatus | "ALL")[] = ["ALL", "ACTIVE", "PAUSED", "R
 
 export function AgentsPage({
   workspaceId = "ws_demo",
+  role = "owner",
 }: {
   workspaceId?: string;
+  role?: SessionRole;
 }) {
   const api = useMemo(
     () =>
@@ -43,6 +47,8 @@ export function AgentsPage({
     [workspaceId],
   );
   const live = api.isConfigured();
+  const canWrite = can(role, WorkspacePermissions.AGENTS_WRITE);
+  const canLifecycle = can(role, WorkspacePermissions.AGENTS_LIFECYCLE);
 
   const errorId = useId();
   const [agents, setAgents] = useState<Agent[]>(live ? [] : INITIAL_AGENTS);
@@ -232,25 +238,31 @@ export function AgentsPage({
         }))}
       />
 
-      <form
-        onSubmit={onCreate}
-        noValidate
-        className="glass-strong opal-edge grid gap-3 rounded-[1.35rem] p-5 md:grid-cols-[1fr_auto] md:items-end"
-      >
-        <Field
-          label="New agent name"
-          name="name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder="ResearchBot"
-          autoComplete="off"
-          hint="New agents start Active on Base Sepolia with a bounded test wallet."
-          error={nameError}
-        />
-        <Button type="submit" className="w-full md:w-auto" disabled={busyId === "create" || loading}>
-          Create agent
-        </Button>
-      </form>
+      {canWrite ? (
+        <form
+          onSubmit={onCreate}
+          noValidate
+          className="glass-strong opal-edge grid gap-3 rounded-[1.35rem] p-5 md:grid-cols-[1fr_auto] md:items-end"
+        >
+          <Field
+            label="New agent name"
+            name="name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="ResearchBot"
+            autoComplete="off"
+            hint="New agents start Active on Base Sepolia with a bounded test wallet."
+            error={nameError}
+          />
+          <Button type="submit" className="w-full md:w-auto" disabled={busyId === "create" || loading}>
+            Create agent
+          </Button>
+        </form>
+      ) : (
+        <Notice tone="info">
+          Your demo role cannot create agents. Switch to Owner to register one.
+        </Notice>
+      )}
 
       <div id={errorId} className="min-h-5">
         {feedback && !nameError ? <Notice tone={feedback.tone}>{feedback.text}</Notice> : null}
@@ -291,6 +303,7 @@ export function AgentsPage({
                 agent={agent}
                 confirming={confirmingRevoke === agent.id}
                 busy={busyId === agent.id}
+                canLifecycle={canLifecycle}
                 onSetStatus={(status) => void setStatus(agent, status)}
                 onAskRevoke={() => setConfirmingRevoke(agent.id)}
                 onCancelRevoke={() => setConfirmingRevoke(null)}

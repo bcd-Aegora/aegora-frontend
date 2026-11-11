@@ -5,6 +5,8 @@ import { Button, EmptyState, Notice, PageHeader, StatusBadge, Term } from "@/com
 import { ApiClient } from "@/lib/api/client";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
 import type { ApiPolicyRules } from "@/lib/api/types";
+import { can, WorkspacePermissions } from "@/lib/auth/permissions";
+import type { SessionRole } from "@/lib/auth/types";
 import { shortHash } from "@/lib/format";
 import {
   DEFAULT_DISPLAY_LIMITS,
@@ -27,13 +29,20 @@ import type { AgentPolicy, PolicyVersion } from "./types";
 
 type Feedback = { tone: "success" | "danger" | "info" | "warning"; text: string } | null;
 
-export function PoliciesPage({ workspaceId = "ws_demo" }: { workspaceId?: string }) {
+export function PoliciesPage({
+  workspaceId = "ws_demo",
+  role = "owner",
+}: {
+  workspaceId?: string;
+  role?: SessionRole;
+}) {
   const api = useMemo(
     () =>
       new ApiClient({ workspaceId }),
     [workspaceId],
   );
   const live = api.isConfigured();
+  const canWrite = can(role, WorkspacePermissions.POLICIES_WRITE);
 
   const [policies, setPolicies] = useState<AgentPolicy[]>(live ? [] : INITIAL_POLICIES);
   /** Last known API rules per agent — used to preserve allowlists on publish. */
@@ -197,6 +206,11 @@ export function PoliciesPage({ workspaceId = "ws_demo" }: { workspaceId?: string
       />
 
       <div className="min-h-5" aria-live="polite">
+        {!canWrite ? (
+          <Notice tone="info">
+            Your demo role can view policies but cannot publish new versions.
+          </Notice>
+        ) : null}
         {loading ? <Notice tone="info">Loading policies from API…</Notice> : null}
         {feedback ? <Notice tone={feedback.tone}>{feedback.text}</Notice> : null}
         {loadFailure && !loading ? (
@@ -224,6 +238,7 @@ export function PoliciesPage({ workspaceId = "ws_demo" }: { workspaceId?: string
                 policy={policy}
                 isEditing={editing === policy.agentId}
                 busy={busyId === policy.agentId}
+                canWrite={canWrite}
                 draft={draft}
                 errors={errors}
                 onStartEdit={() => startEdit(policy)}

@@ -65,7 +65,11 @@ export class ApiClient {
     return this.baseUrl;
   }
 
-  async bootstrapDemo(): Promise<{ workspaceId: string; userSubject: string }> {
+  async bootstrapDemo(): Promise<{
+    workspaceId: string;
+    userSubject: string;
+    memberships?: ReadonlyArray<{ userSubject: string; role: string }>;
+  }> {
     return this.request("POST", "/v1/dev/bootstrap");
   }
 

@@ -25,6 +25,8 @@ type Props = {
   policy: AgentPolicy;
   isEditing: boolean;
   busy: boolean;
+  /** UX only — backend still enforces policies:write. */
+  canWrite?: boolean;
   draft: Draft;
   errors: DraftErrors;
   onStartEdit: () => void;
@@ -38,6 +40,7 @@ export function PolicyCard({
   policy,
   isEditing,
   busy,
+  canWrite = true,
   draft,
   errors,
   onStartEdit,
@@ -46,7 +49,7 @@ export function PolicyCard({
   onPublish,
 }: Props) {
   const [current, ...older] = policy.versions;
-  const editable = policy.agentStatus !== "REVOKED";
+  const editable = canWrite && policy.agentStatus !== "REVOKED";
   const isFirst = current.version === 0;
   const nextVersion = isFirst ? 1 : current.version + 1;
   return (

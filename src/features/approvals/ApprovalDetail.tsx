@@ -13,6 +13,8 @@ type Props = {
   note: string;
   noteError: string | null;
   submitting: boolean;
+  /** UX only — backend still enforces approvals:decide. */
+  canDecide?: boolean;
   onNoteChange: (value: string) => void;
   onBegin: (kind: "APPROVED" | "REJECTED") => void;
   onCancel: () => void;
@@ -26,6 +28,7 @@ export function ApprovalDetail({
   note,
   noteError,
   submitting,
+  canDecide = true,
   onNoteChange,
   onBegin,
   onCancel,
@@ -146,7 +149,7 @@ export function ApprovalDetail({
                     </Button>
                   </div>
                 </form>
-              ) : (
+              ) : canDecide ? (
                 <>
                   <div className="grid gap-2 text-sm sm:grid-cols-2">
                     <p className="rounded-xl border border-ok/30 bg-ok-soft px-3.5 py-3 text-ok-ink">
@@ -176,6 +179,10 @@ export function ApprovalDetail({
                     </Button>
                   </div>
                 </>
+              ) : (
+                <p className="text-sm text-brand-muted">
+                  Your demo role can inspect this request but cannot approve or reject it.
+                </p>
               )}
             </div>
           </article>

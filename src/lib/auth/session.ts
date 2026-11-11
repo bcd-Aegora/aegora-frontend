@@ -1,4 +1,5 @@
-import type { Session } from "./types";
+import type { Session, SessionRole } from "./types";
+import { isSessionRole } from "./demo";
 
 /** Demo stub cookie — not production security. Replace when backend auth lands. */
 export const SESSION_COOKIE = "aegora_session";
@@ -62,7 +63,8 @@ export function decodeSession(raw: string | undefined): Session | null {
       typeof parsed.email !== "string" ||
       typeof parsed.workspaceId !== "string" ||
       typeof parsed.workspaceName !== "string" ||
-      parsed.role !== "owner"
+      typeof parsed.role !== "string" ||
+      !isSessionRole(parsed.role)
     ) {
       return null;
     }
@@ -71,7 +73,7 @@ export function decodeSession(raw: string | undefined): Session | null {
       email: parsed.email,
       workspaceId: parsed.workspaceId,
       workspaceName: parsed.workspaceName,
-      role: "owner",
+      role: parsed.role as SessionRole,
     };
   } catch {
     return null;

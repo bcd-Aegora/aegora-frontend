@@ -8,5 +8,11 @@ export const metadata: Metadata = { title: "Approvals — Aegora" };
 export default async function Page() {
   const session = await getSession();
   if (!session) redirect("/login?next=/approvals");
-  return <ApprovalsPage reviewer={session.email} />;
+  return (
+    <ApprovalsPage
+      reviewer={session.email}
+      workspaceId={session.workspaceId}
+      role={session.role}
+    />
+  );
 }

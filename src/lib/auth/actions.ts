@@ -2,9 +2,10 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { DEMO_LOGIN } from "./demo";
-import { encodeSession, safeNextPath, SESSION_COOKIE } from "./session";
-import type { Session } from "./types";
+import { revalidatePath } from "next/cache";
+import { DEMO_LOGIN, DEMO_ROLE_PROFILES, isSessionRole } from "./demo";
+import { encodeSession, safeNextPath, SESSION_COOKIE, decodeSession } from "./session";
+import type { Session, SessionRole } from "./types";
 import { validateSignIn, validateSignUp } from "./validation";
 
 const COOKIE_OPTIONS = {
@@ -19,13 +20,18 @@ async function writeSession(session: Session) {
   store.set(SESSION_COOKIE, encodeSession(session), COOKIE_OPTIONS);
 }
 
-function demoSession(email: string, workspaceName: string): Session {
+function demoSession(
+  role: SessionRole,
+  workspaceName: string,
+  workspaceId = "ws_demo",
+): Session {
+  const profile = DEMO_ROLE_PROFILES[role];
   return {
-    userId: "user_demo",
-    email: email.trim().toLowerCase(),
-    workspaceId: "ws_demo",
+    userId: profile.userId,
+    email: profile.email,
+    workspaceId,
     workspaceName,
-    role: "owner",
+    role,
   };
 }
 
@@ -35,14 +41,14 @@ export async function signInAction(formData: FormData): Promise<{ error: string 
   const next = safeNextPath(String(formData.get("next") || "") || null);
   const error = validateSignIn({ email, password });
   if (error) return { error };
-  await writeSession(demoSession(email, "Demo workspace"));
+  await writeSession(demoSession("owner", "Demo workspace"));
   redirect(next);
 }
 
 /** One-click demo session — skips typing credentials. */
 export async function enterDemoAction(formData: FormData): Promise<void> {
   const next = safeNextPath(String(formData.get("next") || "") || null);
-  await writeSession(demoSession(DEMO_LOGIN.email, DEMO_LOGIN.workspaceName));
+  await writeSession(demoSession("owner", DEMO_LOGIN.workspaceName));
   redirect(next);
 }
 
@@ -53,7 +59,7 @@ export async function signUpAction(formData: FormData): Promise<{ error: string 
   const next = safeNextPath(String(formData.get("next") || "") || null);
   const error = validateSignUp({ email, password, workspace });
   if (error) return { error };
-  await writeSession(demoSession(email, workspace.trim()));
+  await writeSession(demoSession("owner", workspace.trim()));
   redirect(next);
 }
 
@@ -61,4 +67,24 @@ export async function signOutAction(): Promise<void> {
   const store = await cookies();
   store.delete(SESSION_COOKIE);
   redirect("/login");
+}
+
+/** Local Matrix A demo: switch console role + matching backend subject. */
+export async function switchDemoRoleAction(formData: FormData): Promise<void> {
+  const roleRaw = String(formData.get("role") || "");
+  if (!isSessionRole(roleRaw)) {
+    throw new Error("Unknown demo role.");
+  }
+
+  const store = await cookies();
+  const current = decodeSession(store.get(SESSION_COOKIE)?.value);
+  if (!current) {
+    redirect("/login");
+  }
+
+  await writeSession(
+    demoSession(roleRaw, current.workspaceName, current.workspaceId),
+  );
+  revalidatePath("/", "layout");
+  revalidatePath("/overview", "layout");
 }

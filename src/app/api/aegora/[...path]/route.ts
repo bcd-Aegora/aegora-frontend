@@ -2,12 +2,21 @@ import { getSession } from "@/lib/auth/get-session";
 import { errorBody, readWorkspaceId, resolveUpstreamUrl } from "@/lib/api/upstream";
 
 /**
- * Same-origin proxy to the Aegora API. The credential lives only in server env
- * (AEGORA_API_TOKEN), so it never ships to the browser. It only forwards for a signed-in
- * session, and it does not decide anything: the backend stays authoritative for access and money.
+ * Same-origin proxy to the Aegora API. In production the credential lives only in
+ * `AEGORA_API_TOKEN`. In local demo mode the token is `dev:<session.userId>` so Matrix A
+ * RBAC matches the console role switcher. The browser never sees the credential.
+ * The proxy does not decide permissions — the backend stays authoritative.
  */
 const TIMEOUT_MS = 15_000;
 const production = process.env.NODE_ENV === "production";
+
+function resolveForwardToken(userId: string): string {
+  if (production) {
+    return process.env.AEGORA_API_TOKEN ?? "";
+  }
+  // Local Matrix A demo subjects (user_demo, user_admin, …).
+  return `dev:${userId}`;
+}
 
 async function forward(request: Request, context: { params: Promise<{ path: string[] }> }) {
   const session = await getSession();
@@ -16,7 +25,7 @@ async function forward(request: Request, context: { params: Promise<{ path: stri
   }
 
   const base = process.env.AEGORA_API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
-  const token = process.env.AEGORA_API_TOKEN ?? (production ? "" : "dev");
+  const token = resolveForwardToken(session.userId);
   const { path } = await context.params;
   const target = resolveUpstreamUrl(base, path, new URL(request.url).search, production);
   if (!target || !token) {

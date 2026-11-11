@@ -10,6 +10,8 @@ import {
 import { AeriMascot } from "@/components/aeri/AeriMascot";
 import { Button, Card, Notice, PageHeader, StatusBadge, Term } from "@/components/ui";
 import { ApiClient, ApiClientError } from "@/lib/api/client";
+import { can, WorkspacePermissions } from "@/lib/auth/permissions";
+import type { SessionRole } from "@/lib/auth/types";
 import { formatAmount, toNumber } from "@/lib/format";
 import { ApprovalDetail, type PendingDecision } from "./ApprovalDetail";
 import { ApprovalQueue } from "./ApprovalQueue";
@@ -31,9 +33,11 @@ type Feedback = { tone: "success" | "info" | "warning" | "danger"; text: string 
 export function ApprovalsPage({
   reviewer,
   workspaceId = "ws_demo",
+  role = "owner",
 }: {
   reviewer: string;
   workspaceId?: string;
+  role?: SessionRole;
 }) {
   const api = useMemo(
     () =>
@@ -41,8 +45,10 @@ export function ApprovalsPage({
     [workspaceId],
   );
   const live = api.isConfigured();
+  const canRead = can(role, WorkspacePermissions.APPROVALS_READ);
+  const canDecide = can(role, WorkspacePermissions.APPROVALS_DECIDE);
   const approvals = useApprovals();
-  const [loading, setLoading] = useState(live);
+  const [loading, setLoading] = useState(live && canRead);
   const [pending, setPending] = useState<Pending>(null);
   const [note, setNote] = useState("");
   const [noteError, setNoteError] = useState<string | null>(null);
@@ -57,7 +63,7 @@ export function ApprovalsPage({
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!live) return;
+    if (!live || !canRead) return;
     let cancelled = false;
     (async () => {
       setLoading(true);
@@ -80,7 +86,7 @@ export function ApprovalsPage({
     return () => {
       cancelled = true;
     };
-  }, [api, live, reloadKey]);
+  }, [api, live, reloadKey, canRead]);
 
   const waiting = approvals.filter((entry) => entry.status === "PENDING");
   const history = approvals.filter((entry) => entry.status !== "PENDING");
@@ -221,8 +227,8 @@ export function ApprovalsPage({
       const key = event.key.toLowerCase();
       if (key === "j") moveFocus(1);
       else if (key === "k") moveFocus(-1);
-      else if (key === "a" && activeId) begin(activeId, "APPROVED");
-      else if (key === "r" && activeId) begin(activeId, "REJECTED");
+      else if (key === "a" && activeId && canDecide) begin(activeId, "APPROVED");
+      else if (key === "r" && activeId && canDecide) begin(activeId, "REJECTED");
       else return;
       event.preventDefault();
     };
@@ -244,6 +250,11 @@ export function ApprovalsPage({
       />
 
       <div className="min-h-5" aria-live="polite">
+        {!canRead ? (
+          <Notice tone="warning">
+            Your demo role cannot view approvals. Switch to Owner, Finance admin, or Reviewer.
+          </Notice>
+        ) : null}
         {loading ? <Notice tone="info">Loading approvals from API…</Notice> : null}
         {feedback ? <Notice tone={feedback.tone}>{feedback.text}</Notice> : null}
         {loadFailure && !loading ? (
@@ -258,9 +269,9 @@ export function ApprovalsPage({
         ) : null}
       </div>
 
-      {receipt ? <DecisionReceipt key={receipt.key} receipt={receipt} /> : null}
+      {!canRead ? null : receipt ? <DecisionReceipt key={receipt.key} receipt={receipt} /> : null}
 
-      {loadFailure && !loading && waiting.length === 0 ? null : waiting.length === 0 && !loading ? (
+      {!canRead ? null : loadFailure && !loading && waiting.length === 0 ? null : waiting.length === 0 && !loading ? (
         <Card tone="featured" className="opal-edge rise flex flex-col items-center gap-3 py-12 text-center">
           <div className="h-36 w-36" aria-hidden="true">
             <AeriMascot mood="happy" renderMode="auto" />
@@ -289,6 +300,7 @@ export function ApprovalsPage({
               note={note}
               noteError={noteError}
               submitting={submitting}
+              canDecide={canDecide}
               onNoteChange={setNote}
               onBegin={(kind) => begin(item.id, kind)}
               onCancel={cancel}
@@ -298,7 +310,9 @@ export function ApprovalsPage({
         </div>
       ) : null}
 
-      {loadFailure && !loading && approvals.length === 0 ? null : <DecidedList history={history} />}
+      {!canRead || (loadFailure && !loading && approvals.length === 0) ? null : (
+        <DecidedList history={history} />
+      )}
     </section>
   );
 }

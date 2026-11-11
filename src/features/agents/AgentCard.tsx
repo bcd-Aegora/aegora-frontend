@@ -16,13 +16,23 @@ type Props = {
   agent: Agent;
   confirming: boolean;
   busy: boolean;
+  /** UX only — backend still enforces agents:lifecycle. */
+  canLifecycle?: boolean;
   onSetStatus: (status: AgentStatus) => void;
   onAskRevoke: () => void;
   onCancelRevoke: () => void;
 };
 
 /** One agent: status, what that status means, pause / resume, and the two-step revoke. */
-export function AgentCard({ agent, confirming, busy, onSetStatus, onAskRevoke, onCancelRevoke }: Props) {
+export function AgentCard({
+  agent,
+  confirming,
+  busy,
+  canLifecycle = true,
+  onSetStatus,
+  onAskRevoke,
+  onCancelRevoke,
+}: Props) {
   return (
     <>
                     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -44,7 +54,7 @@ export function AgentCard({ agent, confirming, busy, onSetStatus, onAskRevoke, o
                           <AgentSpend agentId={agent.id} agentName={agent.name} />
                         ) : null}
                       </div>
-                      {!confirming ? (
+                      {!confirming && canLifecycle ? (
                         <div className="flex flex-wrap gap-2">
                           {agent.status === "ACTIVE" ? (
                             <Button

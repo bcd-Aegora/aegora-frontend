@@ -14,6 +14,8 @@ import {
   Stepper,
 } from "@/components/ui";
 import { ApiClient } from "@/lib/api/client";
+import { can, WorkspacePermissions } from "@/lib/auth/permissions";
+import type { SessionRole } from "@/lib/auth/types";
 import { displayToBaseUnits } from "@/lib/money";
 import { DecisionStep } from "./DecisionStep";
 import { describePreflightError } from "./describePreflightError";
@@ -40,13 +42,23 @@ const STEPS = [
 ];
 type Environment = "ready" | "denied" | "unavailable";
 
-export function PreflightPage({ workspaceId = "ws_demo" }: { workspaceId?: string }) {
+export function PreflightPage({
+  workspaceId = "ws_demo",
+  role = "owner",
+}: {
+  workspaceId?: string;
+  role?: SessionRole;
+}) {
   const api = useMemo(
     () =>
       new ApiClient({ workspaceId }),
     [workspaceId],
   );
   const live = api.isConfigured();
+  const canWriteAgents = can(role, WorkspacePermissions.AGENTS_WRITE);
+  const canWritePolicies = can(role, WorkspacePermissions.POLICIES_WRITE);
+  const canRunPreflight = can(role, WorkspacePermissions.PREFLIGHT_RUN);
+  const canDecide = can(role, WorkspacePermissions.APPROVALS_DECIDE);
 
   const [step, setStep] = useState(0);
   const [name, setName] = useState("Research assistant");
@@ -152,8 +164,9 @@ export function PreflightPage({ workspaceId = "ws_demo" }: { workspaceId?: strin
 
   async function captureLive() {
     if (environment !== "ready") throw new Error("Restore the environment before submitting.");
-    if (!agentId || !policy) throw new Error("Save a policy version first.");
+    if (!agentId) throw new Error("Pick an agent first.");
     if (!live) throw new Error("API is not configured.");
+    // Local policy draft is optional: roles without policies:write reuse the agent’s active API policy.
     if (!verified) {
       throw new Error(
         "The live API treats every provider as verified for now, so an unverified provider cannot be tested here. Tick “Provider is verified”, or run without NEXT_PUBLIC_API_BASE_URL to use the browser simulation.",
@@ -309,6 +322,14 @@ export function PreflightPage({ workspaceId = "ws_demo" }: { workspaceId?: strin
               <form
                 onSubmit={(event) =>
                   submit(event, () => {
+                    if (!canWriteAgents) {
+                      const existing = name.trim();
+                      if (!existing) throw new Error("Enter an existing agent id.");
+                      setAgent(existing);
+                      setAgentId(existing);
+                      go(1);
+                      return;
+                    }
                     if (live) return createAgentLive();
                     if (!name.trim()) throw new Error("Give your demo agent a name.");
                     setAgent(name.trim());
@@ -317,21 +338,41 @@ export function PreflightPage({ workspaceId = "ws_demo" }: { workspaceId?: strin
                 }
                 className="space-y-5"
               >
-                <p className="text-sm leading-relaxed text-brand-muted">
-                  {live
-                    ? "Creates a real agent in workspace ws_demo via POST /v1/agents."
-                    : "Imagine an assistant purchasing research on your behalf. This does not create a real account."}
-                </p>
-                <Field
-                  label="Agent name"
-                  value={name}
-                  maxLength={60}
-                  required
-                  onChange={(event) => setName(event.target.value)}
-                />
-                <Button type="submit" disabled={busy}>
-                  {live ? "Create agent →" : "Create demo agent →"}
-                </Button>
+                {canWriteAgents ? (
+                  <>
+                    <p className="text-sm leading-relaxed text-brand-muted">
+                      {live
+                        ? "Creates a real agent in workspace ws_demo via POST /v1/agents."
+                        : "Imagine an assistant purchasing research on your behalf. This does not create a real account."}
+                    </p>
+                    <Field
+                      label="Agent name"
+                      value={name}
+                      maxLength={60}
+                      required
+                      onChange={(event) => setName(event.target.value)}
+                    />
+                    <Button type="submit" disabled={busy}>
+                      {live ? "Create agent →" : "Create demo agent →"}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Notice tone="info">
+                      Your demo role cannot create agents. Paste an existing agent id from the Agents page.
+                    </Notice>
+                    <Field
+                      label="Existing agent id"
+                      value={name}
+                      required
+                      onChange={(event) => setName(event.target.value)}
+                      placeholder="cm…"
+                    />
+                    <Button type="submit" disabled={busy}>
+                      Continue with agent →
+                    </Button>
+                  </>
+                )}
               </form>
             )}
 
@@ -340,6 +381,10 @@ export function PreflightPage({ workspaceId = "ws_demo" }: { workspaceId?: strin
                 className="space-y-5"
                 onSubmit={(event) =>
                   submit(event, () => {
+                    if (!canWritePolicies) {
+                      go(2);
+                      return;
+                    }
                     if (live) return publishPolicyLive();
                     const next = createDemoPolicy(policies.length + 1, limit, threshold);
                     setPolicies((previous) => [...previous, next]);
@@ -347,6 +392,11 @@ export function PreflightPage({ workspaceId = "ws_demo" }: { workspaceId?: strin
                   })
                 }
               >
+                {!canWritePolicies ? (
+                  <Notice tone="info">
+                    Your demo role cannot publish policies. Continue to run preflight against the agent’s active policy.
+                  </Notice>
+                ) : null}
                 <p className="text-sm leading-relaxed text-brand-muted">
                   A saved version cannot be edited. Each publish creates a new immutable version.
                 </p>
@@ -385,13 +435,15 @@ export function PreflightPage({ workspaceId = "ws_demo" }: { workspaceId?: strin
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button type="submit" disabled={busy}>
-                    Save policy v{policies.length + 1} →
+                    {canWritePolicies
+                      ? `Save policy v${policies.length + 1} →`
+                      : "Continue with active policy →"}
                   </Button>
-                  {policy && (
+                  {policy && canWritePolicies ? (
                     <Button variant="secondary" onClick={() => go(2)}>
                       Keep v{policy.version}
                     </Button>
-                  )}
+                  ) : null}
                 </div>
               </form>
             )}
@@ -400,11 +452,22 @@ export function PreflightPage({ workspaceId = "ws_demo" }: { workspaceId?: strin
               <form
                 className="space-y-5"
                 onSubmit={(event) =>
-                  submit(event, () => (live ? captureLive() : captureDemo()))
+                  submit(event, () => {
+                    if (!canRunPreflight) {
+                      throw new Error("Your demo role cannot run preflight.");
+                    }
+                    return live ? captureLive() : captureDemo();
+                  })
                 }
               >
+                {!canRunPreflight ? (
+                  <Notice tone="warning">
+                    Your demo role cannot run preflight. Switch to Owner, Finance admin, or Developer.
+                  </Notice>
+                ) : null}
                 <p className="text-sm text-brand-muted">
-                  Submit a proposed purchase against policy v{policy?.version}.
+                  Submit a proposed purchase
+                  {policy ? ` against policy v${policy.version}` : " against the agent’s active policy"}.
                 </p>
                 <Field
                   label="Requested amount · USDC"
@@ -465,12 +528,14 @@ export function PreflightPage({ workspaceId = "ws_demo" }: { workspaceId?: strin
                 ) : null}
                 {environment === "ready" ? (
                   <div className="flex flex-wrap gap-2">
-                    <Button type="submit" disabled={busy}>
+                    <Button type="submit" disabled={busy || !canRunPreflight}>
                       {live ? "Run preflight →" : "Evaluate demo intent →"}
                     </Button>
-                    <Button variant="secondary" onClick={() => go(1)}>
-                      Create a new policy version
-                    </Button>
+                    {canWritePolicies ? (
+                      <Button variant="secondary" onClick={() => go(1)}>
+                        Create a new policy version
+                      </Button>
+                    ) : null}
                   </div>
                 ) : (
                   <StatePanel
@@ -497,6 +562,7 @@ export function PreflightPage({ workspaceId = "ws_demo" }: { workspaceId?: strin
                 evidence={evidence}
                 live={live}
                 busy={busy}
+                canDecide={canDecide}
                 onReview={reviewDecision}
                 onPreviewSettlement={record}
                 onInspect={() => go(4)}

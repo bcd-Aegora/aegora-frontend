@@ -11,6 +11,8 @@ type Props = {
   evidence: DemoEvidence;
   live: boolean;
   busy: boolean;
+  /** UX only — backend still enforces approvals:decide. */
+  canDecide?: boolean;
   /** Live: calls the API. Demo: records a local review. Both are owned by the page. */
   onReview: (approve: boolean) => void;
   onPreviewSettlement: (next: DemoEvidence) => void;
@@ -18,7 +20,15 @@ type Props = {
 };
 
 /** Step 4: the decision, its amount and reasons, and the consequence of ALLOW / REVIEW / BLOCK. */
-export function DecisionStep({ evidence, live, busy, onReview, onPreviewSettlement, onInspect }: Props) {
+export function DecisionStep({
+  evidence,
+  live,
+  busy,
+  canDecide = true,
+  onReview,
+  onPreviewSettlement,
+  onInspect,
+}: Props) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
@@ -53,14 +63,20 @@ export function DecisionStep({ evidence, live, busy, onReview, onPreviewSettleme
               : "Act as the human reviewer in this demo. Approval records your choice but does not change REVIEW into ALLOW or start settlement."}
           </p>
           {evidence.review === "AWAITING_HUMAN" ? (
-            <div className="flex flex-wrap gap-2">
-              <Button disabled={busy} onClick={() => onReview(true)}>
-                Approve
-              </Button>
-              <Button variant="danger" disabled={busy} onClick={() => onReview(false)}>
-                Reject
-              </Button>
-            </div>
+            canDecide ? (
+              <div className="flex flex-wrap gap-2">
+                <Button disabled={busy} onClick={() => onReview(true)}>
+                  Approve
+                </Button>
+                <Button variant="danger" disabled={busy} onClick={() => onReview(false)}>
+                  Reject
+                </Button>
+              </div>
+            ) : (
+              <Notice tone="warning">
+                Your demo role cannot approve or reject. Switch to Owner or Finance admin, or open Approvals as a reviewer with decide rights.
+              </Notice>
+            )
           ) : (
             <Notice>
               {evidence.review === "DEMO_APPROVED"
