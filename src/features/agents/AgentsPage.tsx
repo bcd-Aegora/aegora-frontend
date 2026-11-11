@@ -259,8 +259,9 @@ export function AgentsPage({
           </Button>
         </form>
       ) : (
-        <Notice tone="info">
-          Your demo role cannot create agents. Switch to Owner to register one.
+        <Notice tone="warning">
+          Your current demo role cannot create agents. Switch to Owner. Pause and revoke also require
+          Owner — the API enforces this even if the UI is bypassed.
         </Notice>
       )}
 

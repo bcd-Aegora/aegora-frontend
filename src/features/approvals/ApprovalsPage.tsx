@@ -8,7 +8,15 @@ import {
   type FormEvent,
 } from "react";
 import { AeriMascot } from "@/components/aeri/AeriMascot";
-import { Button, Card, Notice, PageHeader, StatusBadge, Term } from "@/components/ui";
+import {
+  Button,
+  Card,
+  Notice,
+  PageHeader,
+  PermissionDenied,
+  StatusBadge,
+  Term,
+} from "@/components/ui";
 import { ApiClient, ApiClientError } from "@/lib/api/client";
 import { can, WorkspacePermissions } from "@/lib/auth/permissions";
 import type { SessionRole } from "@/lib/auth/types";
@@ -236,6 +244,17 @@ export function ApprovalsPage({
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  if (!canRead) {
+    return (
+      <PermissionDenied title="Approvals are not available for this role">
+        <p>
+          Your current demo role cannot view the approval queue. Switch to Owner, Finance admin, or
+          Reviewer.
+        </p>
+      </PermissionDenied>
+    );
+  }
+
   return (
     <section className="space-y-6">
       <PageHeader
@@ -250,11 +269,6 @@ export function ApprovalsPage({
       />
 
       <div className="min-h-5" aria-live="polite">
-        {!canRead ? (
-          <Notice tone="warning">
-            Your demo role cannot view approvals. Switch to Owner, Finance admin, or Reviewer.
-          </Notice>
-        ) : null}
         {loading ? <Notice tone="info">Loading approvals from API…</Notice> : null}
         {feedback ? <Notice tone={feedback.tone}>{feedback.text}</Notice> : null}
         {loadFailure && !loading ? (
@@ -269,9 +283,9 @@ export function ApprovalsPage({
         ) : null}
       </div>
 
-      {!canRead ? null : receipt ? <DecisionReceipt key={receipt.key} receipt={receipt} /> : null}
+      {receipt ? <DecisionReceipt key={receipt.key} receipt={receipt} /> : null}
 
-      {!canRead ? null : loadFailure && !loading && waiting.length === 0 ? null : waiting.length === 0 && !loading ? (
+      {loadFailure && !loading && waiting.length === 0 ? null : waiting.length === 0 && !loading ? (
         <Card tone="featured" className="opal-edge rise flex flex-col items-center gap-3 py-12 text-center">
           <div className="h-36 w-36" aria-hidden="true">
             <AeriMascot mood="happy" renderMode="auto" />
@@ -310,7 +324,7 @@ export function ApprovalsPage({
         </div>
       ) : null}
 
-      {!canRead || (loadFailure && !loading && approvals.length === 0) ? null : (
+      {loadFailure && !loading && approvals.length === 0 ? null : (
         <DecidedList history={history} />
       )}
     </section>

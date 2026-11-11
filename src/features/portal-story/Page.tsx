@@ -25,6 +25,7 @@ import "./styles/tokens.css";
 import "./styles/global.css";
 import styles from "./Page.module.css";
 import { hasSeenSplash, markSplashSeen } from "./lib/splash";
+import { portalPinMetrics } from "./lib/pin";
 
 // Register once, client-side only (ScrollTrigger touches `window`).
 if (typeof window !== "undefined") {
@@ -32,14 +33,6 @@ if (typeof window !== "undefined") {
   ScrollTrigger.config({ ignoreMobileResize: true });
 }
 
-/** Pin length in viewport heights when handing off into MarketingFilm. */
-const PIN_VIEWPORTS = 1.15;
-/**
- * Extra pinned scroll (viewport heights) after the portal has filled. The film is pulled up by one
- * viewport (`#marketing` margin) so it slides over the held stage like a curtain, instead of the
- * stage scrolling away blank before the film arrives.
- */
-const CURTAIN_VIEWPORTS = 1;
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
 /** Intro (M1) unlocks scroll at this time on the intro timeline (seconds). */
@@ -421,7 +414,8 @@ export function PortalStoryPage({ continuumId }: PortalStoryPageProps) {
 
       const proxy = { p: 0 };
       const curtain = { c: 0 };
-      // Portal scrub over PIN_VIEWPORTS, then hold (pinned) while the film curtain rises over it.
+      const metrics = () => portalPinMetrics();
+      // Portal scrub, then hold (pinned) while the film curtain rises over it.
       gsap
         .timeline({
           // Timeline-level so it also fires in the curtain hold and after large scroll jumps.
@@ -429,24 +423,27 @@ export function PortalStoryPage({ continuumId }: PortalStoryPageProps) {
           scrollTrigger: {
             trigger: mainEl,
             start: "top top",
-            end: () => `+=${window.innerHeight * (PIN_VIEWPORTS + CURTAIN_VIEWPORTS)}`,
+            end: () => `+=${metrics().distancePx}`,
             pin: true,
             scrub: reduced ? true : 0.6,
             invalidateOnRefresh: true,
           },
         })
-        .to(proxy, { p: 1, duration: PIN_VIEWPORTS, ease: "none", onUpdate: () => apply(proxy.p) })
-        .to(
-          curtain,
-          {
-            c: 1,
-            duration: CURTAIN_VIEWPORTS,
-            ease: "none",
-            onUpdate: () => {
-              if (!reduced) applyCurtain(curtain.c);
-            },
+        .to(proxy, {
+          p: 1,
+          duration: metrics().pin,
+          ease: "none",
+          onUpdate: () => apply(proxy.p),
+        })
+        .to(curtain, {
+          c: 1,
+          duration: metrics().curtain,
+          ease: "none",
+          onUpdate: () => {
+            // Reduced motion still dissolves the veil so the film does not freeze mid-handoff.
+            applyCurtain(curtain.c);
           },
-        );
+        });
       apply(0);
       // Refresh BEFORE the curtain margin applies, then tell MarketingFilm to re-measure: it only
       // listens to scroll/resize, and would otherwise read the film's pre-spacer position and

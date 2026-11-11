@@ -10,6 +10,7 @@ export { FilterChips, type FilterOption } from "./FilterChips";
 export { Meter } from "./Meter";
 export { Notice } from "./Notice";
 export { PageHeader } from "./PageHeader";
+export { PermissionDenied } from "./PermissionDenied";
 export { RingGauge } from "./RingGauge";
 export { SelectField } from "./SelectField";
 export { PageSkeleton } from "./Skeleton";

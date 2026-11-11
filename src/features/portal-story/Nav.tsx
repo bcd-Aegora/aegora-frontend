@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BrandWordmark } from "@/components/brand/BrandWordmark";
+import { scrollHomeTo } from "./lib/pin";
 import styles from "./Nav.module.css";
 
 export type NavTheme = "light" | "dark";
@@ -45,6 +46,10 @@ export function Nav({ theme, active = "idea" }: NavProps) {
             data-nav-link={link.id}
             data-active={link.id === active ? "true" : "false"}
             aria-current={link.id === active ? "page" : undefined}
+            onClick={(event) => {
+              event.preventDefault();
+              scrollHomeTo(link.href.replace(/^#/, ""));
+            }}
           >
             {link.label}
           </a>
@@ -56,7 +61,7 @@ export function Nav({ theme, active = "idea" }: NavProps) {
           Guided demo
         </Link>
         <Link href="/login" className={styles.signIn}>
-          Sign in <Arrow />
+          Open console <Arrow />
         </Link>
       </div>
     </header>

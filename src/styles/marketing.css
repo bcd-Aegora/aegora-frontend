@@ -27,7 +27,7 @@
 }
 /*
  * Curtain handoff: once the portal pin exists, the film is pulled up one viewport so it slides
- * over the held stage (see CURTAIN_VIEWPORTS in portal-story/Page.tsx).
+ * over the held stage (see portal-story/lib/pin.ts).
  */
 html[data-portal-pinned="true"] #marketing {
   position: relative;

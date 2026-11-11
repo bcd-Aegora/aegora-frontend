@@ -8,6 +8,7 @@ import {
   Field,
   Notice,
   PageHeader,
+  PermissionDenied,
   SelectField,
   StatePanel,
   StatusBadge,
@@ -262,6 +263,17 @@ export function PreflightPage({
     setHistory((previous) => [...previous, next]);
   }
 
+  if (!canRunPreflight) {
+    return (
+      <PermissionDenied title="Policy simulator is not available for this role">
+        <p>
+          Reviewers investigate evidence; they do not run preflight. Switch to Owner, Finance admin,
+          or Developer.
+        </p>
+      </PermissionDenied>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -460,11 +472,6 @@ export function PreflightPage({
                   })
                 }
               >
-                {!canRunPreflight ? (
-                  <Notice tone="warning">
-                    Your demo role cannot run preflight. Switch to Owner, Finance admin, or Developer.
-                  </Notice>
-                ) : null}
                 <p className="text-sm text-brand-muted">
                   Submit a proposed purchase
                   {policy ? ` against policy v${policy.version}` : " against the agent’s active policy"}.

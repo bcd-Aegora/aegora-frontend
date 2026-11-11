@@ -4,7 +4,7 @@ import Link from "next/link";
 import {
   useCallback,
   useEffect,
-  useState,
+  useSyncExternalStore,
   type CSSProperties,
 } from "react";
 import { BrandWordmark } from "@/components/brand/BrandWordmark";
@@ -23,6 +23,45 @@ import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
 
 const RAIL_STORAGE_KEY = "aegora.console.rail";
 
+/** No-op subscribe: client snapshot is constantly `true` after mount. */
+const subscribeHydrated = () => () => {};
+
+type RailListener = () => void;
+const railListeners = new Set<RailListener>();
+
+function subscribeRail(onStoreChange: RailListener) {
+  railListeners.add(onStoreChange);
+  window.addEventListener("storage", onStoreChange);
+  return () => {
+    railListeners.delete(onStoreChange);
+    window.removeEventListener("storage", onStoreChange);
+  };
+}
+
+function readRailCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(RAIL_STORAGE_KEY) === "collapsed";
+  } catch {
+    return false;
+  }
+}
+
+function writeRailCollapsed(next: boolean) {
+  try {
+    window.localStorage.setItem(
+      RAIL_STORAGE_KEY,
+      next ? "collapsed" : "expanded",
+    );
+  } catch {
+    /* ignore private-mode storage failures */
+  }
+  railListeners.forEach((listener) => listener());
+}
+
+function getRailServerSnapshot() {
+  return false;
+}
+
 type Props = {
   session: Session;
   children: React.ReactNode;
@@ -37,32 +76,19 @@ export function ConsoleShell({ session, children }: Props) {
   const theme = ROLE_THEME[session.role];
   const userName = displayNameFromEmail(session.email);
   const userInitials = initialsFromEmail(session.email);
-  const [collapsed, setCollapsed] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
-
-  useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(RAIL_STORAGE_KEY);
-      if (stored === "collapsed") setCollapsed(true);
-    } catch {
-      /* ignore private-mode storage failures */
-    }
-    setHydrated(true);
-  }, []);
+  const hydrated = useSyncExternalStore(
+    subscribeHydrated,
+    () => true,
+    () => false,
+  );
+  const collapsed = useSyncExternalStore(
+    subscribeRail,
+    readRailCollapsed,
+    getRailServerSnapshot,
+  );
 
   const toggleRail = useCallback(() => {
-    setCollapsed((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(
-          RAIL_STORAGE_KEY,
-          next ? "collapsed" : "expanded",
-        );
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
+    writeRailCollapsed(!readRailCollapsed());
   }, []);
 
   /* "[" toggles the rail (ignored while typing or with modifiers). */

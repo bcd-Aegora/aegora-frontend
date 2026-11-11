@@ -1,6 +1,6 @@
 # Portal story landing (`/portal`) — design
 
-- Status: Implemented (draft — viewport QA pending)
+- Status: Implemented (combined `/` home; pin-aware scroll + CTA polish 2026-11-11)
 - Date: 2026-11-10
 - Repo: `aegora-frontend`
 - Source inspiration: Uberdesigner “Portale” two-screen GSAP portal prompt

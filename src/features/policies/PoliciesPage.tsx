@@ -207,8 +207,9 @@ export function PoliciesPage({
 
       <div className="min-h-5" aria-live="polite">
         {!canWrite ? (
-          <Notice tone="info">
-            Your demo role can view policies but cannot publish new versions.
+          <Notice tone="warning">
+            Your current demo role can view policies but cannot publish new versions. Switch to Owner
+            or Finance admin. The API still rejects unauthorized writes.
           </Notice>
         ) : null}
         {loading ? <Notice tone="info">Loading policies from API…</Notice> : null}

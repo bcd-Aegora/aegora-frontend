@@ -14,6 +14,7 @@ import { AeriMascot } from "@/components/aeri/AeriMascot";
 import type { AeriMood } from "@/components/aeri/types";
 import { filmOwnsChrome, writeHomeChrome } from "@/lib/homeChrome";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
+import { scrollHomeTo } from "@/features/portal-story/lib/pin";
 import { CHAPTERS } from "./chapters";
 import { ClosingInvitation } from "./ClosingInvitation";
 import { useHoverMotion } from "./useHoverMotion";
@@ -61,8 +62,20 @@ function Arrow() {
 }
 
 function PrimaryCta({ href, children }: { href: string; children: ReactNode }) {
+  const hash = href.startsWith("#") ? href.slice(1) : null;
   return (
-    <a href={href} className="primary">
+    <a
+      href={href}
+      className="primary"
+      onClick={
+        hash
+          ? (event) => {
+              event.preventDefault();
+              scrollHomeTo(hash);
+            }
+          : undefined
+      }
+    >
       <span>{children}</span>
       <span className="primary-orb" aria-hidden="true">
         <Arrow />
@@ -341,8 +354,8 @@ export function MarketingFilm({ afterPortal = false }: MarketingFilmProps) {
                   </p>
                   <div className="actions">
                     <PrimaryCta href="#playground">Try a payment request</PrimaryCta>
-                    <Link href="/signup" className="secondary">
-                      Create workspace
+                    <Link href="/login" className="secondary">
+                      Open the console
                     </Link>
                   </div>
                   <p className="heroTrust">Demo only · Test network · No funds move</p>
@@ -401,8 +414,8 @@ export function MarketingFilm({ afterPortal = false }: MarketingFilmProps) {
                   <div className="emotion-next-step">
                     <div className="emotion-next-actions">
                       <PrimaryCta href="#playground">Try a payment request</PrimaryCta>
-                      <Link href="/signup" className="emotion-workspace-link">
-                        Create workspace <Arrow />
+                      <Link href="/login" className="emotion-workspace-link">
+                        Open the console <Arrow />
                       </Link>
                     </div>
                     <p>Next: pick an example and watch Allow · Review · Block.</p>
@@ -448,9 +461,9 @@ export function MarketingFilm({ afterPortal = false }: MarketingFilmProps) {
             <br />
             <span>Then start.</span>
           </h2>
-          <p>Short answers before you open a workspace or try the guided demo.</p>
-          <Link href="/signup" className="primary">
-            <span>Create workspace</span>
+          <p>Short answers before you try a request or open the console demo.</p>
+          <Link href="/preflight" className="primary">
+            <span>Explore the guided demo</span>
             <span className="primary-orb" aria-hidden="true">
               <Arrow />
             </span>
