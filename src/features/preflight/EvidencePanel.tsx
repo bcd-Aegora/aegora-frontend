@@ -1,5 +1,6 @@
 import { Card, DecisionBadge } from "@/components/ui";
-import { DECISION_META } from "@/lib/domain/decision";
+import { ReasonList } from "./ReasonList";
+import { formatCaptured } from "./reasonText";
 import { demoMoney, type DemoEvidence } from "./simulator";
 
 type Props = {
@@ -23,7 +24,7 @@ export function EvidencePanel({ evidence, embedded = false }: Props) {
     ],
     ["Human review", evidence.review.replaceAll("_", " ")],
     ["Settlement preview", evidence.settlement.replaceAll("_", " ")],
-    ["Captured", evidence.createdAt],
+    ["Captured", formatCaptured(evidence.createdAt)],
   ];
 
   const body = (
@@ -45,10 +46,9 @@ export function EvidencePanel({ evidence, embedded = false }: Props) {
         </div>
       )}
       <p className="text-sm text-brand-muted">
-        {evidence.decision} ({DECISION_META[evidence.decision].label}) ·{" "}
         {evidence.simulation
           ? "Local demo record — not signed evidence or proof of payment."
-          : "Persisted by the Nest preflight API. Settlement is not wired yet."}
+          : "Persisted by the preflight API. Settlement is not wired yet."}
       </p>
       <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
         {facts.map(([label, value]) => (
@@ -58,13 +58,8 @@ export function EvidencePanel({ evidence, embedded = false }: Props) {
           </div>
         ))}
       </dl>
-      <ul className="space-y-2 border-t border-ink/5 pt-4 text-sm">
-        {evidence.reasons.map((reason) => (
-          <li key={reason} className="break-words">
-            {reason}
-          </li>
-        ))}
-      </ul>
+      {/* Embedded under a decision, the reasons are already shown above; repeating them is noise. */}
+      {embedded ? null : <ReasonList reasons={evidence.reasons} className="border-t border-ink/5 pt-4" />}
       <details>
         <summary className="cursor-pointer text-sm font-semibold text-brand-indigo">
           Inspect snapshot JSON

@@ -34,6 +34,23 @@ export const DEFAULT_QUERY: ListingQuery = {
 const ALLOWED_FILTERS: readonly AllowedFilter[] = ["ALL", "ALLOWED", "NOT_ALLOWED"];
 const SORTS: readonly SortKey[] = SORT_OPTIONS.map((option) => option.value);
 
+export type CatalogView = "loading" | "failed" | "empty" | "no-match" | "list";
+
+/**
+ * Which body the catalog shows. A failed load with nothing loaded is "failed", not "empty": the
+ * list is unknown, and "No services yet" would contradict the error notice above it.
+ */
+export function catalogView(state: {
+  loading: boolean;
+  failed: boolean;
+  total: number;
+  visible: number;
+}): CatalogView {
+  if (state.loading) return "loading";
+  if (state.total === 0) return state.failed ? "failed" : "empty";
+  return state.visible === 0 ? "no-match" : "list";
+}
+
 /** Allowing or paying this service is riskier than usual: unverified identity or a service that is not healthy. */
 export const isRisky = (service: Service): boolean =>
   service.verification !== "VERIFIED" || service.health !== "HEALTHY";

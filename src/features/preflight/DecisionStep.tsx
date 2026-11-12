@@ -1,6 +1,7 @@
 import { Button, Card, DecisionBadge, Notice, SelectField, StatusBadge } from "@/components/ui";
 import { DECISION_META } from "@/lib/domain/decision";
 import { EvidencePanel } from "./EvidencePanel";
+import { ReasonList } from "./ReasonList";
 import {
   demoMoney,
   previewDemoSettlement,
@@ -79,13 +80,7 @@ export function DecisionStep({
         </p>
       </div>
 
-      <ul className="space-y-2 text-sm">
-        {evidence.reasons.map((reason) => (
-          <li key={reason} className="break-words">
-            {reason}
-          </li>
-        ))}
-      </ul>
+      <ReasonList reasons={evidence.reasons} />
 
       {historical ? (
         <Notice tone="warning">
@@ -110,7 +105,7 @@ export function DecisionStep({
           <h3 className="text-lg">A person must decide.</h3>
           <p className="text-sm text-brand-muted">
             {live
-              ? "This calls POST /v1/approvals/:id/approve|reject. The same row appears on the Approvals page."
+              ? "Your decision is recorded and this request appears on the Approvals page. Approving does not move money by itself; settlement is a separate step."
               : "Act as the human reviewer in this demo. Approval records your choice but does not change REVIEW into ALLOW or start settlement."}
           </p>
           {evidence.review === "AWAITING_HUMAN" ? (
@@ -149,7 +144,11 @@ export function DecisionStep({
                 ? "Daily budget blocked. Open holds plus settled spend would exceed today’s limit."
                 : evidence.reasons.some((r) => r.startsWith("MONTHLY_BUDGET_EXCEEDED"))
                   ? "Monthly budget blocked. Open holds plus settled spend would exceed this month’s limit."
-                  : "The request stops here. A blocked request cannot enter settlement."}
+                  : evidence.reasons.some((r) => r.startsWith("REPEATED_FAILURES"))
+                    ? "Repeated settlement failures blocked this intent. Wait for the failure window to cool, or fix the failing rail."
+                    : evidence.reasons.some((r) => r.startsWith("INCIDENT_ACTIVE"))
+                      ? "An active incident is blocking payments. Clear it in risk controls before trying again."
+                      : "The request stops here. A blocked request cannot enter settlement."}
         </Notice>
       )}
 
@@ -190,9 +189,16 @@ export function DecisionStep({
         <Card className="space-y-3">
           <h3 className="text-lg">Settle this request</h3>
           <p className="text-sm text-brand-muted">
-            Calls POST /v1/payments/settle with this payment request id. Default adapter is stub;
-            nothing moves on-chain unless x402 + PaymentManager RPC are configured.
+            Sends this payment to settlement. The settlement adapter is a stub in this environment,
+            so no funds move on-chain unless a payment rail is configured.
           </p>
+          <details className="text-xs text-brand-muted">
+            <summary className="cursor-pointer font-medium">Technical detail</summary>
+            <p className="mt-1">
+              POST /v1/payments/settle with this payment request id. On-chain settlement needs x402
+              and the PaymentManager RPC to be configured.
+            </p>
+          </details>
           {canSettle ? (
             <Button disabled={busy} onClick={onSettle}>
               {busy ? "Settling…" : "Settle payment"}

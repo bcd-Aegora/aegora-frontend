@@ -3,6 +3,7 @@ import test from "node:test";
 import { INITIAL_SERVICES } from "./mockProviders";
 import {
   DEFAULT_QUERY,
+  catalogView,
   categoriesOf,
   isNarrowed,
   listServices,
@@ -86,4 +87,21 @@ test("URL round-trips non-default values and ignores junk", () => {
   assert.deepEqual(parseQuery(new URLSearchParams(toSearchString(query))), query);
   assert.equal(toSearchString(DEFAULT_QUERY), "");
   assert.deepEqual(parseQuery(new URLSearchParams("show=EVIL&sort=nope")), DEFAULT_QUERY);
+});
+
+test("catalogView: a failed load with nothing loaded is 'failed', never 'empty'", () => {
+  // The list is unknown, not empty. Saying "No services yet" would contradict the error notice.
+  assert.equal(catalogView({ loading: false, failed: true, total: 0, visible: 0 }), "failed");
+  assert.equal(catalogView({ loading: false, failed: false, total: 0, visible: 0 }), "empty");
+});
+
+test("catalogView: loading wins, then no-match, then list", () => {
+  assert.equal(catalogView({ loading: true, failed: false, total: 0, visible: 0 }), "loading");
+  assert.equal(catalogView({ loading: true, failed: true, total: 0, visible: 0 }), "loading");
+  assert.equal(catalogView({ loading: false, failed: false, total: 6, visible: 0 }), "no-match");
+  assert.equal(catalogView({ loading: false, failed: false, total: 6, visible: 3 }), "list");
+});
+
+test("catalogView: a failed reload keeps showing the services already loaded", () => {
+  assert.equal(catalogView({ loading: false, failed: true, total: 6, visible: 6 }), "list");
 });

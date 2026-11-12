@@ -15,7 +15,7 @@ export type DrawerFeedback = { tone: "success" | "warning"; text: string } | nul
 export function attentionReasons(service: Service): string[] {
   const reasons: string[] = [];
   if (service.verification === "UNVERIFIED") {
-    reasons.push("Not verified. Policies that require verified providers will refuse it (PROVIDER_NOT_VERIFIED).");
+    reasons.push("Not verified. Policies that require verified providers will refuse it.");
   } else if (service.verification === "PENDING") {
     reasons.push("Verification is still pending. Policies that require verified providers will refuse it.");
   }
@@ -86,7 +86,7 @@ export function ServiceDrawer({ service, feedback, busy = false, onToggle, onClo
               </div>
             </div>
 
-            <div className="glass-strong rounded-2xl p-5">
+            <div className="rounded-xl bg-white p-5 shadow-[0_1px_2px_#192b7814]">
               <p className="font-display text-4xl font-bold tracking-tight text-brand-indigo tabular-nums">
                 {formatAmount(service.price, service.asset)}
               </p>

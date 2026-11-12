@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Button, EmptyState, HeroSummary, Notice, PageHeader, StatusBadge, Term } from "@/components/ui";
+import { Button, EmptyState, FigureStrip, Notice, PageHeader, StatusBadge, Term } from "@/components/ui";
 import { ApiClient } from "@/lib/api/client";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
 import { can, WorkspacePermissions } from "@/lib/auth/permissions";
@@ -11,6 +11,7 @@ import { DEMO_SERVICES } from "./mockProviders";
 import { mapCatalogToServices } from "./mapCatalog";
 import {
   DEFAULT_QUERY,
+  catalogView,
   categoriesOf,
   isNarrowed,
   listServices,
@@ -97,6 +98,12 @@ export function ServicesPage({
   const visible = useMemo(() => listServices(services, query), [services, query]);
   const categories = useMemo(() => categoriesOf(services), [services]);
   const narrowed = isNarrowed(query);
+  const view = catalogView({
+    loading,
+    failed: loadFailure !== null,
+    total: services.length,
+    visible: visible.length,
+  });
   const openService = openId ? (services.find((service) => service.id === openId) ?? null) : null;
 
   const allowedCount = services.filter((s) => s.allowed).length;
@@ -220,17 +227,16 @@ export function ServicesPage({
         </Notice>
       ) : null}
 
-      <HeroSummary
-        ariaLabel="Service catalog summary"
-        label="Services in the catalog"
-        value={loading ? "…" : services.length}
-        note="Counts come from the loaded list. Policy still decides every payment."
-        figures={[
-          { label: "Allowed", value: allowedCount, dot: "bg-ok" },
-          { label: "Verified", value: services.filter((s) => s.verification === "VERIFIED").length, dot: "bg-brand-periwinkle" },
-          { label: "Needs attention", value: attentionCount, dot: "bg-warn" },
-        ]}
-      />
+      {services.length > 0 ? (
+        <FigureStrip
+          items={[
+            { label: "Services", value: services.length },
+            { label: "Allowed", value: allowedCount },
+            { label: "Verified", value: services.filter((s) => s.verification === "VERIFIED").length },
+            { label: "Need attention", value: attentionCount },
+          ]}
+        />
+      ) : null}
 
       {services.length > 0 ? (
         <ServiceToolbar
@@ -254,14 +260,14 @@ export function ServicesPage({
         </p>
       ) : null}
 
-      {loading ? (
+      {view === "loading" ? (
         <EmptyState title="Loading services…" description="Fetching the workspace catalog." />
-      ) : services.length === 0 ? (
+      ) : view === "empty" ? (
         <EmptyState
           title="No services yet"
           description="Providers register their services before agents can pay them."
         />
-      ) : visible.length === 0 ? (
+      ) : view === "no-match" ? (
         <EmptyState
           title="No services match"
           description="Try a different search, category or status, or clear the filters."
@@ -271,9 +277,9 @@ export function ServicesPage({
             </Button>
           }
         />
-      ) : (
+      ) : view === "list" ? (
         <ServiceTable services={visible} onOpen={openDrawer} />
-      )}
+      ) : null /* "failed": the notice above says so and offers Retry */}
 
       {openService ? (
         <ServiceDrawer

@@ -371,8 +371,8 @@ export function PreflightPage({
 
       <Notice tone="info">
         {live
-          ? "Agents, policies, preflight, settle, and approve/reject persist. Demo duplicate/replay: after an ALLOW, try the same amount and provider again — the second intent should BLOCK. Fixed: Data · USDC · eip155:84532."
-          : "Illustrative only — nothing leaves this page. Set NEXT_PUBLIC_API_BASE_URL for the live API."}
+          ? "Agents, policies, preflight, settlement and approve/reject decisions are saved. To see replay protection, run the same amount and provider again after an ALLOW: the second request is blocked. Every request here is Data · USDC on Base Sepolia."
+          : "Illustrative only — nothing leaves this page."}
       </Notice>
 
       {resetConfirm && (
@@ -611,9 +611,11 @@ export function PreflightPage({
                   </CheckboxField>
 
                   <div
-                    className="flex flex-wrap gap-x-3 gap-y-2 text-sm"
+                    role="group"
+                    className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm"
                     aria-label="Example request presets"
                   >
+                    <span className="text-brand-muted">Try an example:</span>
                     <button
                       type="button"
                       className="min-h-11 rounded-lg px-1 font-medium text-brand-indigo underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-indigo"

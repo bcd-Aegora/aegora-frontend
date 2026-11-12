@@ -827,42 +827,47 @@
     transform 180ms var(--ease);
 }
 
+/* Console buttons are flat fills: weight comes from colour and label, not gloss. */
 .console-backdrop .ui-button--primary {
-  background: linear-gradient(180deg, #3550c4 0%, #192b78 100%);
-  border: 1px solid #192b78;
-  box-shadow:
-    inset 0 1px 0 #ffffff40,
-    0 10px 22px -10px #192b7875;
+  background: var(--brand-indigo);
+  border: 1px solid transparent;
+  box-shadow: none;
 }
 
 .console-backdrop .ui-button--primary:hover {
-  filter: brightness(1.07);
-  box-shadow:
-    inset 0 1px 0 #ffffff40,
-    0 14px 28px -10px #192b7888;
+  background: var(--brand-indigo-hover);
+  filter: none;
+  box-shadow: none;
 }
 
 .console-backdrop .ui-button--approve {
-  background: linear-gradient(180deg, #24acd0 0%, #157a96 100%);
-  box-shadow:
-    inset 0 1px 0 #ffffff40,
-    0 10px 22px -10px #157a9680;
+  background: #157a96;
+  box-shadow: none;
+}
+
+.console-backdrop .ui-button--approve:hover {
+  background: #126a82;
+  filter: none;
 }
 
 .console-backdrop .ui-button--dangerSolid {
-  background: linear-gradient(180deg, #c43345 0%, #8c1f2b 100%);
+  background: #b3283a;
+  box-shadow: none;
+}
+
+.console-backdrop .ui-button--dangerSolid:hover {
+  background: var(--bad-ink);
+  filter: none;
 }
 
 .console-backdrop .ui-button--secondary {
   border-color: transparent;
-  background: linear-gradient(180deg, #ffffff, #f7f9ff);
-  box-shadow:
-    inset 0 1px 0 #fffffff2,
-    0 8px 18px -14px #192b7840;
+  background: #fff;
+  box-shadow: 0 1px 2px #192b7814;
 }
 
 .console-backdrop .ui-button--secondary:hover {
-  background: linear-gradient(180deg, #ffffff, #eef2ff);
+  background: #eef2ff;
   border-color: transparent;
 }
 

@@ -177,6 +177,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/risk/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active risk incidents in the workspace */
+        get: operations["RiskController_list"];
+        put?: never;
+        /** Open an incident that fail-closes preflight (agent-scoped or workspace-wide) */
+        post: operations["RiskController_open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/risk/incidents/{id}/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Clear an active incident */
+        post: operations["RiskController_clear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/approvals": {
         parameters: {
             query?: never;
@@ -382,6 +417,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/receipts/by-payment-request/{paymentRequestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the receipt for a payment request (if settle produced one) */
+        get: operations["ReceiptsController_getByPaymentRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/receipts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a settlement receipt by id */
+        get: operations["ReceiptsController_getById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/dev/bootstrap": {
         parameters: {
             query?: never;
@@ -522,6 +591,24 @@ export interface components {
             evaluatedAt: string;
             correlationId: string | null;
         };
+        IncidentResponseDto: {
+            id: string;
+            workspaceId: string;
+            agentId: string | null;
+            /** @enum {string} */
+            status: "ACTIVE" | "CLEARED";
+            summary: string;
+            openedBySubject: string;
+            clearedBySubject: string | null;
+            openedAt: string;
+            clearedAt: string | null;
+        };
+        OpenIncidentDto: {
+            /** @example Provider outage — pause agent payments until cleared */
+            summary: string;
+            /** @description Omit for a workspace-wide incident */
+            agentId?: string | null;
+        };
         ApprovalResponseDto: {
             id: string;
             workspaceId: string;
@@ -625,6 +712,38 @@ export interface components {
             policyVersion: number | null;
             policyHash: string | null;
             approvalId: string | null;
+        };
+        ReceiptResponseDto: {
+            id: string;
+            workspaceId: string;
+            agentId: string;
+            paymentRequestId: string;
+            transactionId: string;
+            /** @description SHA-256 hex of canonical off-chain evidence. Not an on-chain anchor by itself. */
+            receiptHash: string;
+            requestFingerprint: string;
+            policyVersion: number;
+            policyHash: string;
+            /** @enum {string} */
+            decision: "ALLOW" | "REVIEW" | "BLOCK";
+            reasonCodes: string[];
+            approvalId: string | null;
+            settlementReference: string | null;
+            amountBaseUnits: string;
+            asset: string;
+            network: string;
+            providerId: string;
+            correlationId: string | null;
+            /**
+             * @description UNANCHORED until/unless an evidence anchor mode records a mark or chain tx.
+             * @enum {string}
+             */
+            anchorStatus: "UNANCHORED" | "ANCHORED" | "FAILED";
+            /** @description inprocess:<hash> for local mode, or on-chain tx hash for rpc — never invented when rpc is unavailable. */
+            anchorReference: string | null;
+            anchorDetail: string | null;
+            anchoredAt: string | null;
+            createdAt: string;
         };
         ApiErrorDetailDto: {
             /**
@@ -929,6 +1048,69 @@ export interface operations {
             };
         };
     };
+    RiskController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentResponseDto"][];
+                };
+            };
+        };
+    };
+    RiskController_open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenIncidentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentResponseDto"];
+                };
+            };
+        };
+    };
+    RiskController_clear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentResponseDto"];
+                };
+            };
+        };
+    };
     ApprovalsController_list: {
         parameters: {
             query?: {
@@ -1208,6 +1390,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransactionResponseDto"];
+                };
+            };
+        };
+    };
+    ReceiptsController_getByPaymentRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paymentRequestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptResponseDto"];
+                };
+            };
+        };
+    };
+    ReceiptsController_getById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptResponseDto"];
                 };
             };
         };
