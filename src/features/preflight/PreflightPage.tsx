@@ -351,7 +351,7 @@ export function PreflightPage({
         title="Policy simulator"
         description={
           live
-            ? "Set agent boundaries, then run a real preflight. REVIEW rows also land on Approvals."
+            ? "Set agent boundaries, then run a real preflight. Submitting the same intent twice with a new key is blocked as duplicate/replay. REVIEW rows also land on Approvals."
             : "Set agent boundaries, then try spend intents against them. No wallet or funds involved."
         }
         eyebrow={

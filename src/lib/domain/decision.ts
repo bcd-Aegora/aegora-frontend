@@ -45,7 +45,8 @@ export const REASON_COPY: Record<ReasonCode, string> = {
   DAILY_BUDGET_EXCEEDED: "The agent's daily budget would be exceeded.",
   MONTHLY_BUDGET_EXCEEDED: "The agent's monthly budget would be exceeded.",
   VELOCITY_LIMIT_EXCEEDED: "Too many requests in a short window.",
-  DUPLICATE_REQUEST: "An identical request was already paid. Retries must not pay twice.",
+  DUPLICATE_REQUEST:
+    "An identical payment intent was already submitted. Replay with the same idempotency key; a new key is treated as duplicate/replay.",
   APPROVAL_REQUIRED: "The amount is above the approval threshold.",
   ALLOW_WITHIN_POLICY: "Every rule in the policy passed.",
 };

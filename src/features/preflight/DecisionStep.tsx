@@ -141,7 +141,11 @@ export function DecisionStep({
 
       {evidence.decision === "BLOCK" && (
         <Notice tone="danger">
-          The request stops here. A blocked request cannot enter settlement.
+          {evidence.reasons.some((r) => r.startsWith("DUPLICATE_REQUEST"))
+            ? "Duplicate/replay blocked. The same amount, provider and network were already submitted — reuse the same idempotency key to read the original decision, or change the intent."
+            : evidence.reasons.some((r) => r.startsWith("VELOCITY_LIMIT_EXCEEDED"))
+              ? "Velocity limit blocked. Too many payment intents in the last hour for this agent."
+              : "The request stops here. A blocked request cannot enter settlement."}
         </Notice>
       )}
 
