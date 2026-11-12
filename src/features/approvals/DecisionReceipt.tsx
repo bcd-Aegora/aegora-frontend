@@ -18,8 +18,8 @@ export function DecisionReceipt({ receipt }: { receipt: Receipt }) {
           <div
             className={`flex items-center gap-4 rounded-3xl border p-4 shadow-raise-3 backdrop-blur-xl sm:p-5 ${
               receipt.kind === "APPROVED"
-                ? "border-ok/40 bg-ok-soft text-ok-ink"
-                : "border-bad/40 bg-bad-soft text-bad-ink"
+                ? "border-transparent bg-ok-soft text-ok-ink"
+                : "border-transparent bg-bad-soft text-bad-ink"
             }`}
           >
             <svg aria-hidden="true" viewBox="0 0 48 48" className="h-12 w-12 shrink-0" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">

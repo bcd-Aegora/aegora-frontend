@@ -4,7 +4,7 @@ type CardProps = {
   as?: ElementType;
   /**
    * default   resting surface
-   * featured  the one card a screen is about: opal hairline edge, higher elevation
+   * featured  the one card a screen is about: higher elevation, no outline
    * attention a human needs to look at this
    * danger    something failed closed
    * muted     recessed, for secondary groups
@@ -18,9 +18,9 @@ type CardProps = {
 
 const TONE = {
   default: "glass",
-  featured: "glass-strong opal-edge",
-  attention: "glass ring-4 ring-warn/15 !border-warn/45",
-  danger: "glass ring-4 ring-bad/15 !border-bad/40",
+  featured: "glass-strong",
+  attention: "glass",
+  danger: "glass",
   muted: "glass-thin",
 } as const;
 

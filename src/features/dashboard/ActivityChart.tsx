@@ -39,19 +39,20 @@ export function ActivityChart({ points, asset }: { points: readonly ActivityPoin
   return (
     <div>
       <div className="flex gap-3">
-        <div className="flex h-44 flex-col justify-between pb-0.5 text-right text-[0.7rem] text-brand-muted tabular-nums" aria-hidden="true">
+        <div className="flex h-44 w-8 flex-col justify-between pb-0.5 text-right text-[0.7rem] text-brand-muted tabular-nums" aria-hidden="true">
           <span>{max.toFixed(0)}</span>
+          <span>{(max / 2).toFixed(0)}</span>
           <span>0</span>
         </div>
         <ol
-          className="relative flex h-44 min-w-0 flex-1 items-end gap-2 border-b border-brand-indigo/15 sm:gap-3"
+          className="relative flex h-44 min-w-0 flex-1 items-end gap-2 border-b border-ink/5 sm:gap-3"
           aria-label={`Today's ${points.length} requests, oldest first`}
         >
-          {[0.5].map((line) => (
+          {[0.25, 0.5, 0.75].map((line) => (
             <li
               key={line}
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 border-t border-dashed border-brand-indigo/10"
+              className="pointer-events-none absolute inset-x-0 border-t border-dashed border-ink/5"
               style={{ bottom: `${line * 100}%` }}
             />
           ))}
@@ -74,7 +75,7 @@ export function ActivityChart({ points, asset }: { points: readonly ActivityPoin
       </div>
 
       <div className="mt-2 flex gap-3">
-        <span className="w-6 shrink-0" aria-hidden="true" />
+        <span className="w-8 shrink-0" aria-hidden="true" />
         <ul className="flex min-w-0 flex-1 gap-2 sm:gap-3" aria-hidden="true">
           {points.map((p) => (
             <li key={p.id} className="flex flex-1 justify-center">
@@ -86,7 +87,7 @@ export function ActivityChart({ points, asset }: { points: readonly ActivityPoin
         </ul>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pl-9 text-xs text-brand-muted">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pl-11 text-xs text-brand-muted">
         <span className="tabular-nums">
           {hhmm(first.at)} to {hhmm(last.at)} UTC
         </span>

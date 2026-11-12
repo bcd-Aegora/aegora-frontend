@@ -8,7 +8,7 @@ type EmptyStateProps = {
 
 export function EmptyState({ title, description, action }: EmptyStateProps) {
   return (
-    <div className="ui-empty glass-thin rounded-[1.5rem] !border-dashed !border-brand-indigo/18 px-6 py-14 text-center">
+    <div className="ui-empty glass-thin rounded-[1.5rem] !border-ink/5 px-6 py-14 text-center">
       <div
         aria-hidden="true"
         className="mx-auto mb-5 h-14 w-14 rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffffffee,#a4e8f655_45%,#cab2f640_70%,transparent_75%)]"

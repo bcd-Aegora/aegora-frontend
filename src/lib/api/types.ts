@@ -1,90 +1,36 @@
-export type AgentStatus = "ACTIVE" | "PAUSED" | "REVOKED";
-export type Decision = "ALLOW" | "REVIEW" | "BLOCK";
-export type ApprovalStatus = "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED";
-export type PolicyStatus = "ACTIVE" | "SUPERSEDED";
+/**
+ * Stable API aliases over the OpenAPI-generated schema (A-08).
+ * Regenerate with `npm run openapi:sync` (or `openapi:generate` after copying the JSON).
+ */
+import type { components } from "./generated/schema";
 
-export type ApiAgent = {
-  id: string;
-  workspaceId: string;
-  name: string;
-  status: AgentStatus;
-  walletLabel: string | null;
-  network: string | null;
-  createdAt: string;
-  updatedAt: string;
-  pausedAt: string | null;
-  revokedAt: string | null;
+type Schemas = components["schemas"];
+
+/** Make every key required and drop `undefined` (responses always send the key). */
+type Present<T> = {
+  [K in keyof T]-?: Exclude<T[K], undefined>;
 };
 
-export type ApiPolicyRules = {
-  dailyBudgetBaseUnits: string;
-  monthlyBudgetBaseUnits: string | null;
-  perTransactionMaxBaseUnits: string;
-  approvalThresholdBaseUnits: string;
-  allowedAssets: string[];
-  allowedNetworks: string[];
-  providerAllowlist: string[];
-  providerDenylist: string[];
-  allowedCategories: string[];
-  velocityLimitPerHour: number | null;
-  activeFrom: string | null;
-  expiresAt: string | null;
-};
+export type AgentStatus = Schemas["AgentResponseDto"]["status"];
+export type Decision = Schemas["PreflightResponseDto"]["decision"];
+export type ApprovalStatus = Schemas["ApprovalResponseDto"]["status"];
+export type PolicyStatus = Schemas["PolicyResponseDto"]["status"];
 
-export type ApiPolicy = {
-  id: string;
-  agentId: string;
-  workspaceId: string;
-  version: number;
-  status: PolicyStatus;
+export type ApiAgent = Schemas["AgentResponseDto"];
+
+/** Normalized policy rules as returned on policy responses. */
+export type ApiPolicyRules = Present<Schemas["PolicyRulesDto"]>;
+
+export type ApiPolicy = Omit<Schemas["PolicyResponseDto"], "rules"> & {
   rules: ApiPolicyRules;
-  policyHash: string;
-  supersedesPolicyId: string | null;
-  activeFrom: string | null;
-  expiresAt: string | null;
-  createdBySubject: string;
-  createdAt: string;
 };
 
-export type ApiPreflightResult = {
-  requestId: string;
-  decisionId: string;
-  decision: Decision;
-  reasonCodes: string[];
-  policyId: string;
-  policyVersion: number;
-  policyHash: string;
-  approvalId: string | null;
-  evaluatedAt: string;
-  correlationId: string | null;
-};
+export type ApiPreflightResult = Schemas["PreflightResponseDto"];
 
-export type ApiApproval = {
-  id: string;
-  workspaceId: string;
-  agentId: string;
-  paymentRequestId: string;
-  policyDecisionId: string;
-  amountBaseUnits: string;
-  asset: string;
-  network: string;
-  providerId: string;
-  category: string | null;
-  reasonCodes: string[];
-  policyVersion: number;
-  policyHash: string;
-  status: ApprovalStatus;
-  expiresAt: string;
-  decidedBySubject: string | null;
-  decidedAt: string | null;
-  decisionNote: string | null;
-  createdAt: string;
-};
+export type ApiApproval = Schemas["ApprovalResponseDto"];
 
-export type ApiErrorBody = {
-  error: {
-    code: string;
-    message: string;
-    correlationId: string;
-  };
-};
+export type ApiSettlePayment = Schemas["SettlePaymentDto"];
+export type ApiTransaction = Schemas["TransactionResponseDto"];
+export type TransactionStatus = ApiTransaction["status"];
+
+export type ApiErrorBody = Schemas["ApiErrorResponseDto"];

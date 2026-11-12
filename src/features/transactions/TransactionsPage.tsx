@@ -6,6 +6,7 @@ import {
   EmptyState,
   Field,
   FilterChips,
+  MenuSelect,
   Notice,
   PageHeader,
   StatusBadge,
@@ -14,10 +15,11 @@ import {
 } from "@/components/ui";
 import { useApprovals } from "@/features/approvals/approvalsStore";
 import type { Decision } from "@/lib/domain/decision";
-import { filterTransactions } from "./filterTransactions";
+import { filterTransactions, OUTCOME_GROUP_OPTIONS, type OutcomeGroup } from "./filterTransactions";
 import { INITIAL_TRANSACTIONS } from "./mockTransactions";
 import { withApproval } from "./outcome";
 import { RequestRow } from "./RequestRow";
+import { sortTransactions, TX_SORT_OPTIONS, type TxSort } from "./sortTransactions";
 import { TransactionsSummary } from "./TransactionsSummary";
 
 type Filter = Decision | "ALL";
@@ -26,6 +28,8 @@ export function TransactionsPage({ initialOpenId }: { initialOpenId?: string }) 
   const approvals = useApprovals();
   const [filter, setFilter] = useState<Filter>("ALL");
   const [query, setQuery] = useState("");
+  const [outcome, setOutcome] = useState<OutcomeGroup>("ALL");
+  const [sort, setSort] = useState<TxSort>("NEWEST");
   const [openId, setOpenId] = useState<string | null>(
     INITIAL_TRANSACTIONS.some((t) => t.id === initialOpenId)
       ? (initialOpenId as string)
@@ -58,13 +62,16 @@ export function TransactionsPage({ initialOpenId }: { initialOpenId?: string }) 
     }),
   );
 
-  const visible = filterTransactions(transactions, filter, query);
-  const filtered = filter !== "ALL" || query.trim() !== "";
+  const visible = useMemo(
+    () => sortTransactions(filterTransactions(transactions, filter, query, outcome), sort),
+    [transactions, filter, query, outcome, sort],
+  );
+  const filtered = filter !== "ALL" || query.trim() !== "" || outcome !== "ALL";
   // A stale or mistyped ?tx= link should say so instead of silently showing the default row.
   const linkMissing = Boolean(initialOpenId) && !INITIAL_TRANSACTIONS.some((t) => t.id === initialOpenId);
 
   return (
-    <section className="space-y-6">
+    <section className="premium-scope space-y-7">
       <PageHeader
         title="Payments"
         description={<>Every payment an agent asked for, the <Term id="decision" /> it got, and whether money moved.</>}
@@ -80,8 +87,7 @@ export function TransactionsPage({ initialOpenId }: { initialOpenId?: string }) 
         </Notice>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(14rem,22rem)] sm:items-end">
-        <FilterChips label="Filter by decision" options={options} value={filter} onChange={setFilter} />
+      <div className="space-y-3">
         <Field
           label="Search payments"
           type="search"
@@ -90,6 +96,31 @@ export function TransactionsPage({ initialOpenId }: { initialOpenId?: string }) 
           placeholder="Agent, provider, service or ID"
           autoComplete="off"
         />
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <FilterChips label="Filter by decision" options={options} value={filter} onChange={setFilter} />
+          <div className="flex flex-wrap items-center gap-2">
+            <MenuSelect label="Outcome" value={outcome} onChange={setOutcome} options={OUTCOME_GROUP_OPTIONS} align="right" />
+            <MenuSelect label="Sort" value={sort} onChange={setSort} options={TX_SORT_OPTIONS} align="right" />
+          </div>
+        </div>
+        {filtered ? (
+          <div className="flex flex-wrap items-center gap-3 text-sm text-brand-muted">
+            <span aria-hidden="true">
+              Showing {visible.length} of {transactions.length}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setFilter("ALL");
+                setQuery("");
+                setOutcome("ALL");
+              }}
+              className="font-semibold text-brand-indigo underline-offset-4 hover:underline"
+            >
+              Clear search and filters
+            </button>
+          </div>
+        ) : null}
       </div>
       <p className="sr-only" role="status" aria-live="polite">
         {visible.length} of {transactions.length} payments shown
@@ -106,6 +137,7 @@ export function TransactionsPage({ initialOpenId }: { initialOpenId?: string }) 
                 onClick={() => {
                   setFilter("ALL");
                   setQuery("");
+                  setOutcome("ALL");
                 }}
               >
                 Clear filters
@@ -114,7 +146,7 @@ export function TransactionsPage({ initialOpenId }: { initialOpenId?: string }) 
           }
         />
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-4">
           {visible.map((tx) => (
             <RequestRow
               key={tx.id}

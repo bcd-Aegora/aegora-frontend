@@ -15,11 +15,11 @@ const body = Hanken_Grotesk({
 export const metadata: Metadata = {
   icons: {
     icon: {
-      url: "/aeri/aegora-brand-mark.png",
+      url: "/aeri/aegora-icon-512.png",
       type: "image/png",
-      sizes: "1254x1254",
+      sizes: "512x512",
     },
-    apple: "/aeri/aegora-brand-mark.png",
+    apple: "/aeri/aegora-icon-512.png",
   },
   title: "Aegora: Autonomy, without losing control",
   description:

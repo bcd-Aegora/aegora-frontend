@@ -45,7 +45,7 @@ export function DemoRoleSwitcher({ role }: Props) {
         }}
         className="min-h-10 rounded-[9px] border bg-white px-2.5 text-xs font-semibold text-brand-indigo outline-none disabled:opacity-60"
         style={{
-          borderColor: `color-mix(in srgb, ${accent} 28%, #192b7829)`,
+          borderColor: "transparent",
           boxShadow: pending
             ? undefined
             : `0 0 0 3px color-mix(in srgb, ${accent} 10%, transparent)`,

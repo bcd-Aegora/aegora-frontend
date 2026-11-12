@@ -21,7 +21,6 @@ const AVATAR: Record<Decision, string> = {
   BLOCK: "bg-bad-soft text-bad-ink",
 };
 const GLYPH: Record<Decision, string> = { ALLOW: "✓", REVIEW: "II", BLOCK: "✕" };
-const RAIL: Record<Decision, string> = { ALLOW: "bg-ok", REVIEW: "bg-warn", BLOCK: "bg-bad" };
 
 export function RequestRow(props:
   | { tx: Transaction; variant: "compact" }
@@ -67,22 +66,27 @@ export function RequestRow(props:
 
   const { open, onToggle } = props;
   return (
-    <li id={`tx-${tx.id}`} className="scroll-mt-24">
-      <Card className={`relative !p-0 overflow-hidden ${open ? "!border-brand-indigo/40" : ""}`}>
-        <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${RAIL[tx.decision]}`} />
+    <li id={`tx-${tx.id}`} data-open={open} className="premium-row scroll-mt-24">
+      <Card className="!rounded-[1.5rem] !p-0 overflow-hidden">
         <button
           type="button"
           onClick={onToggle}
           aria-expanded={open}
           aria-controls={panelId}
-          className="grid w-full gap-2 p-4 pl-6 text-left transition hover:bg-[#f6f8fd] sm:grid-cols-[1fr_auto] sm:items-center sm:p-5 sm:pl-7"
+          className="grid w-full gap-3 p-5 text-left transition-colors hover:bg-[#f8faff] sm:grid-cols-[auto_1fr_auto] sm:items-center sm:gap-5 sm:p-6"
         >
+          <span
+            aria-hidden="true"
+            className={`hidden h-12 w-12 place-items-center rounded-full text-base font-bold sm:grid ${AVATAR[tx.decision]}`}
+          >
+            {GLYPH[tx.decision]}
+          </span>
           <span className="min-w-0">
             <span className="flex flex-wrap items-center gap-2">
               <DecisionBadge decision={tx.decision} />
               <StatusBadge tone={OUTCOME_TONE[tx.outcome]}>{OUTCOME_LABEL[tx.outcome]}</StatusBadge>
             </span>
-            <span className="mt-2 block text-base font-semibold break-words">
+            <span className="mt-2.5 block text-base font-semibold break-words text-ink">
               {tx.agentName} → {tx.providerName}
               <span className="font-normal text-brand-muted"> · {tx.serviceName}</span>
             </span>
@@ -91,7 +95,7 @@ export function RequestRow(props:
             </span>
           </span>
           <span className="flex items-center justify-between gap-3 sm:flex-col sm:items-end sm:gap-0.5">
-            <span className="font-display text-xl font-bold tracking-tight tabular-nums">
+            <span className="font-display text-2xl font-bold tracking-tight text-ink tabular-nums">
               {formatAmount(tx.amount, tx.asset)}
             </span>
             <span className="text-xs text-brand-muted">
@@ -105,7 +109,7 @@ export function RequestRow(props:
         </button>
 
         {open ? (
-          <div id={panelId} className="grid gap-6 glass-thin !rounded-none !border-x-0 !border-b-0 p-4 pl-6 sm:p-5 sm:pl-7 lg:grid-cols-[1fr_1fr]">
+          <div id={panelId} className="mx-2 mb-2 grid gap-8 rounded-[1.2rem] bg-[#f3f6ff] p-5 sm:mx-3 sm:mb-3 sm:p-7 lg:grid-cols-[1fr_1fr]">
             <div className="space-y-4">
               <p className="text-sm font-semibold">{OUTCOME_MONEY[tx.outcome]}</p>
               <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold text-brand-indigo">

@@ -150,34 +150,45 @@ export class ApiClient {
       throw new Error("NEXT_PUBLIC_API_BASE_URL is not set");
     }
 
-    const response = await fetch(`${this.baseUrl}${path}`, {
-      method,
-      headers: {
-        ...(this.token ? { authorization: `Bearer ${this.token}` } : {}),
-        "x-workspace-id": this.workspaceId,
-        ...(body !== undefined ? { "content-type": "application/json" } : {}),
-      },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(this.timeoutMs),
-    });
+    // Not AbortSignal.timeout(): its timer is unref'd, so a hung request would not keep the
+    // process alive and the timeout could never fire (e.g. under the test runner).
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      controller.abort(new DOMException("The request timed out", "TimeoutError"));
+    }, this.timeoutMs);
 
-    if (!response.ok) {
-      let payload: ApiErrorBody | null = null;
-      try {
-        payload = (await response.json()) as ApiErrorBody;
-      } catch {
-        payload = null;
-      }
-      if (payload?.error) {
-        throw new ApiClientError(response.status, payload.error);
-      }
-      throw new Error(`API ${method} ${path} failed with ${response.status}`);
-    }
+    try {
+      const response = await fetch(`${this.baseUrl}${path}`, {
+        method,
+        headers: {
+          ...(this.token ? { authorization: `Bearer ${this.token}` } : {}),
+          "x-workspace-id": this.workspaceId,
+          ...(body !== undefined ? { "content-type": "application/json" } : {}),
+        },
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        signal: controller.signal,
+      });
 
-    if (response.status === 204) {
-      return undefined as T;
+      if (!response.ok) {
+        let payload: ApiErrorBody | null = null;
+        try {
+          payload = (await response.json()) as ApiErrorBody;
+        } catch {
+          payload = null;
+        }
+        if (payload?.error) {
+          throw new ApiClientError(response.status, payload.error);
+        }
+        throw new Error(`API ${method} ${path} failed with ${response.status}`);
+      }
+
+      if (response.status === 204) {
+        return undefined as T;
+      }
+      return (await response.json()) as T;
+    } finally {
+      clearTimeout(timer);
     }
-    return (await response.json()) as T;
   }
 }
 

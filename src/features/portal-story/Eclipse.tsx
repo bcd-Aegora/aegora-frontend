@@ -35,9 +35,9 @@ export function Eclipse() {
       </span>
       <span className={styles.floor} data-ec-aeri />
       <span className={styles.aeri} data-ec-aeri>
-        {/* Static still (aeri-still-3d.png, the day look): the veil adds no second WebGL context. */}
+        {/* Static still (aeri-still-3d.webp, the day look): the veil adds no second WebGL context. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/aeri/aeri-still-3d.png" alt="" draggable={false} />
+        <img src="/aeri/aeri-still-3d.webp" alt="" draggable={false} />
       </span>
       <span className={styles.line} data-ec-line>
         Every spend, governed.

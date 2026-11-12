@@ -22,6 +22,13 @@ const SEVERITY_LABEL: Record<RiskSeverity, string> = {
   critical: "Critical",
 };
 
+const SEVERITY_AVATAR: Record<RiskSeverity, string> = {
+  info: "bg-brand-ice text-brand-indigo",
+  warning: "bg-warn-soft text-warn-ink",
+  critical: "bg-bad-soft text-bad-ink",
+};
+const SEVERITY_GLYPH: Record<RiskSeverity, string> = { info: "i", warning: "!", critical: "✕" };
+
 const SEVERITY_RAIL: Record<RiskSeverity, string> = {
   info: "bg-brand-periwinkle",
   warning: "bg-warn",
@@ -34,32 +41,40 @@ function RiskPulse() {
   const counts = Object.fromEntries(order.map((s) => [s, RISK_EVENTS.filter((e) => e.severity === s).length])) as Record<RiskSeverity, number>;
   if (RISK_EVENTS.length === 0) return null;
   return (
-    <Card tone="muted" className="!p-4">
+    <section aria-label="Risk summary" className="premium-hero space-y-6 rounded-[1.6rem] p-6 sm:p-8">
+      <div>
+        <p className="text-xs font-semibold tracking-[0.14em] text-white/70 uppercase">Risk events recorded</p>
+        <p className="mt-2 font-display text-5xl font-bold tracking-tight text-white tabular-nums sm:text-6xl">
+          {RISK_EVENTS.length}
+        </p>
+      </div>
       <div
         role="img"
         aria-label={order.map((s) => `${counts[s]} ${SEVERITY_LABEL[s].toLowerCase()}`).join(", ")}
-        className="reveal-x flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-brand-ice"
+        className="reveal-x flex h-3 gap-1 overflow-hidden rounded-full bg-white/15"
       >
         {order.filter((s) => counts[s] > 0).map((s) => (
           <div key={s} className={SEVERITY_RAIL[s]} style={{ flexGrow: counts[s], flexBasis: 0 }} />
         ))}
       </div>
-      <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+      <dl className="grid gap-3 sm:grid-cols-3">
         {order.map((s) => (
-          <li key={s} className="flex items-center gap-2">
-            <span aria-hidden="true" className={`h-2 w-2 rounded-full ${SEVERITY_RAIL[s]}`} />
-            <span className="font-display font-bold tabular-nums">{counts[s]}</span>
-            <span className="text-brand-muted">{SEVERITY_LABEL[s]}</span>
-          </li>
+          <div key={s} className="rounded-2xl bg-white/10 px-4 py-3.5">
+            <dt className="flex items-center gap-2 text-xs font-semibold">
+              <span aria-hidden="true" className={`h-2 w-2 rounded-full ${SEVERITY_RAIL[s]}`} />
+              {SEVERITY_LABEL[s]}
+            </dt>
+            <dd className="mt-1.5 font-display text-2xl font-bold tracking-tight tabular-nums">{counts[s]}</dd>
+          </div>
         ))}
-      </ul>
-    </Card>
+      </dl>
+    </section>
   );
 }
 
 export function TrustPage() {
   return (
-    <section className="space-y-8">
+    <section className="premium-scope space-y-8">
       <PageHeader
         title="Trust & audit"
         description={<>How reliable each provider is, what the risk rules caught, and the evidence kept for later (<Term id="anchored" /> records).</>}
@@ -72,10 +87,10 @@ export function TrustPage() {
         {PROVIDER_RELIABILITY.length === 0 ? (
           <EmptyState title="No provider history yet" description="Reliability appears here after a provider has been paid at least once." />
         ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="grid gap-4 md:grid-cols-2">
           {PROVIDER_RELIABILITY.map((provider) => (
             <li key={provider.providerName}>
-              <Card className="h-full">
+              <Card className="h-full !rounded-[1.4rem] sm:!p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-display text-lg font-semibold tracking-tight">{provider.providerName}</h3>
                   <div className="flex flex-wrap gap-2">
@@ -123,11 +138,17 @@ export function TrustPage() {
         {RISK_EVENTS.length === 0 ? (
           <EmptyState title="No risk events" description="Nothing unusual has been caught. Duplicates, bursts and odd amounts will be listed here." />
         ) : (
-        <ul className="grid gap-2.5">
+        <ul className="grid gap-3.5">
           {RISK_EVENTS.map((event) => (
             <li key={event.id}>
-              <Card className="relative overflow-hidden !p-4 pl-6">
-                <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${SEVERITY_RAIL[event.severity]}`} />
+              <Card className="flex gap-4 !rounded-[1.4rem] !p-5">
+                <span
+                  aria-hidden="true"
+                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-bold ${SEVERITY_AVATAR[event.severity]}`}
+                >
+                  {SEVERITY_GLYPH[event.severity]}
+                </span>
+                <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge tone={SEVERITY_TONE[event.severity]}>{SEVERITY_LABEL[event.severity]}</StatusBadge>
                   <span className="text-sm font-semibold">{event.kind}</span>
@@ -151,6 +172,7 @@ export function TrustPage() {
                     </Link>
                   </p>
                 ) : null}
+                </div>
               </Card>
             </li>
           ))}
@@ -171,10 +193,10 @@ export function TrustPage() {
         {EVIDENCE_ANCHORS.length === 0 ? (
           <EmptyState title="No on-chain evidence yet" description="Policy and receipt fingerprints appear here once they are anchored." />
         ) : (
-        <ul className="grid gap-2.5">
+        <ul className="grid gap-3.5">
           {EVIDENCE_ANCHORS.map((anchor) => (
             <li key={anchor.id}>
-              <Card className="!p-4">
+              <Card className="!rounded-[1.4rem] !p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-semibold">
                     {anchor.kind} <span className="font-normal text-brand-muted">· {anchor.subject}</span>

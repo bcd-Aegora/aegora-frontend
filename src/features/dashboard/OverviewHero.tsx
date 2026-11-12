@@ -3,9 +3,11 @@
 import { useRef, type PointerEvent } from "react";
 import Link from "next/link";
 import { AeriMascot, type AeriMotion } from "@/components/aeri/AeriMascot";
+import { AERI_LABELS } from "@/components/aeri/types";
 import { RingGauge } from "@/components/ui";
 import type { Decision } from "@/lib/domain/decision";
 import { DecisionSplit } from "./DecisionSplit";
+import { overviewAeriMood } from "./overviewAeriMood";
 
 type Props = {
   pendingCount: number;
@@ -19,13 +21,13 @@ type Props = {
 };
 
 /**
- * Top of the console. AERI's face mirrors the real state: calm (REVIEW) while people are needed,
- * happy (ALLOW) when the queue is clear. The page text says the same thing, so the mascot is
- * decoration plus reinforcement, never the only signal.
+ * Top of the console. AERI mirrors workspace status (calm / shut / happy / idle) alongside the
+ * headline — decoration plus reinforcement, never the only signal.
  */
 export function OverviewHero({ pendingCount, otherAttentionCount, decisionCounts, spent, dailyBudget, asset, budgetLabel }: Props) {
   const waiting = pendingCount > 0;
   const clear = !waiting && otherAttentionCount === 0;
+  const mood = overviewAeriMood({ pendingCount, otherAttentionCount, decisionCounts });
   // AERI turns toward the pointer. The ref is read by the mascot's own frame loop, so moving
   // the mouse never re-renders React. Reduced motion disables the loop inside AeriMascot.
   const gaze = useRef<AeriMotion>({ x: 0, y: 0, progress: 0 });
@@ -47,16 +49,24 @@ export function OverviewHero({ pendingCount, otherAttentionCount, decisionCounts
       onPointerLeave={rest}
       className="console-overview-hero relative p-5 sm:p-8 lg:p-9"
     >
-      <div className="relative z-[1] grid items-center gap-8 xl:grid-cols-[minmax(0,1.15fr)_minmax(17rem,0.85fr)] xl:gap-10">
-        <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-6">
-          <div className="h-32 w-32 shrink-0 sm:h-40 sm:w-40 lg:h-48 lg:w-48" aria-hidden="true">
-            <AeriMascot mood={clear ? "happy" : "calm"} renderMode="auto" motion={gaze} />
+      <div className="relative z-[1] grid items-center gap-7 xl:grid-cols-[minmax(0,1.3fr)_minmax(18.5rem,0.7fr)] xl:gap-9">
+        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-7">
+          <div
+            className="h-28 w-28 shrink-0 sm:h-36 sm:w-36 lg:h-40 lg:w-40"
+            role="img"
+            aria-label={AERI_LABELS[mood]}
+          >
+            <AeriMascot mood={mood} renderMode="auto" motion={gaze} />
           </div>
           <div className="min-w-0">
-            <p className="mb-2 text-[0.68rem] font-bold tracking-[0.14em] text-brand-indigo/70 uppercase">
+            <p className="mb-2.5 inline-flex items-center gap-2 text-[0.68rem] font-bold tracking-[0.14em] text-brand-indigo/70 uppercase">
+              <span
+                aria-hidden="true"
+                className={`h-1.5 w-1.5 rounded-full ${waiting ? "bg-warn" : clear ? "bg-ok" : "bg-warn"} ${waiting ? "overview-pulse" : ""}`}
+              />
               Workspace overview
             </p>
-            <h1 id="overview-title" className="font-display text-[1.75rem] leading-[1.08] tracking-tight sm:text-[2.35rem]">
+            <h1 id="overview-title" className="font-display text-[1.65rem] leading-[1.08] tracking-tight sm:text-[2.1rem]">
               {waiting
                 ? `${pendingCount} payment${pendingCount === 1 ? "" : "s"} need${pendingCount === 1 ? "s" : ""} your decision`
                 : clear
@@ -70,26 +80,21 @@ export function OverviewHero({ pendingCount, otherAttentionCount, decisionCounts
                   ? "No demo payment is waiting on you. Explore a request, its policy decision and its evidence."
                   : "A paused agent or a degraded provider can stop payments. See Needs attention below."}
             </p>
+            {/* The first action is whatever the approver most needs to do next. */}
             <div className="mt-5 flex flex-wrap gap-2.5">
               <Link
-                href="/preflight"
-                className="ui-button ui-button--primary inline-flex min-h-11 items-center rounded-xl px-5 text-sm font-semibold text-white"
+                href={waiting ? "/approvals" : "/preflight"}
+                className="ui-button ui-button--primary inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-5 text-sm font-semibold text-white"
               >
-                Try the policy simulator →
+                {waiting ? `Review ${pendingCount} waiting →` : "Try the policy simulator →"}
               </Link>
               <Link
-                href="/approvals"
-                className="ui-button ui-button--secondary glass inline-flex min-h-11 items-center rounded-xl px-5 text-sm font-semibold text-brand-indigo"
+                href={waiting ? "/preflight" : "/approvals"}
+                className="ui-button ui-button--secondary glass inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-5 text-sm font-semibold text-brand-indigo"
               >
-                {waiting ? `Review ${pendingCount} waiting` : "Open approvals"}
+                {waiting ? "Policy simulator" : "Open approvals"}
               </Link>
             </div>
-            <Link
-              href="/transactions"
-              className="mt-3.5 inline-flex min-h-9 items-center text-sm font-semibold text-brand-indigo underline underline-offset-4"
-            >
-              See all payments
-            </Link>
           </div>
         </div>
 
@@ -98,7 +103,7 @@ export function OverviewHero({ pendingCount, otherAttentionCount, decisionCounts
             <h2 className="mb-3 font-display text-base font-semibold tracking-tight">Decisions today</h2>
             <DecisionSplit counts={decisionCounts} />
           </div>
-          <div className="flex items-center gap-4 border-t border-[#dfe4f4] pt-5">
+          <div className="flex items-center gap-4 border-t border-transparent pt-5">
             <RingGauge
               label="Daily budget used"
               used={spent}

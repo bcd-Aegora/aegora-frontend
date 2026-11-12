@@ -1,5 +1,6 @@
 import { Button, Card, DecisionBadge, Notice, SelectField, StatusBadge } from "@/components/ui";
 import { DECISION_META } from "@/lib/domain/decision";
+import { EvidencePanel } from "./EvidencePanel";
 import {
   demoMoney,
   previewDemoSettlement,
@@ -13,39 +14,60 @@ type Props = {
   busy: boolean;
   /** UX only — backend still enforces approvals:decide. */
   canDecide?: boolean;
+  /** True when this snapshot is not the latest history entry. */
+  historical?: boolean;
   /** Live: calls the API. Demo: records a local review. Both are owned by the page. */
   onReview: (approve: boolean) => void;
   onPreviewSettlement: (next: DemoEvidence) => void;
-  onInspect: () => void;
+  onTryAnother: () => void;
+  onNewPolicyVersion?: () => void;
+  onReturnToLatest?: () => void;
 };
 
-/** Step 4: the decision, its amount and reasons, and the consequence of ALLOW / REVIEW / BLOCK. */
+/** Combined decision + evidence outcome for the Try workbench. */
 export function DecisionStep({
   evidence,
   live,
   busy,
   canDecide = true,
+  historical = false,
   onReview,
   onPreviewSettlement,
-  onInspect,
+  onTryAnother,
+  onNewPolicyVersion,
+  onReturnToLatest,
 }: Props) {
   return (
-    <div className="space-y-5">
+    <div
+      className="space-y-5 motion-safe:animate-[page-in_220ms_var(--ease)_both]"
+      aria-live="polite"
+    >
       <div className="flex flex-wrap items-center gap-3">
         <DecisionBadge decision={evidence.decision} />
-        <span className="text-sm font-semibold">
-          {evidence.decision} · {DECISION_META[evidence.decision].label}
-        </span>
-        {!evidence.simulation ? <StatusBadge tone="success">API decision</StatusBadge> : null}
+        <div>
+          <p className="text-sm font-semibold tracking-tight">
+            {evidence.decision} · {DECISION_META[evidence.decision].label}
+          </p>
+          {!evidence.simulation ? (
+            <StatusBadge tone="success">API decision</StatusBadge>
+          ) : null}
+        </div>
       </div>
-      <p className="text-xl">
-        {demoMoney(evidence.intent.amountCents)}{" "}
-        <span className="text-sm text-brand-muted">
-          {evidence.asset} on {evidence.network} · {evidence.intent.provider}
+
+      <div className="space-y-1">
+        <p className="font-display text-3xl font-semibold tracking-tight tabular-nums text-brand-indigo sm:text-4xl">
+          {demoMoney(evidence.intent.amountCents)}{" "}
+          <span className="text-lg font-medium text-brand-muted sm:text-xl">
+            {evidence.asset}
+          </span>
+        </p>
+        <p className="text-sm text-brand-muted">
+          {evidence.network} · {evidence.intent.provider}
           {evidence.intent.verified ? " (verified)" : " (not verified)"} · policy v
           {evidence.policy.version}
-        </span>
-      </p>
+        </p>
+      </div>
+
       <ul className="space-y-2 text-sm">
         {evidence.reasons.map((reason) => (
           <li key={reason} className="break-words">
@@ -54,7 +76,25 @@ export function DecisionStep({
         ))}
       </ul>
 
-      {evidence.decision === "REVIEW" && (
+      {historical ? (
+        <Notice tone="warning">
+          Historical snapshot · read only.
+          {onReturnToLatest ? (
+            <>
+              {" "}
+              <button
+                type="button"
+                className="font-semibold text-brand-indigo underline-offset-2 hover:underline"
+                onClick={onReturnToLatest}
+              >
+                Return to latest
+              </button>
+            </>
+          ) : null}
+        </Notice>
+      ) : null}
+
+      {evidence.decision === "REVIEW" && !historical && (
         <Card tone="attention" className="space-y-3">
           <h3 className="text-lg">A person must decide.</h3>
           <p className="text-sm text-brand-muted">
@@ -74,7 +114,8 @@ export function DecisionStep({
               </div>
             ) : (
               <Notice tone="warning">
-                Your demo role cannot approve or reject. Switch to Owner or Finance admin, or open Approvals as a reviewer with decide rights.
+                Your demo role cannot approve or reject. Switch to Owner or Finance admin, or open
+                Approvals as a reviewer with decide rights.
               </Notice>
             )
           ) : (
@@ -88,7 +129,9 @@ export function DecisionStep({
       )}
 
       {evidence.decision === "BLOCK" && (
-        <Notice tone="danger">The request stops here. A blocked request cannot enter settlement.</Notice>
+        <Notice tone="danger">
+          The request stops here. A blocked request cannot enter settlement.
+        </Notice>
       )}
 
       {evidence.decision === "ALLOW" && (
@@ -96,7 +139,7 @@ export function DecisionStep({
           <Notice tone="success">
             Policy checks passed. Settlement is not wired yet — no payment was submitted.
           </Notice>
-          {evidence.simulation ? (
+          {evidence.simulation && !historical ? (
             <SelectField
               label="Optional settlement-state preview"
               value={evidence.settlement}
@@ -115,7 +158,16 @@ export function DecisionStep({
         </div>
       )}
 
-      <Button onClick={onInspect}>Inspect evidence →</Button>
+      <EvidencePanel evidence={evidence} embedded />
+
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={onTryAnother}>Try another intent</Button>
+        {onNewPolicyVersion ? (
+          <Button variant="secondary" onClick={onNewPolicyVersion}>
+            New policy version
+          </Button>
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -36,6 +36,24 @@ Use the existing Three.js model only in the bounded hero. The original PNG is th
 
 Pearl ground, white surfaces, indigo ink. Navigation and task hierarchy lead; financial amount, test asset/network, provider and policy consequence stay visible. Shared components also style the public console preview. Forms are explicit and reversible. The guided /preflight workspace is a simulation separate from production API contracts and existing sample ledgers.
 
+### Console list pages: call the core, do not copy it
+
+Agents, Policies, Approvals and the Service catalog share one set of primitives in `src/components/ui`. A new list page imports these and writes only its own columns and copy. If a page needs something they do not do, extend the primitive so every page gets it.
+
+| Primitive | Use |
+| --- | --- |
+| `Toolbar`, `ClearFilters`, `ToggleChip` | Frosted panel holding search, chips and sort; the clear-filters text button; an on/off chip such as "Needs attention" |
+| `SearchBox` | The only search field: pill, leading icon, `/` to focus, Escape or × to clear |
+| `FilterChips`, `MenuSelect` | Single-select chips with counts; sort and category pills |
+| `icons` | `SearchIcon`, `SortIcon`, `NetworkIcon`, `CategoryIcon`: one 16px grid, 1.8 stroke |
+| `ListHeader`, `ROW_SURFACE`, `ROW_INTERACTIVE` | Column headings and the row surface; the page supplies only its grid template |
+| `Drawer` | Right-side detail panel on native `<dialog>`; one eased entrance, honours reduced motion |
+| `FigureStrip` | Quiet one-line counts above a list; no big stat cards |
+| `Monogram` | Initial tile for a provider or agent, always beside its name |
+| `StatusBadge` | The only status language: dot plus word in a chip. Do not invent dot-only or colour-only variants |
+
+No coloured left or side borders on cards or rows; status is a badge and words.
+
 ## Motion and access
 
 Use existing ease cubic-bezier(0.16,1,0.3,1), 160–250ms interaction changes. Hero motion stops with user pause, reduced motion, hidden document and offscreen scene. Semantic links/buttons/forms, visible focus, labelled tables and state text. Browser selection uses lilac/indigo; input caret and focus use brand colors.

@@ -1,9 +1,14 @@
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { Button, Card, Facts, Field, Notice, StatusBadge, type StatusTone } from "@/components/ui";
 import { formatUtc, shortHash } from "@/lib/format";
 import { LimitScale } from "./LimitScale";
 import { ruleFacts, type Draft, type DraftErrors } from "./policyDraft";
 import type { AgentPolicy, PolicyVersion } from "./types";
+
+/** Inside the drawer the panel is already the surface, so the card chrome is dropped. */
+function EmbeddedShell({ children }: { children: ReactNode }) {
+  return <div>{children}</div>;
+}
 
 const AGENT_TONE: Record<AgentPolicy["agentStatus"], StatusTone> = {
   ACTIVE: "success",
@@ -27,6 +32,8 @@ type Props = {
   busy: boolean;
   /** UX only — backend still enforces policies:write. */
   canWrite?: boolean;
+  /** Render without the outer Card (used inside the drawer). */
+  embedded?: boolean;
   draft: Draft;
   errors: DraftErrors;
   onStartEdit: () => void;
@@ -41,6 +48,7 @@ export function PolicyCard({
   isEditing,
   busy,
   canWrite = true,
+  embedded = false,
   draft,
   errors,
   onStartEdit,
@@ -52,8 +60,9 @@ export function PolicyCard({
   const editable = canWrite && policy.agentStatus !== "REVOKED";
   const isFirst = current.version === 0;
   const nextVersion = isFirst ? 1 : current.version + 1;
+  const Shell = embedded ? EmbeddedShell : Card;
   return (
-          <Card>
+          <Shell>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -175,7 +184,7 @@ export function PolicyCard({
                     ▾
                   </span>
                 </summary>
-                <ul className="grid gap-3 border-t border-brand-indigo/10 p-3">
+                <ul className="grid gap-3 border-t border-ink/5 p-3">
                   {older.map((version) => (
                     <li key={version.version} className="rounded-lg bg-brand-pearl/60 p-3">
                       <p className="text-sm font-semibold">
@@ -193,6 +202,6 @@ export function PolicyCard({
                 </ul>
               </details>
             ) : null}
-          </Card>
+          </Shell>
   );
 }

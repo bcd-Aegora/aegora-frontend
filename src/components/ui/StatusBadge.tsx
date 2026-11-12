@@ -2,10 +2,10 @@ export type StatusTone = "success" | "warning" | "danger" | "neutral";
 
 /* A hairline ring in the tone's own hue gives each chip an edge against white and glass. */
 const TONE: Record<StatusTone, { chip: string; dot: string }> = {
-  success: { chip: "bg-ok-soft text-ok-ink ring-ok/25", dot: "bg-ok" },
-  warning: { chip: "bg-warn-soft text-warn-ink ring-warn/30", dot: "bg-warn" },
-  danger: { chip: "bg-bad-soft text-bad-ink ring-bad/25", dot: "bg-bad" },
-  neutral: { chip: "bg-white/60 text-brand-indigo ring-brand-indigo/15", dot: "bg-brand-muted" },
+  success: { chip: "bg-ok-soft text-ok-ink ring-transparent", dot: "bg-ok" },
+  warning: { chip: "bg-warn-soft text-warn-ink ring-transparent", dot: "bg-warn" },
+  danger: { chip: "bg-bad-soft text-bad-ink ring-transparent", dot: "bg-bad" },
+  neutral: { chip: "bg-white/60 text-brand-indigo ring-transparent", dot: "bg-brand-muted" },
 };
 
 /**

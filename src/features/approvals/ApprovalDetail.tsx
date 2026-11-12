@@ -1,7 +1,8 @@
-import type { FormEvent } from "react";
-import { Button, DecisionBadge, Facts, Field } from "@/components/ui";
+import type { FormEvent, ReactNode } from "react";
+import { Button, DecisionBadge, Field } from "@/components/ui";
 import { REASON_COPY } from "@/lib/domain/decision";
 import { formatAmount, formatUtc } from "@/lib/format";
+import { requestWindow } from "./requestWindow";
 import type { ApprovalRequest } from "./types";
 
 export type PendingDecision = { id: string; kind: "APPROVED" | "REJECTED" };
@@ -21,6 +22,35 @@ type Props = {
   onConfirm: (event: FormEvent<HTMLFormElement>) => void;
 };
 
+const initial = (name: string) => name.trim().charAt(0).toUpperCase() || "?";
+
+function Eyebrow({ children }: { children: ReactNode }) {
+  return (
+    <p className="text-[0.68rem] font-semibold tracking-[0.08em] text-brand-muted uppercase">{children}</p>
+  );
+}
+
+function Chip({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-xs font-medium text-white/85 ring-1 ring-white/15 ring-inset">
+      {children}
+    </span>
+  );
+}
+
+function Ledger({ rows }: { rows: readonly { label: string; value: ReactNode }[] }) {
+  return (
+    <dl className="grid gap-x-6 gap-y-2 rounded-xl bg-white/70 p-3.5 text-sm ring-1 ring-transparent ring-inset sm:grid-cols-2">
+      {rows.map((row) => (
+        <div key={row.label} className="min-w-0">
+          <dt className="text-xs text-brand-muted">{row.label}</dt>
+          <dd className="font-semibold break-words tabular-nums">{row.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /** Right column: amount, provider, policy, reasons and the approve / reject confirmation. */
 export function ApprovalDetail({
   item,
@@ -34,157 +64,229 @@ export function ApprovalDetail({
   onCancel,
   onConfirm,
 }: Props) {
+  const amount = formatAmount(item.amount, item.asset);
+
   return (
-          <article
-            id="approval-detail"
-            key={item.id}
-            aria-label={`${item.agentName} wants to pay ${item.providerName}`}
-            className="rise scroll-mt-24 glass-strong opal-edge overflow-hidden rounded-[1.35rem]"
+    <article
+      id="approval-detail"
+      key={item.id}
+      aria-label={`${item.agentName} wants to pay ${item.providerName}`}
+      className="rise scroll-mt-24 glass-strong opal-edge overflow-hidden rounded-[1.35rem]"
+    >
+      <header className="ink-surface p-5 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <DecisionBadge decision="REVIEW" />
+            <span className="text-xs text-white/75">Requested {formatUtc(item.requestedAt)}</span>
+          </div>
+          <span className="rounded-md bg-white/10 px-2 py-1 font-mono text-[0.7rem] tracking-wide text-white/80">
+            {item.id}
+          </span>
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="inline-flex items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="grid h-9 w-9 place-items-center rounded-full bg-white/12 font-display text-sm font-bold ring-1 ring-white/25 ring-inset"
+            >
+              {initial(item.agentName)}
+            </span>
+            <span className="text-base font-semibold">{item.agentName}</span>
+          </span>
+          <svg aria-hidden="true" viewBox="0 0 24 12" className="h-3 w-6 text-white/55" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M1 6h21M17 1.5 22 6l-5 4.5" />
+          </svg>
+          <span className="inline-flex items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="grid h-9 w-9 place-items-center rounded-full bg-[var(--brand-cyan)]/20 font-display text-sm font-bold ring-1 ring-[var(--brand-cyan)]/50 ring-inset"
+            >
+              {initial(item.providerName)}
+            </span>
+            <span className="text-base font-semibold">{item.providerName}</span>
+            <span className="text-xs font-medium text-white/75">{item.providerVerified ? "(verified)" : "(not verified)"}</span>
+          </span>
+        </div>
+        <h2 className="sr-only">
+          {item.agentName} wants to pay {item.providerName}
+        </h2>
+        <p className="mt-1.5 text-sm text-white/75">{item.serviceName}</p>
+
+        <p className="mt-6 font-display text-5xl leading-none font-bold tracking-tight tabular-nums sm:text-7xl">
+          {item.amount}
+          <span className="ml-2.5 text-xl font-semibold text-white/80 sm:text-3xl">{item.asset}</span>
+        </p>
+
+        <div className="mt-6 flex flex-wrap gap-2">
+          <Chip>{item.network}</Chip>
+          <Chip>Policy v{item.policyVersion}</Chip>
+          <Chip>{requestWindow(item)} to decide</Chip>
+        </div>
+      </header>
+
+      <div className="space-y-6 p-5 sm:p-8">
+        <section aria-label="Payment details" className="space-y-3">
+          <Eyebrow>Payment</Eyebrow>
+          <dl className="grid gap-px overflow-hidden rounded-xl bg-brand-indigo/10 ring-1 ring-transparent sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              { label: "Network", value: item.network },
+              {
+                label: "Provider",
+                value: `${item.providerName}${item.providerVerified ? " · verified" : " · not verified"}`,
+              },
+              { label: "Recipient", value: item.recipient, mono: true },
+              { label: "Policy version", value: `v${item.policyVersion}` },
+              { label: "Expires", value: formatUtc(item.expiresAt) },
+              { label: "Reference", value: item.id, mono: true },
+            ].map((fact) => (
+              <div key={fact.label} className="min-w-0 bg-white px-4 py-3">
+                <dt className="text-xs text-brand-muted">{fact.label}</dt>
+                <dd className={`mt-0.5 text-sm font-semibold break-words tabular-nums ${fact.mono ? "font-mono" : ""}`}>
+                  {fact.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section aria-label="Why this needs review" className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-xl bg-brand-pearl p-4 ring-1 ring-transparent ring-inset">
+            <Eyebrow>Why review</Eyebrow>
+            <ul className="mt-2 grid gap-1.5 text-sm">
+              {item.reasonCodes.map((code) => (
+                <li key={code} className="flex gap-2">
+                  <svg aria-hidden="true" viewBox="0 0 16 16" className="mt-0.5 h-4 w-4 shrink-0 text-brand-indigo" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="8" cy="8" r="6" />
+                    <path d="M8 7.5v3.5M8 5h.01" />
+                  </svg>
+                  {REASON_COPY[code]}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div
+            className={`rounded-xl p-4 ring-1 ring-inset ${
+              item.riskFlags.length === 0 ? "bg-brand-pearl ring-transparent" : "bg-warn-soft/60 ring-transparent"
+            }`}
           >
-            <header className="ink-surface p-5 sm:p-7">
-              <div className="flex flex-wrap items-center gap-2">
-                <DecisionBadge decision="REVIEW" />
-                <span className="text-xs text-white/75">Requested {formatUtc(item.requestedAt)}</span>
-              </div>
-              <h2 className="mt-3 font-display text-xl font-semibold tracking-tight break-words sm:text-2xl">
-                {item.agentName} wants to pay {item.providerName}
-              </h2>
-              <p className="text-sm text-white/75">{item.serviceName}</p>
-              <p className="mt-5 font-display text-5xl font-bold tracking-tight tabular-nums sm:text-6xl">
-                {item.amount}
-                <span className="ml-2 text-xl font-semibold text-white/80 sm:text-2xl">{item.asset}</span>
+            <Eyebrow>Risk flags</Eyebrow>
+            {item.riskFlags.length === 0 ? (
+              <p className="mt-2 text-sm">None raised.</p>
+            ) : (
+              <ul className="mt-2 grid gap-1.5 text-sm text-warn-ink">
+                {item.riskFlags.map((flag) => (
+                  <li key={flag} className="flex gap-2">
+                    <svg aria-hidden="true" viewBox="0 0 16 16" className="mt-0.5 h-4 w-4 shrink-0 text-warn" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M8 2.5 14 13H2L8 2.5Z" />
+                      <path d="M8 6.5v3M8 11.5h.01" />
+                    </svg>
+                    {flag}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+
+        {active ? (
+          <form
+            onSubmit={onConfirm}
+            noValidate
+            className={`grid gap-4 rounded-2xl border p-4 sm:p-5 ${
+              active.kind === "APPROVED" ? "border-transparent bg-ok-soft/60" : "border-transparent bg-bad-soft/60"
+            }`}
+          >
+            <div>
+              <p className="font-display text-lg font-semibold tracking-tight">
+                {active.kind === "APPROVED"
+                  ? `Approve ${amount} to ${item.providerName}?`
+                  : `Reject ${amount} to ${item.providerName}?`}
               </p>
-              <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/80">
-                <span>{item.network}</span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  {item.providerName} {item.providerVerified ? "(verified)" : "(not verified)"}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>Policy v{item.policyVersion}</span>
+              <p className="mt-1 text-sm">
+                {active.kind === "APPROVED"
+                  ? `Aegora will let the backend pay under policy v${item.policyVersion}. Your name and the time are recorded.`
+                  : "The agent is told the request was rejected and no funds move. Your reason is kept in the audit trail."}
               </p>
-            </header>
-
-            <div className="space-y-5 p-5 sm:p-7">
-              <Facts
-                columns={3}
-                items={[
-                  { label: "Network", value: item.network },
-                  {
-                    label: "Provider",
-                    value: `${item.providerName}${item.providerVerified ? " · verified" : " · not verified"}`,
-                  },
-                  { label: "Recipient", value: item.recipient },
-                  { label: "Policy version", value: `v${item.policyVersion}` },
-                  { label: "Expires", value: formatUtc(item.expiresAt) },
-                  { label: "Reference", value: item.id },
-                ]}
-              />
-
-              <div className="grid gap-4 glass-thin rounded-2xl p-4 text-sm sm:grid-cols-2">
-                <div>
-                  <p className="text-xs font-semibold text-brand-muted">Why review</p>
-                  <ul className="mt-1.5 grid gap-1">
-                    {item.reasonCodes.map((code) => (
-                      <li key={code}>{REASON_COPY[code]}</li>
-                    ))}
-                  </ul>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-brand-muted">Risk flags</p>
-                  {item.riskFlags.length === 0 ? (
-                    <p className="mt-1.5">None raised.</p>
-                  ) : (
-                    <ul className="mt-1.5 grid gap-1.5">
-                      {item.riskFlags.map((flag) => (
-                        <li key={flag} className="flex gap-2">
-                          <svg aria-hidden="true" viewBox="0 0 16 16" className="mt-0.5 h-4 w-4 shrink-0 text-warn" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M8 2.5 14 13H2L8 2.5Z" />
-                            <path d="M8 6.5v3M8 11.5h.01" />
-                          </svg>
-                          {flag}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </div>
-
-              {active ? (
-                <form
-                  onSubmit={onConfirm}
-                  noValidate
-                  className={`grid gap-3 rounded-xl border p-4 ${
-                    active.kind === "APPROVED" ? "border-ok/30 bg-ok-soft" : "border-bad/30 bg-bad-soft"
-                  }`}
-                >
-                  <p className="text-sm font-semibold">
-                    {active.kind === "APPROVED"
-                      ? `Approve ${formatAmount(item.amount, item.asset)} to ${item.providerName} on ${item.network}?`
-                      : `Reject ${formatAmount(item.amount, item.asset)} to ${item.providerName}?`}
-                  </p>
-                  <p className="text-sm">
-                    {active.kind === "APPROVED"
-                      ? `Aegora will let the backend pay under policy v${item.policyVersion}. Your name and the time are recorded.`
-                      : "The agent is told the request was rejected and no funds move. Your reason is kept in the audit trail."}
-                  </p>
-                  <Field
-                    label={active.kind === "APPROVED" ? "Note (optional)" : "Reason (required)"}
-                    value={note}
-                    onChange={(event) => onNoteChange(event.target.value)}
-                    error={noteError}
-                    autoComplete="off"
-                    autoFocus
-                  />
-                  <div className="flex flex-wrap gap-2">
-                    <Button type="submit" variant={active.kind === "APPROVED" ? "approve" : "dangerSolid"} disabled={submitting}>
-                      {submitting
-                        ? "Recording…"
-                        : active.kind === "APPROVED"
-                          ? "Confirm approval"
-                          : "Confirm rejection"}
-                    </Button>
-                    <Button variant="secondary" onClick={onCancel} disabled={submitting}>
-                      Cancel
-                    </Button>
-                  </div>
-                </form>
-              ) : canDecide ? (
-                <>
-                  <div className="grid gap-2 text-sm sm:grid-cols-2">
-                    <p className="rounded-xl border border-ok/30 bg-ok-soft px-3.5 py-3 text-ok-ink">
-                      <strong>If you approve:</strong> the backend pays {formatAmount(item.amount, item.asset)} to{" "}
-                      {item.providerName} on {item.network} under policy v{item.policyVersion}.
-                    </p>
-                    <p className="rounded-xl border border-bad/30 bg-bad-soft px-3.5 py-3 text-bad-ink">
-                      <strong>If you reject:</strong> no funds move and the agent is told it was refused.
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      variant="approve"
-                      aria-label={`Approve ${formatAmount(item.amount, item.asset)} to ${item.providerName}`}
-                      onClick={() => onBegin("APPROVED")}
-                      aria-keyshortcuts="A"
-                    >
-                      Approve…
-                    </Button>
-                    <Button
-                      variant="danger"
-                      aria-label={`Reject ${formatAmount(item.amount, item.asset)} to ${item.providerName}`}
-                      onClick={() => onBegin("REJECTED")}
-                      aria-keyshortcuts="R"
-                    >
-                      Reject…
-                    </Button>
-                  </div>
-                </>
-              ) : (
-                <p className="text-sm text-brand-muted">
-                  Your demo role can inspect this request but cannot approve or reject it.
-                </p>
-              )}
             </div>
-          </article>
+            <Ledger
+              rows={[
+                { label: "Amount", value: amount },
+                { label: "Network", value: item.network },
+                { label: "Provider", value: `${item.providerName}${item.providerVerified ? " · verified" : " · not verified"}` },
+                {
+                  label: "Consequence",
+                  value:
+                    active.kind === "APPROVED"
+                      ? `Backend pays under policy v${item.policyVersion}`
+                      : "No funds move",
+                },
+              ]}
+            />
+            <Field
+              label={active.kind === "APPROVED" ? "Note (optional)" : "Reason (required)"}
+              value={note}
+              onChange={(event) => onNoteChange(event.target.value)}
+              error={noteError}
+              autoComplete="off"
+              autoFocus
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" variant={active.kind === "APPROVED" ? "approve" : "dangerSolid"} disabled={submitting}>
+                {submitting
+                  ? "Recording…"
+                  : active.kind === "APPROVED"
+                    ? "Confirm approval"
+                    : "Confirm rejection"}
+              </Button>
+              <Button variant="secondary" onClick={onCancel} disabled={submitting}>
+                Cancel
+              </Button>
+              <span className="ml-1 hidden items-center gap-1.5 text-xs text-brand-muted sm:inline-flex" aria-hidden="true">
+                <kbd className="kbd">Esc</kbd> to cancel
+              </span>
+            </div>
+          </form>
+        ) : canDecide ? (
+          <section aria-label="Decide" className="grid gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-3 rounded-2xl border border-transparent bg-ok-soft/50 p-4">
+              <p className="flex-1 text-sm text-ok-ink">
+                <strong>If you approve:</strong> the backend pays {amount} to {item.providerName} on {item.network}{" "}
+                under policy v{item.policyVersion}.
+              </p>
+              <Button
+                variant="approve"
+                className="w-full"
+                aria-label={`Approve ${amount} to ${item.providerName}`}
+                onClick={() => onBegin("APPROVED")}
+                aria-keyshortcuts="A"
+              >
+                Approve…
+                <kbd className="kbd hidden !border-transparent !bg-white/15 !text-white sm:inline-grid" aria-hidden="true">A</kbd>
+              </Button>
+            </div>
+            <div className="flex flex-col gap-3 rounded-2xl border border-transparent bg-bad-soft/50 p-4">
+              <p className="flex-1 text-sm text-bad-ink">
+                <strong>If you reject:</strong> no funds move and the agent is told it was refused. A reason is required.
+              </p>
+              <Button
+                variant="danger"
+                className="w-full"
+                aria-label={`Reject ${amount} to ${item.providerName}`}
+                onClick={() => onBegin("REJECTED")}
+                aria-keyshortcuts="R"
+              >
+                Reject…
+                <kbd className="kbd hidden sm:inline-grid" aria-hidden="true">R</kbd>
+              </Button>
+            </div>
+          </section>
+        ) : (
+          <p className="rounded-xl bg-brand-pearl p-4 text-sm text-brand-muted ring-1 ring-transparent ring-inset">
+            Your demo role can inspect this request but cannot approve or reject it.
+          </p>
+        )}
+      </div>
+    </article>
   );
 }

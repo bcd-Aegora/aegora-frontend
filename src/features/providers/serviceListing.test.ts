@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { INITIAL_SERVICES } from "./mockProviders";
+import {
+  DEFAULT_QUERY,
+  categoriesOf,
+  isNarrowed,
+  listServices,
+  needsAttention,
+  parseOpenService,
+  parseQuery,
+  toSearchString,
+} from "./serviceListing";
+
+const ids = (list: { id: string }[]) => list.map((s) => s.id);
+
+test("needsAttention flags unverified, unhealthy, and allowed-but-uncovered services", () => {
+  const flagged = INITIAL_SERVICES.filter(needsAttention).map((s) => s.id);
+  assert.deepEqual(flagged.sort(), ["svc_lumen_brief", "svc_lumen_report", "svc_shadow_export"]);
+});
+
+test("a not-allowed, uncovered but verified and healthy service is not flagged", () => {
+  const service = { ...INITIAL_SERVICES[0], allowed: false, coveredByPolicy: false };
+  assert.equal(needsAttention(service), false);
+});
+
+test("default sort puts services needing attention first", () => {
+  const list = listServices(INITIAL_SERVICES, DEFAULT_QUERY);
+  const firstClean = list.findIndex((s) => !needsAttention(s));
+  assert.ok(list.slice(0, firstClean).every(needsAttention));
+  assert.ok(list.slice(firstClean).every((s) => !needsAttention(s)));
+});
+
+test("search matches service, provider, category and endpoint, case-insensitively", () => {
+  assert.deepEqual(ids(listServices(INITIAL_SERVICES, { ...DEFAULT_QUERY, search: "  SHADOW " })), ["svc_shadow_export"]);
+  assert.deepEqual(ids(listServices(INITIAL_SERVICES, { ...DEFAULT_QUERY, search: "lumen-reports.example" })).sort(), [
+    "svc_lumen_brief",
+    "svc_lumen_report",
+  ]);
+  assert.equal(listServices(INITIAL_SERVICES, { ...DEFAULT_QUERY, search: "nothing-like-this" }).length, 0);
+});
+
+test("allowed, category and attention filters combine", () => {
+  const query = { ...DEFAULT_QUERY, allowed: "NOT_ALLOWED" as const, category: "Reports" };
+  assert.deepEqual(ids(listServices(INITIAL_SERVICES, query)), ["svc_lumen_brief"]);
+  assert.deepEqual(
+    ids(listServices(INITIAL_SERVICES, { ...DEFAULT_QUERY, attention: true, category: "Data" })),
+    ["svc_shadow_export"],
+  );
+});
+
+test("price sorts compare numbers, not strings", () => {
+  const asc = listServices(INITIAL_SERVICES, { ...DEFAULT_QUERY, sort: "price-asc" });
+  assert.deepEqual(asc.map((s) => s.price), ["0.10", "0.25", "3.00", "6.50", "12.00", "40.00"]);
+  const desc = listServices(INITIAL_SERVICES, { ...DEFAULT_QUERY, sort: "price-desc" });
+  assert.equal(desc[0].price, "40.00");
+});
+
+test("listServices does not mutate its input", () => {
+  const before = ids([...INITIAL_SERVICES]);
+  listServices(INITIAL_SERVICES, { ...DEFAULT_QUERY, sort: "price-desc" });
+  assert.deepEqual(ids([...INITIAL_SERVICES]), before);
+});
+
+test("categoriesOf is distinct and alphabetical", () => {
+  assert.deepEqual(categoriesOf(INITIAL_SERVICES), ["Data", "Reports", "Search"]);
+});
+
+test("isNarrowed ignores sort but counts search and filters", () => {
+  assert.equal(isNarrowed({ ...DEFAULT_QUERY, sort: "price-asc" }), false);
+  assert.equal(isNarrowed({ ...DEFAULT_QUERY, search: " " }), false);
+  assert.equal(isNarrowed({ ...DEFAULT_QUERY, search: "a" }), true);
+  assert.equal(isNarrowed({ ...DEFAULT_QUERY, attention: true }), true);
+  assert.equal(isNarrowed({ ...DEFAULT_QUERY, category: "Data" }), true);
+});
+
+test("the open service id is carried in the URL", () => {
+  const qs = toSearchString(DEFAULT_QUERY, "svc_acme_news");
+  assert.equal(qs, "service=svc_acme_news");
+  assert.equal(parseOpenService(new URLSearchParams(qs)), "svc_acme_news");
+  assert.equal(parseOpenService(new URLSearchParams("")), null);
+});
+
+test("URL round-trips non-default values and ignores junk", () => {
+  const query = { search: "acme", allowed: "ALLOWED" as const, category: "Data", attention: true, sort: "price-desc" as const };
+  assert.deepEqual(parseQuery(new URLSearchParams(toSearchString(query))), query);
+  assert.equal(toSearchString(DEFAULT_QUERY), "");
+  assert.deepEqual(parseQuery(new URLSearchParams("show=EVIL&sort=nope")), DEFAULT_QUERY);
+});
