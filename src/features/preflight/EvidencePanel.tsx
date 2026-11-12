@@ -48,7 +48,7 @@ export function EvidencePanel({ evidence, embedded = false }: Props) {
       <p className="text-sm text-brand-muted">
         {evidence.simulation
           ? "Local demo record — not signed evidence or proof of payment."
-          : "Persisted by the preflight API. Settlement is not wired yet."}
+          : "Persisted by the preflight API."}
       </p>
       <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
         {facts.map(([label, value]) => (

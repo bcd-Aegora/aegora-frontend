@@ -177,6 +177,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List providers in the workspace */
+        get: operations["ProvidersController_listProviders"];
+        put?: never;
+        /** Register a provider in the workspace */
+        post: operations["ProvidersController_createProvider"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{providerId}/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register a paid service with payTo address */
+        post: operations["ProvidersController_createService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List paid services in the workspace */
+        get: operations["ProvidersController_listServices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/{serviceId}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause a paid service (agents should not pay it) */
+        post: operations["ProvidersController_pauseService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/{serviceId}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume a paused paid service */
+        post: operations["ProvidersController_resumeService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/risk/incidents": {
         parameters: {
             query?: never;
@@ -274,92 +360,6 @@ export interface paths {
         put?: never;
         /** Reject a pending REVIEW request */
         post: operations["ApprovalsController_reject"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/providers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List providers in the workspace */
-        get: operations["ProvidersController_listProviders"];
-        put?: never;
-        /** Register a provider in the workspace */
-        post: operations["ProvidersController_createProvider"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/providers/{providerId}/services": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Register a paid service with payTo address */
-        post: operations["ProvidersController_createService"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List paid services in the workspace */
-        get: operations["ProvidersController_listServices"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{serviceId}/pause": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Pause a paid service (agents should not pay it) */
-        post: operations["ProvidersController_pauseService"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{serviceId}/resume": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Resume a paused paid service */
-        post: operations["ProvidersController_resumeService"];
         delete?: never;
         options?: never;
         head?: never;
@@ -591,6 +591,56 @@ export interface components {
             evaluatedAt: string;
             correlationId: string | null;
         };
+        CreateProviderDto: {
+            /** @example Acme Data API */
+            name: string;
+            /** @default false */
+            verified: boolean;
+        };
+        ProviderResponseDto: {
+            id: string;
+            workspaceId: string;
+            name: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "PAUSED" | "REVOKED";
+            verified: boolean;
+            createdAt: string;
+            updatedAt: string;
+        };
+        CreatePaidServiceDto: {
+            /**
+             * @description Stable key used as paymentRequest.providerId
+             * @example prov_demo
+             */
+            externalKey: string;
+            /** @example Research feed */
+            name: string;
+            /** @example 0x00000000000000000000000000000000000000a1 */
+            payTo: string;
+            /** @example eip155:84532 */
+            network: string;
+            /** @example data */
+            category?: string;
+        };
+        PaidServiceResponseDto: {
+            id: string;
+            workspaceId: string;
+            providerId: string;
+            externalKey: string;
+            name: string;
+            payTo: string;
+            network: string;
+            category: string | null;
+            /** @enum {string} */
+            status: "ACTIVE" | "PAUSED" | "REVOKED";
+            /** @description Successful settlements recorded for this service externalKey. */
+            settledCount: number;
+            /** @description Failed settlements recorded for this service externalKey. */
+            failedCount: number;
+            lastOutcomeAt: string | null;
+            createdAt: string;
+            updatedAt: string;
+        };
         IncidentResponseDto: {
             id: string;
             workspaceId: string;
@@ -634,51 +684,6 @@ export interface components {
         DecideApprovalDto: {
             /** @description Optional note recorded with the human decision */
             note?: string | null;
-        };
-        CreateProviderDto: {
-            /** @example Acme Data API */
-            name: string;
-            /** @default false */
-            verified: boolean;
-        };
-        ProviderResponseDto: {
-            id: string;
-            workspaceId: string;
-            name: string;
-            /** @enum {string} */
-            status: "ACTIVE" | "PAUSED" | "REVOKED";
-            verified: boolean;
-            createdAt: string;
-            updatedAt: string;
-        };
-        CreatePaidServiceDto: {
-            /**
-             * @description Stable key used as paymentRequest.providerId
-             * @example prov_demo
-             */
-            externalKey: string;
-            /** @example Research feed */
-            name: string;
-            /** @example 0x00000000000000000000000000000000000000a1 */
-            payTo: string;
-            /** @example eip155:84532 */
-            network: string;
-            /** @example data */
-            category?: string;
-        };
-        PaidServiceResponseDto: {
-            id: string;
-            workspaceId: string;
-            providerId: string;
-            externalKey: string;
-            name: string;
-            payTo: string;
-            network: string;
-            category: string | null;
-            /** @enum {string} */
-            status: "ACTIVE" | "PAUSED" | "REVOKED";
-            createdAt: string;
-            updatedAt: string;
         };
         SettlePaymentDto: {
             /** @description Payment request id from preflight */
@@ -1048,6 +1053,134 @@ export interface operations {
             };
         };
     };
+    ProvidersController_listProviders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderResponseDto"][];
+                };
+            };
+        };
+    };
+    ProvidersController_createProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProviderDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderResponseDto"];
+                };
+            };
+        };
+    };
+    ProvidersController_createService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePaidServiceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaidServiceResponseDto"];
+                };
+            };
+        };
+    };
+    ProvidersController_listServices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaidServiceResponseDto"][];
+                };
+            };
+        };
+    };
+    ProvidersController_pauseService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaidServiceResponseDto"];
+                };
+            };
+        };
+    };
+    ProvidersController_resumeService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaidServiceResponseDto"];
+                };
+            };
+        };
+    };
     RiskController_list: {
         parameters: {
             query?: never;
@@ -1199,134 +1332,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApprovalResponseDto"];
-                };
-            };
-        };
-    };
-    ProvidersController_listProviders: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProviderResponseDto"][];
-                };
-            };
-        };
-    };
-    ProvidersController_createProvider: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateProviderDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProviderResponseDto"];
-                };
-            };
-        };
-    };
-    ProvidersController_createService: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                providerId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreatePaidServiceDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaidServiceResponseDto"];
-                };
-            };
-        };
-    };
-    ProvidersController_listServices: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaidServiceResponseDto"][];
-                };
-            };
-        };
-    };
-    ProvidersController_pauseService: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                serviceId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaidServiceResponseDto"];
-                };
-            };
-        };
-    };
-    ProvidersController_resumeService: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                serviceId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaidServiceResponseDto"];
                 };
             };
         };

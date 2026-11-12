@@ -27,6 +27,9 @@ describe("mapCatalogToServices", () => {
           network: "eip155:84532",
           category: "data",
           status: "ACTIVE",
+          settledCount: 9,
+          failedCount: 1,
+          lastOutcomeAt: "2026-01-02T00:00:00.000Z",
           createdAt: "2026-01-01T00:00:00.000Z",
           updatedAt: "2026-01-01T00:00:00.000Z",
         },
@@ -39,5 +42,6 @@ describe("mapCatalogToServices", () => {
     assert.equal(rows[0]?.allowed, true);
     assert.equal(rows[0]?.network, "Base Sepolia");
     assert.equal(rows[0]?.externalKey, "prov_demo");
+    assert.equal(rows[0]?.successRate, "90.0%");
   });
 });

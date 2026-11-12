@@ -542,11 +542,11 @@
   border-color: #ffffffd0;
   border-radius: 22px;
   background: var(--console-pearl);
+  /* Resting surfaces sit close to the page. Only featured, attention and danger cast a deep shadow, so lift means "look here". */
   box-shadow:
     inset 0 1px 0 #fffffff2,
-    inset 0 -1px 0 #ffffff40,
-    0 1px 2px #192b780c,
-    0 22px 48px -26px #192b7855;
+    0 1px 2px #192b7814,
+    0 6px 16px -10px #192b7833;
 }
 
 .console-backdrop .glass-strong {
@@ -560,9 +560,7 @@
 
 .console-backdrop .glass-thin {
   background: linear-gradient(165deg, #ffffffea, #f4f7ffd4);
-  box-shadow:
-    inset 0 1px 0 #ffffffd9,
-    0 12px 28px -20px #192b7840;
+  box-shadow: none;
 }
 
 .console-backdrop .glass-float {
@@ -841,17 +839,17 @@
 }
 
 .console-backdrop .ui-button--approve {
-  background: #157a96;
+  background: var(--approve);
   box-shadow: none;
 }
 
 .console-backdrop .ui-button--approve:hover {
-  background: #126a82;
+  background: var(--approve-hover);
   filter: none;
 }
 
 .console-backdrop .ui-button--dangerSolid {
-  background: #b3283a;
+  background: var(--danger-solid);
   box-shadow: none;
 }
 

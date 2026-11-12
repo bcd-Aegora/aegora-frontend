@@ -16,15 +16,15 @@ const BASE =
 const SOLID = "min-h-11 rounded-xl border border-transparent px-4 py-2.5 text-sm font-semibold text-white";
 
 const VARIANT: Record<Variant, string> = {
-  primary: `${SOLID} bg-[linear-gradient(180deg,#2e43b4_0%,#192b78_100%)] shadow-[inset_0_1px_0_#ffffff33,0_1px_2px_#192b7840,0_8px_16px_-8px_#192b7866] hover:brightness-110`,
-  approve: `${SOLID} bg-[linear-gradient(180deg,#1f9fc2_0%,#157a96_100%)] shadow-[inset_0_1px_0_#ffffff40,0_1px_2px_#0b465940,0_8px_16px_-8px_#157a9680] hover:brightness-110`,
+  primary: `${SOLID} bg-[linear-gradient(180deg,#2e43b4_0%,var(--brand-indigo)_100%)] shadow-[inset_0_1px_0_#ffffff33,0_1px_2px_#192b7840,0_8px_16px_-8px_#192b7866] hover:brightness-110`,
+  approve: `${SOLID} bg-[linear-gradient(180deg,#1f9fc2_0%,var(--approve)_100%)] shadow-[inset_0_1px_0_#ffffff40,0_1px_2px_#0b465940,0_8px_16px_-8px_#157a9680] hover:brightness-110`,
   secondary:
     "glass min-h-11 rounded-xl px-4 py-2.5 text-sm font-semibold text-brand-indigo hover:brightness-[1.02]",
   ghost:
     "min-h-11 rounded-xl border-0 bg-transparent px-3 py-2 text-sm font-medium text-brand-indigo hover:bg-white/70 md:min-h-9",
   danger:
     "glass min-h-11 rounded-xl !border-transparent px-3 py-2 text-sm font-semibold text-bad-ink hover:brightness-[1.02] md:min-h-9",
-  dangerSolid: `${SOLID} bg-[linear-gradient(180deg,#b3283a_0%,#8c1f2b_100%)] shadow-[inset_0_1px_0_#ffffff33,0_1px_2px_#8c1f2b50,0_8px_16px_-8px_#8c1f2b73] hover:brightness-110`,
+  dangerSolid: `${SOLID} bg-[linear-gradient(180deg,var(--danger-solid)_0%,var(--bad-ink)_100%)] shadow-[inset_0_1px_0_#ffffff33,0_1px_2px_#8c1f2b50,0_8px_16px_-8px_#8c1f2b73] hover:brightness-110`,
   link: "border-0 bg-transparent p-0 text-sm text-brand-indigo underline underline-offset-2",
 };
 

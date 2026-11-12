@@ -22,7 +22,7 @@ Typography: existing Bricolage Grotesque for editorial headings and Hanken Grote
 
 Spacing: 4/8/12/16/24/32/48/64/96/128px. Maximum marketing width 1280px; 24px mobile gutters. Grid: asymmetric two-column hero, broad editorial explanation, interactive workflow, demo workbench, console preview, developer section, closing CTA. Responsive changes at 640, 900 and 1200px; no horizontal page scrolling.
 
-Controls: minimum 44px interaction area, 12px radius, visible focus, persistent labels, actionable validation text. Panels use 12–16px radius, quiet border or restrained tinted shadow. Pills only for short status and compact controls.
+Controls: minimum 44px interaction area, 12px radius, visible focus, persistent labels, actionable validation text. Marketing panels use 12–16px radius, quiet border or restrained tinted shadow; console cards use 22px (see Surface weight). Pills only for short status and compact controls.
 
 ## Marketing (Persuade)
 
@@ -48,11 +48,53 @@ Agents, Policies, Approvals and the Service catalog share one set of primitives 
 | `icons` | `SearchIcon`, `SortIcon`, `NetworkIcon`, `CategoryIcon`: one 16px grid, 1.8 stroke |
 | `ListHeader`, `ROW_SURFACE`, `ROW_INTERACTIVE` | Column headings and the row surface; the page supplies only its grid template |
 | `Drawer` | Right-side detail panel on native `<dialog>`; one eased entrance, honours reduced motion |
-| `FigureStrip` | Quiet one-line counts above a list; no big stat cards |
+| `FigureStrip` | Quiet one-line counts above a list; no big stat cards. Shown only when the list has rows. Used on the catalog and Policies in place of the dark `HeroSummary` panel |
 | `Monogram` | Initial tile for a provider or agent, always beside its name |
 | `StatusBadge` | The only status language: dot plus word in a chip. Do not invent dot-only or colour-only variants |
 
 No coloured left or side borders on cards or rows; status is a badge and words.
+
+### Console buttons are flat
+
+Inside `.console-backdrop`, `src/styles/console.css` overrides the glossy gradients in `Button.tsx`. Solid fills, no gradient, no inner highlight, no glow. The marketing site and auth pages keep the gloss on purpose: the landing carries the boldness, the console stays calm.
+
+| Variant | Fill (hover) | Token |
+| --- | --- | --- |
+| primary | #192b78 (hover token) | `--brand-indigo`, `--brand-indigo-hover` |
+| approve | #157a96 (#126a82) | `--approve`, `--approve-hover` |
+| dangerSolid | #b3283a (hover `--bad-ink`) | `--danger-solid` |
+| secondary | white, 1px soft shadow, no border | none |
+
+White text on every fill measures at least 4.93:1 (AA). Use the tokens, never new hex values, when adding a button color.
+
+### Surface weight
+
+Depth means "look here", so resting surfaces stay quiet.
+
+| Surface | Shadow |
+| --- | --- |
+| `glass-thin`, `ui-card--muted` | none; recessed, secondary groups |
+| `glass` (default card, 22px radius) | 1px plus a small 6px/16px lift |
+| `glass-strong`, `ui-card--featured` | deep; the one card a screen is about |
+| `ui-card--attention`, `ui-card--danger` | deep and tinted amber or rose; a person must look |
+
+At most one featured card per screen. Do not give every card the deep shadow.
+
+### Console writing and states
+
+- Show a reason as a sentence first. The machine code (`PROVIDER_NOT_VERIFIED`) is secondary, small and monospace, never the lead and never in approver-facing copy (`ReasonList`, `splitReason`).
+- Show timestamps as a fixed UTC string ("12 Nov 2026, 13:51 UTC"), not raw ISO (`formatCaptured`).
+- A group of preset buttons carries a visible label ("Try an example:") and `role="group"`.
+- Only one state at a time per list: loading, failed, empty, no-match or list (`catalogView`). A failed load shows the Notice with Retry and no empty state beside it.
+- Copy must match what exists. Do not claim "not wired yet" for a feature that has shipped.
+
+### Don't (AI tells removed from the console)
+
+- Don't use a dark hero-metric panel with big numbers above a list; use `FigureStrip`.
+- Don't put a gradient, gloss or glow on a console button.
+- Don't stack identical large-shadow white cards; vary weight by meaning.
+- Don't show a raw error code or ISO timestamp as the main text.
+- Don't repeat the same demo disclaimer on every screen; say it once where it applies.
 
 ## Motion and access
 

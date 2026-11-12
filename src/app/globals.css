@@ -39,6 +39,10 @@
   --bad: #d93f45;
   --bad-soft: #ffe5e0;
   --bad-ink: #8c1f2b;
+  /* Solid action buttons: approve (deep cyan) and destructive. Text on them is white, so both stay AA. */
+  --approve: #157a96;
+  --approve-hover: #126a82;
+  --danger-solid: #b3283a;
   --display: var(--font-display), "Segoe UI", sans-serif;
   --body: var(--font-body), "Segoe UI", sans-serif;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);

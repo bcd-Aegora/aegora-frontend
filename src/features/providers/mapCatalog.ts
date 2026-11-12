@@ -26,7 +26,7 @@ export function mapCatalogToServices(
       asset: "USDC",
       network: NETWORK_LABELS[row.network] ?? row.network,
       health: "HEALTHY",
-      successRate: "—",
+      successRate: formatSuccessRate(row.settledCount, row.failedCount),
       allowed: row.status === "ACTIVE",
       coveredByPolicy: true,
       externalKey: row.externalKey,
@@ -39,4 +39,10 @@ export function mapCatalogToServices(
 function titleCase(value: string): string {
   if (!value) return value;
   return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function formatSuccessRate(settled: number, failed: number): string {
+  const total = settled + failed;
+  if (total <= 0) return "—";
+  return `${((settled / total) * 100).toFixed(1)}%`;
 }
