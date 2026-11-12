@@ -145,7 +145,11 @@ export function DecisionStep({
             ? "Duplicate/replay blocked. The same amount, provider and network were already submitted — reuse the same idempotency key to read the original decision, or change the intent."
             : evidence.reasons.some((r) => r.startsWith("VELOCITY_LIMIT_EXCEEDED"))
               ? "Velocity limit blocked. Too many payment intents in the last hour for this agent."
-              : "The request stops here. A blocked request cannot enter settlement."}
+              : evidence.reasons.some((r) => r.startsWith("DAILY_BUDGET_EXCEEDED"))
+                ? "Daily budget blocked. Open holds plus settled spend would exceed today’s limit."
+                : evidence.reasons.some((r) => r.startsWith("MONTHLY_BUDGET_EXCEEDED"))
+                  ? "Monthly budget blocked. Open holds plus settled spend would exceed this month’s limit."
+                  : "The request stops here. A blocked request cannot enter settlement."}
         </Notice>
       )}
 

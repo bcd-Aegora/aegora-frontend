@@ -371,7 +371,7 @@ export function PreflightPage({
 
       <Notice tone="info">
         {live
-          ? "Agents, policies, preflight, and approve/reject persist. Settlement is not wired. Fixed: Data · USDC · eip155:84532."
+          ? "Agents, policies, preflight, settle, and approve/reject persist. Demo duplicate/replay: after an ALLOW, try the same amount and provider again — the second intent should BLOCK. Fixed: Data · USDC · eip155:84532."
           : "Illustrative only — nothing leaves this page. Set NEXT_PUBLIC_API_BASE_URL for the live API."}
       </Notice>
 
