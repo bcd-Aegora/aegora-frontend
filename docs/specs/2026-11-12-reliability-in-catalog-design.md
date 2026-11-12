@@ -50,19 +50,38 @@ agents and payments, not what is allowed, and have no link to catalog entries.
   `/trust` and the proxy matcher stay unchanged.
 - Update description and `next` hint to match (no mention of provider reliability).
 
+## Links and search keywords that go stale
+
+- Overview "degraded" alert: link to `/services?q=<ProviderName>` (catalog search
+  matches provider name) instead of `/trust`. CTA text: "Review in catalog".
+- Command palette keywords: `/trust` becomes "audit risk events evidence anchored";
+  `/services` gains "reliability health success rate incidents".
+
+## Provider studio
+
+Not merged. It is the seller-side view (receiving wallet, incoming payments, hardcoded
+to one demo provider), a different audience from the buyer-side catalog. Its small
+"Services and prices" list overlaps the catalog; accepted as-is.
+
 ## Out of scope
 
 - Per-service metrics and provider grouping in the table.
+- Merging or changing Provider studio.
 - Linking risk events back to the catalog (events carry no service id).
 - Any change to permissions, the confirm-to-allow flow or API calls.
 
 ## Tests
 
-- Join helper: match attaches, unknown provider is `undefined`, live-mapped rows
-  have no `reliability`.
-- `ProviderReliabilityBlock`: metrics when present, empty state when undefined,
-  singular/plural incident wording.
-- `TrustPage` no longer renders reliability. Nav label reads "Audit".
+The repo runs `node:test` on `src/**/*.test.ts` only (no DOM renderer), so logic is
+kept in pure helpers in `features/providers/reliability.ts` and the component stays thin.
+
+- `attachReliability`: match attaches, unknown provider is `undefined`, live-mapped
+  rows have no `reliability`.
+- `describeIncidents`: "No incidents recorded." / "1 incident recorded." /
+  "N incidents recorded."
+- `successBarWidth`: parses "99.4%" to 99.4, clamps 0-100, "—" gives 0.
+- `DASHBOARD_NAV`: the `/trust` entry reads "Audit".
+- `TrustPage` has no reliability section: checked by typecheck, lint and grep.
 
 ## Risk
 
