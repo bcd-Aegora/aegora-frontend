@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import palette from "../../../public/aeri/palette.json";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { AeriMood } from "./types";
@@ -135,12 +136,26 @@ export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, 
     const materials = Array.isArray(object.material) ? object.material : [object.material];
     materials.forEach(material => material.dispose());
   });
-  new GLTFLoader().load("/aeri/aeri.glb", gltf => {
+  // The shipped GLB is meshopt-compressed and quantized (integer attributes, dequantized by node transforms).
+  // We bake the node matrix into the geometry below, which needs float attributes to keep full precision.
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const toFloat32 = (source: THREE.BufferGeometry) => {
+    const copy = source.clone();
+    for (const [name, attribute] of Object.entries(copy.attributes)) {
+      if (attribute.array instanceof Float32Array && !(attribute as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute) continue;
+      const floats = new THREE.Float32BufferAttribute(attribute.count * attribute.itemSize, attribute.itemSize);
+      for (let i = 0; i < attribute.count; i++) for (let c = 0; c < attribute.itemSize; c++) floats.setComponent(i, c, attribute.getComponent(i, c));
+      copy.setAttribute(name, floats);
+    }
+    return copy;
+  };
+  loader.load("/aeri/aeri.glb", gltf => {
     if (disposed) { release(gltf.scene); return; }
     gltf.scene.updateMatrixWorld(true);
     const geometry = (name: string) => {
       const mesh = gltf.scene.getObjectByName(name);
-      return mesh instanceof THREE.Mesh ? mesh.geometry.clone().applyMatrix4(mesh.matrixWorld) : null;
+      return mesh instanceof THREE.Mesh ? toFloat32(mesh.geometry).applyMatrix4(mesh.matrixWorld) : null;
     };
     const authoredBody = geometry("AERI_Body"), authoredRibbon = geometry("AERI_Ribbon");
     if (!authoredBody || !authoredRibbon) {

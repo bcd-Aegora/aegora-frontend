@@ -3,7 +3,7 @@ export const HERO_SIZE = { w: 1600, h: 899 } as const;
 
 /** Asset URLs served from /public. */
 export const HERO_SRC = '/portal/hero-rails.webp';
-export const AERI_STILL_SRC = '/portal/aeri-still.png';
+export const AERI_STILL_SRC = '/portal/aeri-still.webp';
 
 /**
  * Inner glass face corners in hero image pixels: TL, TR, BR, BL.
