@@ -194,9 +194,9 @@ export function ConsoleShell({ session, children }: Props) {
                   aria-label="Aegora overview"
                   className="shrink-0 md:hidden"
                 >
-                  <BrandWordmark />
+                  <BrandWordmark markOnlyOnNarrow />
                 </Link>
-                <div className="min-w-0 leading-tight">
+                <div className="hidden min-w-0 leading-tight min-[520px]:block">
                   <p className="truncate text-sm font-semibold tracking-tight text-brand-indigo">
                     {session.workspaceName}
                   </p>

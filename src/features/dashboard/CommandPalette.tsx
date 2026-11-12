@@ -103,6 +103,7 @@ export function CommandPalette() {
       <button
         type="button"
         onClick={openPalette}
+        aria-label="Jump to a page"
         className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-ink/5 bg-white/70 px-3 text-sm text-brand-muted transition duration-150 hover:bg-white hover:text-brand-indigo active:scale-[0.98]"
       >
         <svg
@@ -118,7 +119,7 @@ export function CommandPalette() {
           <circle cx="11" cy="11" r="6.5" />
           <path d="m16 16 4 4" />
         </svg>
-        <span>Jump to</span>
+        <span className="hidden min-[520px]:inline">Jump to</span>
         <kbd className="hidden rounded border border-ink/5 bg-brand-pearl px-1.5 py-0.5 font-body text-xs text-brand-muted md:inline">
           Ctrl K
         </kbd>

@@ -35,11 +35,11 @@ export function SettingsPage({ session }: { session: Session }) {
       <Card tone="featured" className="flex flex-wrap items-center gap-4 sm:!p-6">
         <span
           aria-hidden="true"
-          className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(145deg,#8b8ff0_0%,#192b78_100%)] font-display text-2xl font-bold text-white shadow-[inset_0_1px_0_#ffffff55,0_10px_24px_-10px_#192b78aa]"
+          className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-brand-indigo font-display text-2xl font-bold text-white"
         >
           {initials}
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[11rem] flex-1">
           <p className="text-xs font-semibold tracking-wide text-brand-muted uppercase">Workspace</p>
           <h2 className="font-display text-2xl font-bold tracking-tight break-words text-brand-indigo">
             {session.workspaceName}

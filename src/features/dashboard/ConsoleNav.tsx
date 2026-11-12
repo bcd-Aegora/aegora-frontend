@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePendingApprovals } from "@/features/approvals/approvalsStore";
 import { can, WorkspacePermissions } from "@/lib/auth/permissions";
 import type { SessionRole } from "@/lib/auth/types";
@@ -41,20 +41,18 @@ export function ConsoleNav({
 
   if (variant === "bar") {
     return (
-      <nav aria-label="Console" className="overflow-x-auto px-2 py-1 [scrollbar-width:none]">
-        <ul className="flex items-center gap-0.5">
-          {items.map((item) => (
-            <li key={item.href} className="shrink-0">
-              <NavLink
-                item={item}
-                active={isActive(item.href)}
-                badge={badgeFor(item.href)}
-                compact
-              />
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <BarNav>
+        {items.map((item) => (
+          <li key={item.href} className="shrink-0">
+            <NavLink
+              item={item}
+              active={isActive(item.href)}
+              badge={badgeFor(item.href)}
+              compact
+            />
+          </li>
+        ))}
+      </BarNav>
     );
   }
 
@@ -65,6 +63,34 @@ export function ConsoleNav({
       isActive={isActive}
       badgeFor={badgeFor}
     />
+  );
+}
+
+/**
+ * Phone / small-tablet navigation: a row that scrolls sideways. It keeps the current page in view
+ * (otherwise landing on a late item leaves it offscreen) and fades its edges to show there is more.
+ */
+function BarNav({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const nav = ref.current;
+    const current = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !current) return;
+    // Scroll the row itself, never the page.
+    const target = current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2;
+    nav.scrollLeft = Math.max(0, target);
+  }, [pathname]);
+
+  return (
+    <nav
+      ref={ref}
+      aria-label="Console"
+      className="overflow-x-auto px-2 py-1 [mask-image:linear-gradient(to_right,transparent,#000_12px,#000_calc(100%-28px),transparent)] [scrollbar-width:none]"
+    >
+      <ul className="flex items-center gap-0.5">{children}</ul>
+    </nav>
   );
 }
 
@@ -185,7 +211,7 @@ function NavLink({
         iconOnly
           ? "h-11 w-full justify-center px-0"
           : compact
-            ? "h-9 gap-1.5 whitespace-nowrap px-2.5"
+            ? "h-11 gap-1.5 whitespace-nowrap px-3"
             : "min-h-10 gap-2.5 px-3"
       } ${active ? "console-nav-active font-semibold" : "font-medium"}`}
     >

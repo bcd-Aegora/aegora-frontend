@@ -86,6 +86,13 @@ Console card fills are flat: white by default, a flat tint for muted, attention 
 
 The console has no dark indigo panel. Summary blocks (Payments, Audit, Agents, Provider) are a light `glass` card with a smaller indigo headline number, a split bar on a pale track, and a quiet row of figures divided by hairlines. The Approvals request header is a pearl band with indigo text. Counts only need `FigureStrip`; use the light card when a page also needs a bar or a headline total. The dark indigo (`--ink-deep`) stays on marketing and as the drawer backdrop.
 
+### Sidebar and responsive navigation
+
+- **768px and wider:** a collapsible left rail (15.5rem, or 4.5rem icon-only). Collapsed items show a flyout label, and `[` toggles it.
+- **Under 768px:** the rail becomes a horizontal bar under the header. Items are 44px tall, the row keeps the current page centred in view, and its edges fade to show it scrolls.
+- **Under 520px:** the header shows only the brand mark, the "Jump to" button is icon-only (with an accessible name), and the workspace name is hidden, so the role switcher and Sign out always fit.
+- Test navigation at 360, 390, 480, 768 and 1024px, including a late item such as Settings.
+
 ### Semantic colors for text
 
 `--ok`, `--warn` and `--bad` are fills and marks only (dots, bars, tints). On white they measure 3.75, 3.0 and 4.42:1, so they fail AA as body text. Text and icons use the ink variants (`--ok-ink`, `--warn-ink`, `--bad-ink`, 7.3 to 9.2:1 on their soft tints).
