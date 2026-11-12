@@ -7,7 +7,7 @@ import { ApiClient } from "@/lib/api/client";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
 import { can, WorkspacePermissions } from "@/lib/auth/permissions";
 import type { SessionRole } from "@/lib/auth/types";
-import { INITIAL_SERVICES } from "./mockProviders";
+import { DEMO_SERVICES } from "./mockProviders";
 import { mapCatalogToServices } from "./mapCatalog";
 import {
   DEFAULT_QUERY,
@@ -38,7 +38,7 @@ export function ServicesPage({
   const live = api.isConfigured();
   const canWrite = can(role, WorkspacePermissions.PROVIDERS_WRITE);
 
-  const [services, setServices] = useState<Service[]>(live ? [] : INITIAL_SERVICES);
+  const [services, setServices] = useState<Service[]>(live ? [] : DEMO_SERVICES);
   const [loading, setLoading] = useState(live);
   const [loadFailure, setLoadFailure] = useState<ApiFailure | null>(null);
   const [reloadKey, setReloadKey] = useState(0);

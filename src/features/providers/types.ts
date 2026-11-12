@@ -21,6 +21,8 @@ export type Service = {
   externalKey?: string;
   payTo?: string;
   apiStatus?: "ACTIVE" | "PAUSED" | "REVOKED";
+  /** Provider-level reliability. Demo data only; undefined for live catalog rows until the API supplies metrics. */
+  reliability?: ProviderReliability;
 };
 
 export type ProviderReliability = {
