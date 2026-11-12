@@ -29,21 +29,30 @@ const subscribeHydrated = () => () => {};
 type RailListener = () => void;
 const railListeners = new Set<RailListener>();
 
+/** Below this width the rail starts collapsed, so tablet content keeps room. A saved choice still wins. */
+const NARROW_QUERY = "(max-width: 1023px)";
+
 function subscribeRail(onStoreChange: RailListener) {
   railListeners.add(onStoreChange);
   window.addEventListener("storage", onStoreChange);
+  const narrow = window.matchMedia(NARROW_QUERY);
+  narrow.addEventListener("change", onStoreChange);
   return () => {
     railListeners.delete(onStoreChange);
     window.removeEventListener("storage", onStoreChange);
+    narrow.removeEventListener("change", onStoreChange);
   };
 }
 
 function readRailCollapsed(): boolean {
   try {
-    return window.localStorage.getItem(RAIL_STORAGE_KEY) === "collapsed";
+    const saved = window.localStorage.getItem(RAIL_STORAGE_KEY);
+    if (saved === "collapsed") return true;
+    if (saved === "expanded") return false;
   } catch {
-    return false;
+    /* fall through to the width default */
   }
+  return window.matchMedia(NARROW_QUERY).matches;
 }
 
 function writeRailCollapsed(next: boolean) {
