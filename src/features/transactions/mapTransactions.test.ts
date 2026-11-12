@@ -47,4 +47,46 @@ test("mapApiTransactions joins agent/service names and maps SETTLED", () => {
   assert.equal(tx?.policyVersion, 2);
   assert.equal(tx?.approvalId, "apr_1");
   assert.match(tx?.riskNote ?? "", /stub:abc/);
+  assert.equal(tx?.receiptHash, undefined);
+});
+
+test("mapApiTransactions attaches receipt hash and inprocess anchor", () => {
+  const rows = [
+    {
+      id: "tx_2",
+      agentId: "agt_1",
+      providerId: "prov_demo",
+      amountBaseUnits: "1000000",
+      asset: "USDC",
+      network: "eip155:84532",
+      status: "SETTLED",
+      settlementReference: "stub:xyz",
+      failureDetail: null,
+      correlationId: null,
+      paymentRequestId: "prq_2",
+      createdAt: "2026-11-12T12:00:00.000Z",
+      decision: "ALLOW",
+      reasonCodes: [],
+      policyVersion: 1,
+      policyHash: "hash",
+      approvalId: null,
+    },
+  ] as unknown as ApiTransaction[];
+  const hash = "ab".repeat(32);
+  const [tx] = mapApiTransactions({
+    rows,
+    agents: [{ id: "agt_1", name: "Bot" }] as ApiAgent[],
+    services: [],
+    receipts: [
+      {
+        id: "rcpt_1",
+        paymentRequestId: "prq_2",
+        receiptHash: hash,
+        anchorStatus: "ANCHORED",
+        anchorReference: `inprocess:${hash}`,
+      },
+    ] as unknown as import("@/lib/api/types").ApiReceipt[],
+  });
+  assert.equal(tx?.receiptHash, hash);
+  assert.equal(tx?.anchorTx, `inprocess:${hash}`);
 });

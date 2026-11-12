@@ -1120,6 +1120,39 @@
         ]
       }
     },
+    "/v1/receipts": {
+      "get": {
+        "operationId": "ReceiptsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReceiptResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "workspace-id": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List settlement receipts in the workspace",
+        "tags": [
+          "receipts"
+        ]
+      }
+    },
     "/v1/receipts/by-payment-request/{paymentRequestId}": {
       "get": {
         "operationId": "ReceiptsController_getByPaymentRequest",
@@ -1195,6 +1228,45 @@
         "summary": "Get a settlement receipt by id",
         "tags": [
           "receipts"
+        ]
+      }
+    },
+    "/v1/audit/timeline/{paymentRequestId}": {
+      "get": {
+        "operationId": "AuditController_getTimeline",
+        "parameters": [
+          {
+            "name": "paymentRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditTimelineResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "workspace-id": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reconstruct request → preflight → approval → payment → receipt for a payment request",
+        "tags": [
+          "audit"
         ]
       }
     },
@@ -2240,6 +2312,125 @@
           "anchorDetail",
           "anchoredAt",
           "createdAt"
+        ]
+      },
+      "AuditTimelineStepDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "enum": [
+              "request",
+              "preflight",
+              "approval",
+              "payment",
+              "receipt"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "done",
+              "pending",
+              "failed",
+              "skipped"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "title",
+          "occurredAt",
+          "summary"
+        ]
+      },
+      "AuditTimelineResponseDto": {
+        "type": "object",
+        "properties": {
+          "paymentRequestId": {
+            "type": "string"
+          },
+          "workspaceId": {
+            "type": "string"
+          },
+          "agentId": {
+            "type": "string"
+          },
+          "correlationId": {
+            "type": "string",
+            "nullable": true
+          },
+          "amountBaseUnits": {
+            "type": "string"
+          },
+          "asset": {
+            "type": "string"
+          },
+          "network": {
+            "type": "string"
+          },
+          "providerId": {
+            "type": "string"
+          },
+          "requestFingerprint": {
+            "type": "string"
+          },
+          "decision": {
+            "nullable": true,
+            "enum": [
+              "ALLOW",
+              "REVIEW",
+              "BLOCK"
+            ],
+            "type": "string"
+          },
+          "reasonCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "policyVersion": {
+            "type": "number",
+            "nullable": true
+          },
+          "policyHash": {
+            "type": "string",
+            "nullable": true
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditTimelineStepDto"
+            }
+          }
+        },
+        "required": [
+          "paymentRequestId",
+          "workspaceId",
+          "agentId",
+          "correlationId",
+          "amountBaseUnits",
+          "asset",
+          "network",
+          "providerId",
+          "requestFingerprint",
+          "decision",
+          "reasonCodes",
+          "policyVersion",
+          "policyHash",
+          "steps"
         ]
       },
       "ApiErrorDetailDto": {

@@ -1,12 +1,14 @@
 import type {
   ApiAgent,
   ApiApproval,
+  ApiAuditTimeline,
   ApiErrorBody,
   ApiPaidService,
   ApiPolicy,
   ApiPolicyRules,
   ApiPreflightResult,
   ApiProvider,
+  ApiReceipt,
   ApiTransaction,
   ApprovalStatus,
 } from "./types";
@@ -190,6 +192,25 @@ export class ApiClient {
 
   async getTransaction(id: string): Promise<ApiTransaction> {
     return this.request("GET", `/v1/payments/transactions/${id}`);
+  }
+
+  async listReceipts(): Promise<ApiReceipt[]> {
+    return this.request("GET", "/v1/receipts");
+  }
+
+  async getReceiptByPaymentRequest(
+    paymentRequestId: string,
+  ): Promise<ApiReceipt> {
+    return this.request(
+      "GET",
+      `/v1/receipts/by-payment-request/${paymentRequestId}`,
+    );
+  }
+
+  async getAuditTimeline(
+    paymentRequestId: string,
+  ): Promise<ApiAuditTimeline> {
+    return this.request("GET", `/v1/audit/timeline/${paymentRequestId}`);
   }
 
   private async request<T>(

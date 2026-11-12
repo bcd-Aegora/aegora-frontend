@@ -65,13 +65,19 @@ export function TransactionsPage({
       setLoading(true);
       try {
         await api.bootstrapDemo();
-        const [agents, services, txs] = await Promise.all([
+        const [agents, services, txs, receipts] = await Promise.all([
           api.listAgents(),
           api.listServices(),
           api.listTransactions(),
+          api.listReceipts(),
         ]);
         if (!cancelled) {
-          const mapped = mapApiTransactions({ rows: txs, agents, services });
+          const mapped = mapApiTransactions({
+            rows: txs,
+            agents,
+            services,
+            receipts,
+          });
           setRows(mapped);
           setLoadFailure(null);
           const preferred =

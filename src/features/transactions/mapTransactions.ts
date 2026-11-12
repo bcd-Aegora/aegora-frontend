@@ -1,4 +1,9 @@
-import type { ApiAgent, ApiPaidService, ApiTransaction } from "@/lib/api/types";
+import type {
+  ApiAgent,
+  ApiPaidService,
+  ApiReceipt,
+  ApiTransaction,
+} from "@/lib/api/types";
 import type { Decision, ReasonCode } from "@/lib/domain/decision";
 import { baseUnitsToDisplay } from "@/lib/money";
 import type { Transaction, TxOutcome } from "./types";
@@ -29,15 +34,20 @@ export function mapApiTransactions(input: {
   rows: readonly ApiTransaction[];
   agents: readonly ApiAgent[];
   services: readonly ApiPaidService[];
+  receipts?: readonly ApiReceipt[];
 }): Transaction[] {
   const agentsById = new Map(input.agents.map((a) => [a.id, a]));
   const servicesByKey = new Map(input.services.map((s) => [s.externalKey, s]));
   const servicesById = new Map(input.services.map((s) => [s.id, s]));
+  const receiptsByPaymentRequest = new Map(
+    (input.receipts ?? []).map((r) => [r.paymentRequestId, r]),
+  );
 
   return input.rows.map((row) => {
     const agent = agentsById.get(row.agentId);
     const service =
       servicesByKey.get(row.providerId) ?? servicesById.get(row.providerId) ?? null;
+    const receipt = receiptsByPaymentRequest.get(row.paymentRequestId);
     const outcome = outcomeFromStatus(row.status);
     const decision = (row.decision ?? "ALLOW") as Decision;
     const reasonCodes = (row.reasonCodes ?? []) as ReasonCode[];
@@ -65,6 +75,11 @@ export function mapApiTransactions(input: {
       txHash: row.settlementReference ?? undefined,
       requestHash: row.paymentRequestId,
       responseHash: row.policyHash ?? row.id,
+      receiptHash: receipt?.receiptHash,
+      anchorTx:
+        receipt?.anchorStatus === "ANCHORED"
+          ? (receipt.anchorReference ?? undefined)
+          : undefined,
     };
   });
 }

@@ -417,6 +417,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List settlement receipts in the workspace */
+        get: operations["ReceiptsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/receipts/by-payment-request/{paymentRequestId}": {
         parameters: {
             query?: never;
@@ -443,6 +460,23 @@ export interface paths {
         };
         /** Get a settlement receipt by id */
         get: operations["ReceiptsController_getById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/audit/timeline/{paymentRequestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reconstruct request → preflight → approval → payment → receipt for a payment request */
+        get: operations["AuditController_getTimeline"];
         put?: never;
         post?: never;
         delete?: never;
@@ -749,6 +783,32 @@ export interface components {
             anchorDetail: string | null;
             anchoredAt: string | null;
             createdAt: string;
+        };
+        AuditTimelineStepDto: {
+            /** @enum {string} */
+            id: "request" | "preflight" | "approval" | "payment" | "receipt";
+            /** @enum {string} */
+            state: "done" | "pending" | "failed" | "skipped";
+            title: string;
+            occurredAt: string | null;
+            summary: string;
+        };
+        AuditTimelineResponseDto: {
+            paymentRequestId: string;
+            workspaceId: string;
+            agentId: string;
+            correlationId: string | null;
+            amountBaseUnits: string;
+            asset: string;
+            network: string;
+            providerId: string;
+            requestFingerprint: string;
+            /** @enum {string|null} */
+            decision: "ALLOW" | "REVIEW" | "BLOCK" | null;
+            reasonCodes: string[];
+            policyVersion: number | null;
+            policyHash: string | null;
+            steps: components["schemas"]["AuditTimelineStepDto"][];
         };
         ApiErrorDetailDto: {
             /**
@@ -1399,6 +1459,25 @@ export interface operations {
             };
         };
     };
+    ReceiptsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptResponseDto"][];
+                };
+            };
+        };
+    };
     ReceiptsController_getByPaymentRequest: {
         parameters: {
             query?: never;
@@ -1437,6 +1516,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReceiptResponseDto"];
+                };
+            };
+        };
+    };
+    AuditController_getTimeline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paymentRequestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditTimelineResponseDto"];
                 };
             };
         };
