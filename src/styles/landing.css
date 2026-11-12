@@ -97,7 +97,7 @@
   .demo-amount span { white-space:nowrap; font-size:10px; color:var(--landing-muted); }
   .demo-verification { display:flex; justify-content:space-between; gap:24px; align-items:center; min-height:70px; border-top:1px solid #192b7829; cursor:pointer; }
   .demo-verification input { accent-color:var(--brand-indigo); width:24px; height:24px; margin:10px; }
-  .decision-output { --decision-accent:#0b4659; background:#dcf6fb; padding:36px; border-left:1px solid #192b7829; display:flex; flex-direction:column; align-items:flex-start; }
+  .decision-output { --decision-accent:#0b4a3d; background:#dcf5ee; padding:36px; border-left:1px solid #192b7829; display:flex; flex-direction:column; align-items:flex-start; }
   .decision-output[data-decision="REVIEW"] { --decision-accent:#644b17; background:#fff1bf; }
   .decision-output[data-decision="BLOCK"],.decision-output[data-decision="INVALID"] { --decision-accent:#8c1f2b; background:#ffe5e0; }
   .decision-output > .workbench-heading { width:100%; color:var(--landing-muted); }
@@ -1068,8 +1068,8 @@
   }
 
   .developer-outcomes > span[data-tone="ok"] {
-    background: #dcf6fb;
-    color: #0b4659;
+    background: #dcf5ee;
+    color: #0b4a3d;
   }
 
   .developer-outcomes > span[data-tone="warn"] {
@@ -1194,7 +1194,7 @@
 
   .film-after .demo-presets button[data-active="true"][data-tone="ok"],
   .film-after .demo-presets button[aria-pressed="true"][data-tone="ok"] {
-    background: #0b4659;
+    background: #0b4a3d;
   }
 
   .film-after .demo-presets button[data-active="true"][data-tone="warn"],
@@ -1519,8 +1519,8 @@
   }
 
   .film-after .preview-status[data-tone="ok"] {
-    background: #d8f3ef;
-    color: #184f59;
+    background: #dcf5ee;
+    color: #0b4a3d;
     border-color: transparent;
   }
 
@@ -1722,7 +1722,7 @@
   }
 
   .film-after .decision-output--rich[data-decision="ALLOW"] .decision-symbol {
-    background: color-mix(in srgb, #7fdff0 18%, transparent);
+    background: color-mix(in srgb, #4bb59f 18%, transparent);
   }
 
   .film-after .decision-output--rich[data-decision="REVIEW"] .decision-symbol {

@@ -56,30 +56,30 @@ function RiskPulse({ count }: { count: number }) {
   ) as Record<RiskSeverity, number>;
   if (count === 0) return null;
   return (
-    <section aria-label="Risk summary" className="premium-hero space-y-6 rounded-[1.6rem] p-6 sm:p-8">
+    <section aria-label="Risk summary" className="glass space-y-5 rounded-[1.35rem] p-5 sm:p-6">
       <div>
-        <p className="text-xs font-semibold tracking-[0.14em] text-white/70 uppercase">Risk events recorded</p>
-        <p className="mt-2 font-display text-5xl font-bold tracking-tight text-white tabular-nums sm:text-6xl">
+        <p className="text-sm text-brand-muted">Risk events recorded</p>
+        <p className="mt-1 font-display text-3xl font-bold tracking-tight text-brand-indigo tabular-nums sm:text-4xl">
           {count}
         </p>
       </div>
       <div
         role="img"
         aria-label={order.map((s) => `${counts[s]} ${SEVERITY_LABEL[s].toLowerCase()}`).join(", ")}
-        className="reveal-x flex h-3 gap-1 overflow-hidden rounded-full bg-white/15"
+        className="reveal-x flex h-2.5 gap-1 overflow-hidden rounded-full bg-brand-ice"
       >
         {order.filter((s) => counts[s] > 0).map((s) => (
           <div key={s} className={SEVERITY_RAIL[s]} style={{ flexGrow: counts[s], flexBasis: 0 }} />
         ))}
       </div>
-      <dl className="grid gap-3 sm:grid-cols-3">
+      <dl className="grid gap-4 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-ink/5">
         {order.map((s) => (
-          <div key={s} className="rounded-2xl bg-white/10 px-4 py-3.5">
-            <dt className="flex items-center gap-2 text-xs font-semibold">
+          <div key={s} className="sm:px-5 sm:first:pl-0">
+            <dt className="flex items-center gap-2 text-sm text-brand-muted">
               <span aria-hidden="true" className={`h-2 w-2 rounded-full ${SEVERITY_RAIL[s]}`} />
               {SEVERITY_LABEL[s]}
             </dt>
-            <dd className="mt-1.5 font-display text-2xl font-bold tracking-tight tabular-nums">{counts[s]}</dd>
+            <dd className="mt-1 font-display text-2xl font-bold tracking-tight text-brand-indigo tabular-nums">{counts[s]}</dd>
           </div>
         ))}
       </dl>
@@ -113,10 +113,8 @@ export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string })
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    if (!live) {
-      setAnchors([...EVIDENCE_ANCHORS]);
-      return;
-    }
+    // Demo mode keeps the anchors it started with (see useState above).
+    if (!live) return;
     let cancelled = false;
     (async () => {
       setLoading(true);

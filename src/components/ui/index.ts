@@ -8,7 +8,6 @@ export { Drawer } from "./Drawer";
 export { Facts } from "./Facts";
 export { Field } from "./Field";
 export { FigureStrip } from "./FigureStrip";
-export { HeroSummary, type HeroFigure } from "./HeroSummary";
 export { FilterChips, type FilterOption } from "./FilterChips";
 export { CategoryIcon, NetworkIcon, SearchIcon, SortIcon } from "./icons";
 export { ListHeader, ROW_INTERACTIVE, ROW_SURFACE } from "./ListRow";

@@ -12,11 +12,11 @@ Updated November 9, 2026 after the color correction: original light opal marketi
 | brand-pearl | #f5f8ff | Console / light text |
 | brand-ice | #e5efff | Secondary surfaces |
 | brand-lilac | #cab2f6 | Selection, mascot ribbon |
-| brand-cyan | #a4e8f6 | Focus, verified / allowed accents |
+| brand-cyan | #a4e8f6 | Brand accent, focus and the mascot's moods. Never a success colour |
 | brand-muted | #526492 | Secondary light-surface text |
 | marketing-muted | #526492 | Secondary dark-surface text |
 
-Keep decision labels alongside semantic colors: ALLOW (cyan), REVIEW (amber), BLOCK (rose). Labels never depend on color or mascot expression.
+Keep decision labels alongside semantic colors: ALLOW (deep teal-green `--ok` #127562 on every surface), REVIEW (amber), BLOCK (rose). Labels never depend on color or mascot expression.
 
 Typography: existing Bricolage Grotesque for editorial headings and Hanken Grotesk for reading/UI. Hero 48–96px, section heads 32–64px, console titles 28–36px, body 16–18px, metadata 12–14px. Use tabular numerals for money; monospace only for identifiers/code. Tracking no tighter than -0.04em.
 
@@ -54,18 +54,18 @@ Agents, Policies, Approvals and the Service catalog share one set of primitives 
 
 No coloured left or side borders on cards or rows; status is a badge and words.
 
-### Console buttons are flat
+### Buttons are flat everywhere
 
-Inside `.console-backdrop`, `src/styles/console.css` overrides the glossy gradients in `Button.tsx`. Solid fills, no gradient, no inner highlight, no glow. The marketing site and auth pages keep the gloss on purpose: the landing carries the boldness, the console stays calm.
+`Button.tsx` is the source: solid fills, no gradient, no inner highlight, no glow, no hover shimmer. The same on the console, auth and marketing (the landing's pill call-to-action and the auth sign-in buttons are flat indigo too). Boldness on the landing comes from scale, the mascot and the scene, not from button gloss.
 
 | Variant | Fill (hover) | Token |
 | --- | --- | --- |
 | primary | #192b78 (hover token) | `--brand-indigo`, `--brand-indigo-hover` |
-| approve | #157a96 (#126a82) | `--approve`, `--approve-hover` |
+| approve | #127562 (#0e6352) | `--approve`, `--approve-hover` (global `:root` tokens) |
 | dangerSolid | #b3283a (hover `--bad-ink`) | `--danger-solid` |
 | secondary | white, 1px soft shadow, no border | none |
 
-White text on every fill measures at least 4.93:1 (AA). Use the tokens, never new hex values, when adding a button color.
+White text on every fill measures at least 4.93:1 (AA); approve is 5.61:1. Success is a deep teal-green so it stays distinct from the brand cyan and darker than the coral BLOCK red, but a label always accompanies the colour. Use the tokens, never new hex values, when adding a button color.
 
 ### Surface weight
 
@@ -79,6 +79,16 @@ Depth means "look here", so resting surfaces stay quiet.
 | `ui-card--attention`, `ui-card--danger` | deep and tinted amber or rose; a person must look |
 
 At most one featured card per screen. Do not give every card the deep shadow.
+
+Console card fills are flat: white by default, a flat tint for muted, attention (amber) and danger (rose). No white-to-blue tint gradients on cards. The lavender wash is the only gradient ground.
+
+### No dark panels in the console
+
+The console has no dark indigo panel. Summary blocks (Payments, Audit, Agents, Provider) are a light `glass` card with a smaller indigo headline number, a split bar on a pale track, and a quiet row of figures divided by hairlines. The Approvals request header is a pearl band with indigo text. Counts only need `FigureStrip`; use the light card when a page also needs a bar or a headline total. The dark indigo (`--ink-deep`) stays on marketing and as the drawer backdrop.
+
+### Semantic colors for text
+
+`--ok`, `--warn` and `--bad` are fills and marks only (dots, bars, tints). On white they measure 3.75, 3.0 and 4.42:1, so they fail AA as body text. Text and icons use the ink variants (`--ok-ink`, `--warn-ink`, `--bad-ink`, 7.3 to 9.2:1 on their soft tints).
 
 ### Console writing and states
 

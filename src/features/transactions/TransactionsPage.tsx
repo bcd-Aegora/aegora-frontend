@@ -48,17 +48,17 @@ export function TransactionsPage({
   const [query, setQuery] = useState("");
   const [outcome, setOutcome] = useState<OutcomeGroup>("ALL");
   const [sort, setSort] = useState<TxSort>("NEWEST");
-  const [openId, setOpenId] = useState<string | null>(null);
+  // Demo mode opens the requested row (or the first) straight away; live mode picks once rows load.
+  const [openId, setOpenId] = useState<string | null>(() =>
+    live
+      ? null
+      : INITIAL_TRANSACTIONS.some((t) => t.id === initialOpenId)
+        ? (initialOpenId as string)
+        : (INITIAL_TRANSACTIONS[0]?.id ?? null),
+  );
 
   useEffect(() => {
-    if (!live) {
-      const demoOpen =
-        INITIAL_TRANSACTIONS.some((t) => t.id === initialOpenId)
-          ? (initialOpenId as string)
-          : (INITIAL_TRANSACTIONS[0]?.id ?? null);
-      setOpenId(demoOpen);
-      return;
-    }
+    if (!live) return;
 
     let cancelled = false;
     (async () => {

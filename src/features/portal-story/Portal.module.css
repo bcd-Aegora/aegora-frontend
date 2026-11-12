@@ -349,8 +349,8 @@
 
 /* Verdict seals: a line-drawn ring and glyph, then the word, tag each payment's moment at the gate. */
 .seal {
-  --c: #1a8fb0;
-  --ink: #0b4659;
+  --c: #127562;
+  --ink: #0b4a3d;
   opacity: 0;
   pointer-events: none;
 }

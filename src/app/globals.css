@@ -28,20 +28,21 @@
   );
   /*
    * Semantic state colors, sampled from aeri-opal-approved-concept.png:
-   * ok = ALLOW (cyan), warn = REVIEW (amber), bad = BLOCK (coral).
+   * ok = ALLOW (deep teal-green), warn = REVIEW (amber), bad = BLOCK (coral), the same on every
+   * surface. Cyan is brand only (focus, accents), so "approved" never looks like "branded".
    */
-  --ok: #1a8fb0;
-  --ok-soft: #dcf6fb;
-  --ok-ink: #0b4659;
+  --ok: #127562;
+  --ok-soft: #dcf5ee;
+  --ok-ink: #0b4a3d;
   --warn: #c48a12;
   --warn-soft: #fff1bf;
   --warn-ink: #644b17;
   --bad: #d93f45;
   --bad-soft: #ffe5e0;
   --bad-ink: #8c1f2b;
-  /* Solid action buttons: approve (deep cyan) and destructive. Text on them is white, so both stay AA. */
-  --approve: #157a96;
-  --approve-hover: #126a82;
+  /* Solid action buttons: approve (deep teal-green) and destructive. Text on them is white, so both stay AA. */
+  --approve: #127562;
+  --approve-hover: #0e6352;
   --danger-solid: #b3283a;
   --display: var(--font-display), "Segoe UI", sans-serif;
   --body: var(--font-body), "Segoe UI", sans-serif;
@@ -418,14 +419,6 @@
 }
 
 /* The dark decision surface: depth from a light source at the top left, not from a flat fill. */
-.ink-surface {
-  background:
-    linear-gradient(180deg, #ffffff24 0%, #ffffff00 38%),
-    radial-gradient(28rem 14rem at 0% 0%, #4a5bd655, transparent 70%),
-    radial-gradient(22rem 12rem at 100% 100%, #cab2f633, transparent 70%),
-    linear-gradient(160deg, var(--ink-deep-2) 0%, var(--ink-deep) 100%);
-  color: #f5f8ff;
-}
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .lift {

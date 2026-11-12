@@ -180,7 +180,7 @@ export function CommandPalette() {
                   i === selected ? "bg-brand-lilac-soft text-brand-indigo" : "text-ink"
                 }`}
               >
-                <span className={command.attention ? "text-warn" : "text-brand-indigo"}>
+                <span className={command.attention ? "text-warn-ink" : "text-brand-indigo"}>
                   <NavIcon name={command.icon} />
                 </span>
                 <span className={command.attention ? "font-semibold" : ""}>{command.label}</span>

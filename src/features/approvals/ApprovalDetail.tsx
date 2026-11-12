@@ -32,7 +32,7 @@ function Eyebrow({ children }: { children: ReactNode }) {
 
 function Chip({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-xs font-medium text-white/85 ring-1 ring-white/15 ring-inset">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-brand-indigo shadow-[0_1px_2px_#192b7814]">
       {children}
     </span>
   );
@@ -73,13 +73,13 @@ export function ApprovalDetail({
       aria-label={`${item.agentName} wants to pay ${item.providerName}`}
       className="rise scroll-mt-24 glass-strong opal-edge overflow-hidden rounded-[1.35rem]"
     >
-      <header className="ink-surface p-5 sm:p-8">
+      <header className="bg-brand-pearl p-5 text-brand-indigo sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <DecisionBadge decision="REVIEW" />
-            <span className="text-xs text-white/75">Requested {formatUtc(item.requestedAt)}</span>
+            <span className="text-xs text-brand-muted">Requested {formatUtc(item.requestedAt)}</span>
           </div>
-          <span className="rounded-md bg-white/10 px-2 py-1 font-mono text-[0.7rem] tracking-wide text-white/80">
+          <span className="rounded-md bg-white px-2 py-1 font-mono text-[0.7rem] tracking-wide text-brand-muted shadow-[0_1px_2px_#192b7814]">
             {item.id}
           </span>
         </div>
@@ -88,13 +88,13 @@ export function ApprovalDetail({
           <span className="inline-flex items-center gap-2.5">
             <span
               aria-hidden="true"
-              className="grid h-9 w-9 place-items-center rounded-full bg-white/12 font-display text-sm font-bold ring-1 ring-white/25 ring-inset"
+              className="grid h-9 w-9 place-items-center rounded-full bg-white font-display text-sm font-bold shadow-[0_1px_2px_#192b7814]"
             >
               {initial(item.agentName)}
             </span>
             <span className="text-base font-semibold">{item.agentName}</span>
           </span>
-          <svg aria-hidden="true" viewBox="0 0 24 12" className="h-3 w-6 text-white/55" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+          <svg aria-hidden="true" viewBox="0 0 24 12" className="h-3 w-6 text-brand-muted" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M1 6h21M17 1.5 22 6l-5 4.5" />
           </svg>
           <span className="inline-flex items-center gap-2.5">
@@ -105,17 +105,17 @@ export function ApprovalDetail({
               {initial(item.providerName)}
             </span>
             <span className="text-base font-semibold">{item.providerName}</span>
-            <span className="text-xs font-medium text-white/75">{item.providerVerified ? "(verified)" : "(not verified)"}</span>
+            <span className="text-xs font-medium text-brand-muted">{item.providerVerified ? "(verified)" : "(not verified)"}</span>
           </span>
         </div>
         <h2 className="sr-only">
           {item.agentName} wants to pay {item.providerName}
         </h2>
-        <p className="mt-1.5 text-sm text-white/75">{item.serviceName}</p>
+        <p className="mt-1.5 text-sm text-brand-muted">{item.serviceName}</p>
 
         <p className="mt-6 font-display text-5xl leading-none font-bold tracking-tight tabular-nums sm:text-7xl">
           {item.amount}
-          <span className="ml-2.5 text-xl font-semibold text-white/80 sm:text-3xl">{item.asset}</span>
+          <span className="ml-2.5 text-xl font-semibold text-brand-muted sm:text-3xl">{item.asset}</span>
         </p>
 
         <div className="mt-6 flex flex-wrap gap-2">

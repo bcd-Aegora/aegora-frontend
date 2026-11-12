@@ -17,7 +17,7 @@
     min-width: 0;
     border-radius: 28px;
     border: 1px solid #ffffffd0;
-    background: linear-gradient(160deg, #ffffff 0%, #f8faff 42%, #eef3ff 100%);
+    background: #ffffff;
     box-shadow:
       inset 0 1px 0 #fffffff5,
       inset 0 -1px 0 #ffffff40,
@@ -147,11 +147,8 @@
 
   .auth-demoGo {
     border: 0;
-    background: linear-gradient(180deg, #2e43b4 0%, #192b78 100%);
+    background: var(--brand-indigo);
     color: white;
-    box-shadow:
-      inset 0 1px 0 #ffffff33,
-      0 8px 16px -8px #192b7866;
   }
 
   .auth-divider {
@@ -269,8 +266,8 @@
   }
 
   .auth-isMet {
-    background: #dcf6fb !important;
-    color: #0b4659 !important;
+    background: #dcf5ee !important;
+    color: #0b4a3d !important;
   }
 
   .auth-primary {
@@ -280,16 +277,13 @@
     width: 100%;
     min-height: 52px;
     margin-top: 4px;
-    border: 1px solid #192b78;
+    border: 1px solid transparent;
     border-radius: 14px;
-    background: linear-gradient(180deg, #2e43b4 0%, #192b78 100%);
+    background: var(--brand-indigo);
     color: #fff;
     font: inherit;
     font-weight: 700;
     cursor: pointer;
-    box-shadow:
-      inset 0 1px 0 #ffffff33,
-      0 10px 22px -10px #192b7866;
     transition:
       transform 180ms ease,
       box-shadow 180ms ease,
@@ -305,11 +299,7 @@
 
   @media (hover: hover) {
     .auth-primary:hover:not(:disabled) {
-      transform: translateY(-1px);
-      filter: brightness(1.05);
-      box-shadow:
-        inset 0 1px 0 #ffffff33,
-        0 14px 28px -10px #192b7870;
+      background: var(--brand-indigo-hover);
     }
 
     .auth-demoFill:hover,

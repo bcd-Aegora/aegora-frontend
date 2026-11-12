@@ -29,15 +29,15 @@ export function TransactionsSummary({ transactions }: { transactions: readonly T
   const summary = ORDER.map((d) => `${money(byDecision[d])} ${DECISION_META[d].label.toLowerCase()}`).join(", ");
 
   return (
-    <section aria-label="Payment totals" className="premium-hero space-y-7 rounded-[1.6rem] p-6 sm:p-8">
+    <section aria-label="Payment totals" className="glass space-y-5 rounded-[1.35rem] p-5 sm:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold tracking-[0.14em] text-white/70 uppercase">Requested in total</p>
-          <p className="mt-2 font-display text-5xl font-bold tracking-tight text-white tabular-nums sm:text-6xl">
+          <p className="text-sm text-brand-muted">Requested in total</p>
+          <p className="mt-1 font-display text-3xl font-bold tracking-tight text-brand-indigo tabular-nums sm:text-4xl">
             {money(requested)}
           </p>
         </div>
-        <p className="max-w-xs text-xs leading-relaxed text-white/70">
+        <p className="max-w-xs text-xs leading-relaxed text-brand-muted">
           Across {transactions.length} requests. The bar is sized by amount, not by how many requests.
         </p>
       </div>
@@ -46,7 +46,7 @@ export function TransactionsSummary({ transactions }: { transactions: readonly T
         <div
           role="img"
           aria-label={`Requested amount by decision: ${summary}`}
-          className="reveal-x flex h-3 gap-1 overflow-hidden rounded-full bg-white/15"
+          className="reveal-x flex h-2.5 gap-1 overflow-hidden rounded-full bg-brand-ice"
         >
           {ORDER.filter((d) => byDecision[d] > 0).map((d) => (
             <div
@@ -58,19 +58,19 @@ export function TransactionsSummary({ transactions }: { transactions: readonly T
         </div>
       ) : null}
 
-      <dl className="grid gap-3 sm:grid-cols-3">
+      <dl className="grid gap-4 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-ink/5">
         {[
           { label: "Funds moved", value: moved, tone: "bg-ok", note: "Settled payments" },
           { label: "On hold", value: held, tone: "bg-warn", note: "Waiting or settling" },
           { label: "Stopped", value: stopped, tone: "bg-bad", note: "Refused, rejected or expired" },
         ].map((item) => (
-          <div key={item.label} className="rounded-2xl bg-white/10 px-4 py-3.5 backdrop-blur-sm">
-            <dt className="flex items-center gap-2 text-xs font-semibold text-white/75">
+          <div key={item.label} className="sm:px-5 sm:first:pl-0">
+            <dt className="flex items-center gap-2 text-sm text-brand-muted">
               <span aria-hidden="true" className={`h-2 w-2 rounded-full ${item.tone}`} />
               {item.label}
             </dt>
-            <dd className="mt-1.5 font-display text-2xl font-bold tracking-tight text-white tabular-nums">{money(item.value)}</dd>
-            <dd className="text-xs text-white/65">{item.note}</dd>
+            <dd className="mt-1 font-display text-2xl font-bold tracking-tight text-brand-indigo tabular-nums">{money(item.value)}</dd>
+            <dd className="text-xs text-brand-muted">{item.note}</dd>
           </div>
         ))}
       </dl>

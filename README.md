@@ -16,8 +16,13 @@ npm run dev
 With the backend running (`JWT_ISSUER` empty + `POST /v1/dev/bootstrap` done):
 - `/agents` — create/pause/resume/revoke
 - `/policies` — publish versioned limits (display amounts → base units)
-- `/preflight` — guided live path: agent → policy → `POST /v1/preflight` → approve/reject
+- `/preflight` — guided live path: agent → policy → `POST /v1/preflight` → approve/reject → settle
 - `/approvals` — approve/reject PENDING REVIEW rows
+- `/services` — live catalog + settlement success/fail counts
+- `/transactions` — live settlement ledger joined with receipts
+- `/trust` — live receipt anchors (`inprocess:` marks unless rpc anchoring is configured)
+
+Backend demo smoke (API up): `npm run demo:smoke` in `aegora-backend` (see `aegora-backend/docs/DEMO.md`).
 
 The landing page includes AERI in layered and real 3D modes, with hover reactions, scroll choreography and reduced-motion support. See [AERI behavior and verification](docs/AERI.md).
 
