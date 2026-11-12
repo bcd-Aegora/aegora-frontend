@@ -25,7 +25,7 @@ export const DASHBOARD_NAV: readonly NavItem[] = [
   { href: "/approvals", label: "Approvals", icon: "approvals", group: "Control" },
   { href: "/services", label: "Service catalog", icon: "services", group: "Commerce" },
   { href: "/transactions", label: "Payments", icon: "transactions", group: "Commerce" },
-  { href: "/trust", label: "Trust & audit", icon: "trust", group: "Commerce" },
+  { href: "/trust", label: "Audit", icon: "trust", group: "Commerce" },
   { href: "/provider", label: "Provider studio", icon: "provider", group: "Workspace" },
   { href: "/settings", label: "Settings", icon: "settings", group: "Workspace" },
 ];

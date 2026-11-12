@@ -99,8 +99,8 @@ export function OverviewPage() {
     attention.push({
       id: name,
       text: `${name} is degraded. Payments may be slow or fail.`,
-      href: "/trust",
-      cta: "See reliability",
+      href: `/services?q=${encodeURIComponent(name)}`,
+      cta: "Review in catalog",
     }),
   );
 

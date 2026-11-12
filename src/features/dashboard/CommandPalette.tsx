@@ -23,9 +23,9 @@ const KEYWORDS: Record<string, string> = {
   "/policies": "policies spending rules limits budget threshold",
   "/preflight": "preflight simulator demo dry run test",
   "/approvals": "review pending decide approve reject queue",
-  "/services": "services catalog providers marketplace",
+  "/services": "services catalog providers marketplace reliability health success rate incidents",
   "/transactions": "transactions ledger payments history requests audit",
-  "/trust": "trust audit reliability health reputation",
+  "/trust": "audit risk events evidence anchored",
   "/provider": "provider studio seller listing earnings",
   "/settings": "workspace account profile",
 };

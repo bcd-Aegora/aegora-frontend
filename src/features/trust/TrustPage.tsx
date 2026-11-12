@@ -1,12 +1,5 @@
 import Link from "next/link";
 import { Card, Notice, PageHeader, SectionHeading, StatusBadge, Term, type StatusTone, EmptyState } from "@/components/ui";
-import {
-  HEALTH_LABEL,
-  HEALTH_TONE,
-  VERIFICATION_LABEL,
-  VERIFICATION_TONE,
-} from "@/features/providers/statusStyles";
-import { PROVIDER_RELIABILITY } from "@/features/providers/mockProviders";
 import { REASON_COPY } from "@/lib/domain/decision";
 import { formatUtc, shortHash } from "@/lib/format";
 import { EVIDENCE_ANCHORS, RISK_EVENTS, type RiskSeverity } from "./mockTrust";
@@ -76,53 +69,11 @@ export function TrustPage() {
   return (
     <section className="premium-scope space-y-8">
       <PageHeader
-        title="Trust & audit"
-        description={<>How reliable each provider is, what the risk rules caught, and the evidence kept for later (<Term id="anchored" /> records).</>}
+        title="Audit"
+        description={<>What the risk rules caught and the evidence kept for later (<Term id="anchored" /> records).</>}
         next="Look at Critical events first. Each links to the request that caused it."
         eyebrow={<StatusBadge tone="neutral">Illustrative demo data</StatusBadge>}
       />
-
-      <div className="space-y-3">
-        <SectionHeading title="Provider reliability" hint="Signals Aegora weighs before a payment is allowed." />
-        {PROVIDER_RELIABILITY.length === 0 ? (
-          <EmptyState title="No provider history yet" description="Reliability appears here after a provider has been paid at least once." />
-        ) : (
-        <ul className="grid gap-4 md:grid-cols-2">
-          {PROVIDER_RELIABILITY.map((provider) => (
-            <li key={provider.providerName}>
-              <Card className="h-full !rounded-[1.4rem] sm:!p-6">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-display text-lg font-semibold tracking-tight">{provider.providerName}</h3>
-                  <div className="flex flex-wrap gap-2">
-                    <StatusBadge tone={VERIFICATION_TONE[provider.verification]}>
-                      {VERIFICATION_LABEL[provider.verification]}
-                    </StatusBadge>
-                    <StatusBadge tone={HEALTH_TONE[provider.health]}>{HEALTH_LABEL[provider.health]}</StatusBadge>
-                  </div>
-                </div>
-                <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-brand-ice" aria-hidden="true">
-                  <div
-                    className={`reveal-x h-full rounded-full ${Number.parseFloat(provider.successRate) >= 97 ? "bg-ok" : "bg-warn"}`}
-                    style={{ width: `${Math.min(100, Math.max(0, Number.parseFloat(provider.successRate) || 0))}%` }}
-                  />
-                </div>
-                <dl className="mt-3 grid grid-cols-3 gap-3 text-sm">
-                  <Metric label="Success" value={provider.successRate} />
-                  <Metric label="Median response" value={provider.medianResponse} />
-                  <Metric label="Paid requests" value={String(provider.paidRequests)} />
-                </dl>
-                <p className="mt-3 text-xs text-brand-muted">
-                  {provider.incidents === 0
-                    ? "No incidents recorded."
-                    : `${provider.incidents} incident${provider.incidents === 1 ? "" : "s"} recorded.`}{" "}
-                  Checked {formatUtc(provider.lastChecked)}.
-                </p>
-              </Card>
-            </li>
-          ))}
-        </ul>
-        )}
-      </div>
 
       <div className="space-y-3">
         <SectionHeading
@@ -214,14 +165,5 @@ export function TrustPage() {
         )}
       </div>
     </section>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-xs text-brand-muted">{label}</dt>
-      <dd className="mt-0.5 font-semibold tabular-nums">{value}</dd>
-    </div>
   );
 }
