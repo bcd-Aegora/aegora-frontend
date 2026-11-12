@@ -3,6 +3,8 @@
 import { useState, type ReactNode } from "react";
 import { Button, Drawer, Monogram, Notice, StatusBadge } from "@/components/ui";
 import { formatAmount } from "@/lib/format";
+import { ProviderReliabilityBlock } from "./ProviderReliabilityBlock";
+import { hasHistory } from "./reliability";
 import { isRisky } from "./serviceListing";
 import { HEALTH_LABEL, HEALTH_TONE, VERIFICATION_LABEL, VERIFICATION_TONE } from "./statusStyles";
 import type { Service } from "./types";
@@ -110,12 +112,18 @@ export function ServiceDrawer({ service, feedback, busy = false, onToggle, onClo
             </div>
           ) : null}
 
+          <ProviderReliabilityBlock providerName={service.providerName} reliability={service.reliability} />
+
           <dl className="divide-y divide-ink/5">
             <Detail label="Provider">{service.providerName}</Detail>
             <Detail label="Network">{service.network}</Detail>
             <Detail label="Asset">{service.asset}</Detail>
             <Detail label="Success rate">
-              <span className="tabular-nums">{service.successRate}</span>
+              {hasHistory(service.reliability) ? (
+                <span className="tabular-nums">{service.successRate}</span>
+              ) : (
+                <span className="text-brand-muted">Not measured yet</span>
+              )}
             </Detail>
             <Detail label="Policy coverage">
               {service.coveredByPolicy ? "Covered by an active policy" : "Not covered by any active policy"}
