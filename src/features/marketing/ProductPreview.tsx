@@ -29,8 +29,8 @@ const views = [
   },
   {
     id: "trust",
-    title: "Provider trust",
-    href: "/trust",
+    title: "Provider reliability",
+    href: "/services",
     description: "Check who you’re paying before the money moves.",
   },
   {
