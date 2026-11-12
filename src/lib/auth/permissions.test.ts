@@ -25,4 +25,11 @@ test("Matrix A: reviewer is read-only", () => {
   assert.equal(can("reviewer", WorkspacePermissions.APPROVALS_READ), true);
   assert.equal(can("reviewer", WorkspacePermissions.PREFLIGHT_RUN), false);
   assert.equal(can("reviewer", WorkspacePermissions.POLICIES_WRITE), false);
+  assert.equal(can("reviewer", WorkspacePermissions.PROVIDERS_READ), true);
+  assert.equal(can("reviewer", WorkspacePermissions.PROVIDERS_WRITE), false);
+});
+
+test("Matrix A: developer can manage providers", () => {
+  assert.equal(can("developer", WorkspacePermissions.PROVIDERS_WRITE), true);
+  assert.equal(can("developer", WorkspacePermissions.PAYMENTS_EXECUTE), true);
 });

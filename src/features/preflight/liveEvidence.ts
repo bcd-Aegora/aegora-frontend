@@ -69,3 +69,19 @@ export function markLiveReview(
     review: approved ? "DEMO_APPROVED" : "DEMO_REJECTED",
   });
 }
+
+/** Map a settle API status onto the console settlement preview. */
+export function markLiveSettlement(
+  evidence: DemoEvidence,
+  status: "SETTLED" | "FAILED" | "UNCERTAIN" | "CREATED" | "SUBMITTED",
+): DemoEvidence {
+  const settlement =
+    status === "SETTLED"
+      ? "SETTLED"
+      : status === "FAILED"
+        ? "FAILED"
+        : status === "UNCERTAIN"
+          ? "UNCERTAIN"
+          : "PENDING";
+  return Object.freeze({ ...evidence, settlement });
+}

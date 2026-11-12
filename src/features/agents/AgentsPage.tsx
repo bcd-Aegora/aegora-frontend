@@ -19,6 +19,7 @@ import { NewAgentPanel } from "./NewAgentPanel";
 import { DEFAULT_QUERY, PAGE_SIZE, isNarrowed, listAgents, networksOf, type ListingQuery } from "./agentListing";
 import { FleetSummary } from "./FleetSummary";
 import { mapApiAgent } from "./mapApiAgent";
+import { useAgentLifecycle } from "./useAgentLifecycle";
 import { INITIAL_AGENTS } from "./mockAgents";
 import type { Agent, AgentStatus } from "./types";
 
@@ -103,8 +104,15 @@ export function AgentsPage({
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const newButtonRef = useRef<HTMLButtonElement>(null);
-  const [confirmingRevoke, setConfirmingRevoke] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [creatingBusy, setCreatingBusy] = useState(false);
+  const lifecycle = useAgentLifecycle({
+    api,
+    live,
+    onUpdated: (next) => {
+      setAgents((current) => current.map((item) => (item.id === next.id ? next : item)));
+      setFeedback(null);
+    },
+  });
   // A failed load must not render as "No agents yet": the real list is unknown.
   const [loadFailure, setLoadFailure] = useState<ApiFailure | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -204,6 +212,7 @@ export function AgentsPage({
 
   const onCreate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    lifecycle.clearFeedback();
     const trimmed = name.trim();
     // The panel already blocks these, but Enter or a stale list can still get here, so check again.
     const check = validateAgentName(
@@ -241,7 +250,7 @@ export function AgentsPage({
     }
 
     try {
-      setBusyId("create");
+      setCreatingBusy(true);
       const created = await api.createAgent({
         name: trimmed,
         walletLabel: "Test wallet · bounded",
@@ -256,58 +265,12 @@ export function AgentsPage({
       // Keep the panel open with the name intact and say why, right next to the button.
       setCreateError(describeApiError(error, { mode: "saving", subject: "agents" }).text);
     } finally {
-      setBusyId(null);
+      setCreatingBusy(false);
     }
   };
 
-  const setStatus = async (agent: Agent, status: AgentStatus) => {
-    if (!live) {
-      setAgents((current) =>
-        current.map((item) =>
-          item.id === agent.id ? { ...item, status, updatedAt: new Date().toISOString() } : item,
-        ),
-      );
-      setConfirmingRevoke(null);
-      setFeedback({
-        tone: "success",
-        text:
-          status === "PAUSED"
-            ? `${agent.name} paused (local demo).`
-            : status === "REVOKED"
-              ? `${agent.name} revoked (local demo).`
-              : `${agent.name} resumed (local demo).`,
-      });
-      return;
-    }
-
-    try {
-      setBusyId(agent.id);
-      const updated =
-        status === "PAUSED"
-          ? await api.pauseAgent(agent.id)
-          : status === "REVOKED"
-            ? await api.revokeAgent(agent.id)
-            : await api.resumeAgent(agent.id);
-      setAgents((current) =>
-        current.map((item) => (item.id === agent.id ? mapApiAgent(updated) : item)),
-      );
-      setConfirmingRevoke(null);
-      setFeedback({
-        tone: "success",
-        text:
-          status === "PAUSED"
-            ? `${agent.name} paused. Preflight will fail closed.`
-            : status === "REVOKED"
-              ? `${agent.name} revoked. This cannot be undone.`
-              : `${agent.name} resumed.`,
-      });
-    } catch (error) {
-      const failure = describeApiError(error, { mode: "saving", subject: "agents" });
-      setFeedback({ tone: failure.tone, text: failure.text });
-    } finally {
-      setBusyId(null);
-    }
-  };
+  // A status-change message wins over a stale create message; both fade on their own.
+  const banner: Feedback = lifecycle.feedback ?? (feedback && !nameError ? feedback : null);
 
   return (
     <section className="space-y-5 sm:space-y-6">
@@ -352,7 +315,7 @@ export function AgentsPage({
           }}
           onSubmit={onCreate}
           onCancel={emptyFleet ? undefined : closeForm}
-          creating={busyId === "create"}
+          creating={creatingBusy}
           disabled={loading}
           existingNames={agents.map((agent) => agent.name)}
           fieldError={nameError}
@@ -366,16 +329,16 @@ export function AgentsPage({
         </Notice>
       ) : null}
 
-      {(feedback && !nameError) || loadFailure ? (
+      {banner || loadFailure ? (
         <div className="space-y-3">
-          {feedback && !nameError ? (
-            <Notice tone={feedback.tone}>
-              {feedback.text}
-              {feedback.link ? (
+          {banner ? (
+            <Notice tone={banner.tone}>
+              {banner.text}
+              {banner.link ? (
                 <>
                   {" "}
-                  <Link href={feedback.link.href} className="font-semibold whitespace-nowrap underline underline-offset-2">
-                    {feedback.link.label}
+                  <Link href={banner.link.href} className="font-semibold whitespace-nowrap underline underline-offset-2">
+                    {banner.link.label}
                   </Link>
                 </>
               ) : null}
@@ -453,12 +416,12 @@ export function AgentsPage({
               <AgentCard
                 agent={agent}
                 highlight={justCreatedId === agent.id}
-                confirming={confirmingRevoke === agent.id}
-                busy={busyId === agent.id}
+                confirming={lifecycle.confirmingId === agent.id}
+                busy={lifecycle.busyId === agent.id}
                 canLifecycle={canLifecycle}
-                onSetStatus={(status) => void setStatus(agent, status)}
-                onAskRevoke={() => setConfirmingRevoke(agent.id)}
-                onCancelRevoke={() => setConfirmingRevoke(null)}
+                onSetStatus={(status) => void lifecycle.setStatus(agent, status)}
+                onAskRevoke={() => lifecycle.askRevoke(agent.id)}
+                onCancelRevoke={lifecycle.cancelRevoke}
               />
             </li>
           ))}

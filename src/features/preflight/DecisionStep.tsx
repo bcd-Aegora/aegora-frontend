@@ -14,10 +14,14 @@ type Props = {
   busy: boolean;
   /** UX only — backend still enforces approvals:decide. */
   canDecide?: boolean;
+  /** UX only — backend still enforces payments:execute. */
+  canSettle?: boolean;
   /** True when this snapshot is not the latest history entry. */
   historical?: boolean;
   /** Live: calls the API. Demo: records a local review. Both are owned by the page. */
   onReview: (approve: boolean) => void;
+  /** Live ALLOW / approved REVIEW: POST /v1/payments/settle. */
+  onSettle?: () => void;
   onPreviewSettlement: (next: DemoEvidence) => void;
   onTryAnother: () => void;
   onNewPolicyVersion?: () => void;
@@ -30,13 +34,20 @@ export function DecisionStep({
   live,
   busy,
   canDecide = true,
+  canSettle = true,
   historical = false,
   onReview,
+  onSettle,
   onPreviewSettlement,
   onTryAnother,
   onNewPolicyVersion,
   onReturnToLatest,
 }: Props) {
+  const canOfferSettle =
+    !historical &&
+    evidence.settlement === "NOT_STARTED" &&
+    (evidence.decision === "ALLOW" ||
+      (evidence.decision === "REVIEW" && evidence.review === "DEMO_APPROVED"));
   return (
     <div
       className="space-y-5 motion-safe:animate-[page-in_220ms_var(--ease)_both]"
@@ -137,9 +148,17 @@ export function DecisionStep({
       {evidence.decision === "ALLOW" && (
         <div className="space-y-3">
           <Notice tone="success">
-            Policy checks passed. Settlement is not wired yet — no payment was submitted.
+            {evidence.settlement === "SETTLED"
+              ? "Policy checks passed and settlement completed."
+              : evidence.settlement === "FAILED"
+                ? "Policy checks passed, but settlement failed. Inspect the failure before retrying."
+                : evidence.settlement === "UNCERTAIN"
+                  ? "Policy checks passed, but settlement state is uncertain. Reconcile before another attempt."
+                  : live
+                    ? "Policy checks passed. Settlement is available — the backend still gates amount, recipient and authorization."
+                    : "Policy checks passed. Settlement is not started in this browser simulation."}
           </Notice>
-          {evidence.simulation && !historical ? (
+          {evidence.simulation && !historical && evidence.settlement === "NOT_STARTED" ? (
             <SelectField
               label="Optional settlement-state preview"
               value={evidence.settlement}
@@ -151,12 +170,47 @@ export function DecisionStep({
             >
               <option value="NOT_STARTED">Not started</option>
               <option value="PENDING">Pending · wait for confirmation</option>
+              <option value="SETTLED">Settled · stub reference recorded</option>
               <option value="FAILED">Failed · inspect the failure</option>
               <option value="UNCERTAIN">Uncertain · reconcile before another attempt</option>
             </SelectField>
           ) : null}
         </div>
       )}
+
+      {canOfferSettle && live && onSettle ? (
+        <Card className="space-y-3">
+          <h3 className="text-lg">Settle this request</h3>
+          <p className="text-sm text-brand-muted">
+            Calls POST /v1/payments/settle with this payment request id. Default adapter is stub;
+            nothing moves on-chain unless x402 + PaymentManager RPC are configured.
+          </p>
+          {canSettle ? (
+            <Button disabled={busy} onClick={onSettle}>
+              {busy ? "Settling…" : "Settle payment"}
+            </Button>
+          ) : (
+            <Notice tone="warning">
+              Your demo role can view payments but cannot execute settlement. Switch to Owner,
+              Finance admin, or Developer.
+            </Notice>
+          )}
+        </Card>
+      ) : null}
+
+      {evidence.settlement !== "NOT_STARTED" && evidence.decision !== "BLOCK" ? (
+        <Notice
+          tone={
+            evidence.settlement === "SETTLED"
+              ? "success"
+              : evidence.settlement === "FAILED" || evidence.settlement === "UNCERTAIN"
+                ? "danger"
+                : "warning"
+          }
+        >
+          Settlement state: {evidence.settlement.replaceAll("_", " ").toLowerCase()}.
+        </Notice>
+      ) : null}
 
       <EvidencePanel evidence={evidence} embedded />
 

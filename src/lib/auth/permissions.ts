@@ -13,6 +13,10 @@ export const WorkspacePermissions = {
   PREFLIGHT_RUN: "preflight:run",
   APPROVALS_READ: "approvals:read",
   APPROVALS_DECIDE: "approvals:decide",
+  PAYMENTS_READ: "payments:read",
+  PAYMENTS_EXECUTE: "payments:execute",
+  PROVIDERS_READ: "providers:read",
+  PROVIDERS_WRITE: "providers:write",
 } as const;
 
 export type WorkspacePermission =
@@ -28,6 +32,10 @@ const ROLE_PERMISSIONS: Record<SessionRole, readonly WorkspacePermission[]> = {
     WorkspacePermissions.PREFLIGHT_RUN,
     WorkspacePermissions.APPROVALS_READ,
     WorkspacePermissions.APPROVALS_DECIDE,
+    WorkspacePermissions.PAYMENTS_READ,
+    WorkspacePermissions.PAYMENTS_EXECUTE,
+    WorkspacePermissions.PROVIDERS_READ,
+    WorkspacePermissions.PROVIDERS_WRITE,
   ],
   admin: [
     WorkspacePermissions.AGENTS_READ,
@@ -36,16 +44,26 @@ const ROLE_PERMISSIONS: Record<SessionRole, readonly WorkspacePermission[]> = {
     WorkspacePermissions.PREFLIGHT_RUN,
     WorkspacePermissions.APPROVALS_READ,
     WorkspacePermissions.APPROVALS_DECIDE,
+    WorkspacePermissions.PAYMENTS_READ,
+    WorkspacePermissions.PAYMENTS_EXECUTE,
+    WorkspacePermissions.PROVIDERS_READ,
+    WorkspacePermissions.PROVIDERS_WRITE,
   ],
   developer: [
     WorkspacePermissions.AGENTS_READ,
     WorkspacePermissions.POLICIES_READ,
     WorkspacePermissions.PREFLIGHT_RUN,
+    WorkspacePermissions.PAYMENTS_READ,
+    WorkspacePermissions.PAYMENTS_EXECUTE,
+    WorkspacePermissions.PROVIDERS_READ,
+    WorkspacePermissions.PROVIDERS_WRITE,
   ],
   reviewer: [
     WorkspacePermissions.AGENTS_READ,
     WorkspacePermissions.POLICIES_READ,
     WorkspacePermissions.APPROVALS_READ,
+    WorkspacePermissions.PAYMENTS_READ,
+    WorkspacePermissions.PROVIDERS_READ,
   ],
 };
 

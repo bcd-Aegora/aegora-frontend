@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { ApiAgent, ApiPaidService, ApiTransaction } from "@/lib/api/types";
+import { mapApiTransactions } from "./mapTransactions";
+
+test("mapApiTransactions joins agent/service names and maps SETTLED", () => {
+  const agents = [
+    { id: "agt_1", name: "ResearchBot" },
+  ] as ApiAgent[];
+  const services = [
+    {
+      id: "svc_1",
+      externalKey: "prov_demo",
+      name: "Market snapshot",
+    },
+  ] as ApiPaidService[];
+  const rows = [
+    {
+      id: "tx_1",
+      agentId: "agt_1",
+      providerId: "prov_demo",
+      amountBaseUnits: "1250000",
+      asset: "USDC",
+      network: "eip155:84532",
+      status: "SETTLED",
+      settlementReference: "stub:abc",
+      failureDetail: null,
+      correlationId: "cor_1",
+      paymentRequestId: "prq_1",
+      createdAt: "2026-11-11T12:00:00.000Z",
+      decision: "REVIEW",
+      reasonCodes: ["APPROVAL_REQUIRED"],
+      policyVersion: 2,
+      policyHash: "hash_2",
+      approvalId: "apr_1",
+    },
+  ] as ApiTransaction[];
+
+  const [tx] = mapApiTransactions({ rows, agents, services });
+  assert.equal(tx?.agentName, "ResearchBot");
+  assert.equal(tx?.serviceName, "Market snapshot");
+  assert.equal(tx?.amount, "1.25");
+  assert.equal(tx?.network, "Base Sepolia");
+  assert.equal(tx?.outcome, "SETTLED");
+  assert.equal(tx?.decision, "REVIEW");
+  assert.deepEqual(tx?.reasonCodes, ["APPROVAL_REQUIRED"]);
+  assert.equal(tx?.policyVersion, 2);
+  assert.equal(tx?.approvalId, "apr_1");
+  assert.match(tx?.riskNote ?? "", /stub:abc/);
+});

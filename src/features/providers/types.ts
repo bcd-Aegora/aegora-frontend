@@ -17,6 +17,10 @@ export type Service = {
   allowed: boolean;
   /** At least one active policy mentions this provider/category. */
   coveredByPolicy: boolean;
+  /** Present when loaded from the API catalog. */
+  externalKey?: string;
+  payTo?: string;
+  apiStatus?: "ACTIVE" | "PAUSED" | "REVOKED";
 };
 
 export type ProviderReliability = {

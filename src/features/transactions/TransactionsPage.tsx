@@ -14,41 +14,100 @@ import {
   Term,
 } from "@/components/ui";
 import { useApprovals } from "@/features/approvals/approvalsStore";
+import { ApiClient } from "@/lib/api/client";
+import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
 import type { Decision } from "@/lib/domain/decision";
 import { filterTransactions, OUTCOME_GROUP_OPTIONS, type OutcomeGroup } from "./filterTransactions";
+import { mapApiTransactions } from "./mapTransactions";
 import { INITIAL_TRANSACTIONS } from "./mockTransactions";
 import { withApproval } from "./outcome";
 import { RequestRow } from "./RequestRow";
 import { sortTransactions, TX_SORT_OPTIONS, type TxSort } from "./sortTransactions";
 import { TransactionsSummary } from "./TransactionsSummary";
+import type { Transaction } from "./types";
 
 type Filter = Decision | "ALL";
 
-export function TransactionsPage({ initialOpenId }: { initialOpenId?: string }) {
+export function TransactionsPage({
+  initialOpenId,
+  workspaceId = "ws_demo",
+}: {
+  initialOpenId?: string;
+  workspaceId?: string;
+}) {
   const approvals = useApprovals();
+  const api = useMemo(() => new ApiClient({ workspaceId }), [workspaceId]);
+  const live = api.isConfigured();
+
+  const [rows, setRows] = useState<Transaction[]>(live ? [] : [...INITIAL_TRANSACTIONS]);
+  const [loading, setLoading] = useState(live);
+  const [loadFailure, setLoadFailure] = useState<ApiFailure | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
   const [filter, setFilter] = useState<Filter>("ALL");
   const [query, setQuery] = useState("");
   const [outcome, setOutcome] = useState<OutcomeGroup>("ALL");
   const [sort, setSort] = useState<TxSort>("NEWEST");
-  const [openId, setOpenId] = useState<string | null>(
-    INITIAL_TRANSACTIONS.some((t) => t.id === initialOpenId)
-      ? (initialOpenId as string)
-      : (INITIAL_TRANSACTIONS[0]?.id ?? null),
-  );
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!live) {
+      const demoOpen =
+        INITIAL_TRANSACTIONS.some((t) => t.id === initialOpenId)
+          ? (initialOpenId as string)
+          : (INITIAL_TRANSACTIONS[0]?.id ?? null);
+      setOpenId(demoOpen);
+      return;
+    }
+
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      try {
+        await api.bootstrapDemo();
+        const [agents, services, txs] = await Promise.all([
+          api.listAgents(),
+          api.listServices(),
+          api.listTransactions(),
+        ]);
+        if (!cancelled) {
+          const mapped = mapApiTransactions({ rows: txs, agents, services });
+          setRows(mapped);
+          setLoadFailure(null);
+          const preferred =
+            initialOpenId && mapped.some((t) => t.id === initialOpenId)
+              ? initialOpenId
+              : (mapped[0]?.id ?? null);
+          setOpenId(preferred);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setLoadFailure(
+            describeApiError(error, { mode: "loading", subject: "payments" }),
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [api, live, reloadKey, initialOpenId]);
 
   // A deep link (?tx=) brings its row into view; the row opens via initial state.
   useEffect(() => {
-    if (!initialOpenId) return;
+    if (!initialOpenId || loading) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.getElementById(`tx-${initialOpenId}`)?.scrollIntoView({
       block: "center",
       behavior: reduce ? "auto" : "smooth",
     });
-  }, [initialOpenId]);
+  }, [initialOpenId, loading, rows]);
 
   const transactions = useMemo(
-    () => INITIAL_TRANSACTIONS.map((tx) => withApproval(tx, approvals)),
-    [approvals],
+    () => (live ? rows : rows.map((tx) => withApproval(tx, approvals))),
+    [approvals, live, rows],
   );
 
   const options: FilterOption<Filter>[] = (["ALL", "ALLOW", "REVIEW", "BLOCK"] as const).map(
@@ -68,7 +127,8 @@ export function TransactionsPage({ initialOpenId }: { initialOpenId?: string }) 
   );
   const filtered = filter !== "ALL" || query.trim() !== "" || outcome !== "ALL";
   // A stale or mistyped ?tx= link should say so instead of silently showing the default row.
-  const linkMissing = Boolean(initialOpenId) && !INITIAL_TRANSACTIONS.some((t) => t.id === initialOpenId);
+  const linkMissing =
+    Boolean(initialOpenId) && !transactions.some((t) => t.id === initialOpenId);
 
   return (
     <section className="premium-scope space-y-7">
@@ -76,8 +136,30 @@ export function TransactionsPage({ initialOpenId }: { initialOpenId?: string }) 
         title="Payments"
         description={<>Every payment an agent asked for, the <Term id="decision" /> it got, and whether money moved.</>}
         next="Open any row to see its full audit timeline."
-        eyebrow={<StatusBadge tone="neutral">Illustrative demo data</StatusBadge>}
+        eyebrow={
+          <StatusBadge tone={live ? "success" : "neutral"}>
+            {live ? "Live settlement ledger" : "Illustrative demo data"}
+          </StatusBadge>
+        }
       />
+
+      {loadFailure ? (
+        <Notice tone={loadFailure.tone}>
+          {loadFailure.text}{" "}
+          {loadFailure.retryable ? (
+            <Button variant="secondary" onClick={() => setReloadKey((n) => n + 1)}>
+              Retry
+            </Button>
+          ) : null}
+        </Notice>
+      ) : null}
+
+      {live ? (
+        <Notice tone="warning">
+          Settlement ledger only: rows appear after settle. Decision and policy version come from the
+          payment request. Preflight-only intents that never settled are not listed yet.
+        </Notice>
+      ) : null}
 
       <TransactionsSummary transactions={transactions} />
 
@@ -126,10 +208,18 @@ export function TransactionsPage({ initialOpenId }: { initialOpenId?: string }) 
         {visible.length} of {transactions.length} payments shown
       </p>
 
-      {visible.length === 0 ? (
+      {loading ? (
+        <EmptyState title="Loading payments…" description="Fetching the workspace settlement ledger." />
+      ) : visible.length === 0 ? (
         <EmptyState
           title={transactions.length === 0 ? "No payments yet" : "No payments match"}
-          description={transactions.length === 0 ? "When an agent asks to pay, the request and its decision are recorded here." : "Nothing matches this decision and search. Clear them to see every payment."}
+          description={
+            transactions.length === 0
+              ? live
+                ? "Settle an ALLOW (or approved REVIEW) from the policy simulator to create the first ledger row."
+                : "When an agent asks to pay, the request and its decision are recorded here."
+              : "Nothing matches this decision and search. Clear them to see every payment."
+          }
           action={
             filtered ? (
               <Button

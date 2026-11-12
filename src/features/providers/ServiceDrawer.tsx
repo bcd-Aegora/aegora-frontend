@@ -38,12 +38,13 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
 type Props = {
   service: Service;
   feedback: DrawerFeedback;
-  onToggle: (service: Service) => void;
+  busy?: boolean;
+  onToggle: (service: Service) => void | Promise<void>;
   onClose: () => void;
 };
 
 /** Details for one service and the allow / remove action. Mount per service (key by id) so the confirm step resets. */
-export function ServiceDrawer({ service, feedback, onToggle, onClose }: Props) {
+export function ServiceDrawer({ service, feedback, busy = false, onToggle, onClose }: Props) {
   // Allowing a risky service needs an explicit second step that spells out the consequence.
   const [confirming, setConfirming] = useState(false);
   const reasons = attentionReasons(service);
@@ -141,8 +142,10 @@ export function ServiceDrawer({ service, feedback, onToggle, onClose }: Props) {
                 Agents will be able to propose payments to it. Policies that require verified providers will still refuse them, and every payment is checked against policy first.
               </p>
               <div className="flex flex-wrap gap-2">
-                <Button onClick={act}>Allow anyway</Button>
-                <Button variant="secondary" onClick={() => setConfirming(false)}>
+                <Button onClick={act} disabled={busy}>
+                  {busy ? "Saving…" : "Allow anyway"}
+                </Button>
+                <Button variant="secondary" onClick={() => setConfirming(false)} disabled={busy}>
                   Cancel
                 </Button>
               </div>
@@ -152,9 +155,16 @@ export function ServiceDrawer({ service, feedback, onToggle, onClose }: Props) {
               variant={service.allowed ? "danger" : "primary"}
               className="w-full"
               onClick={act}
+              disabled={busy}
               aria-label={`${service.allowed ? "Remove" : "Allow"} ${service.providerName} ${service.name}`}
             >
-              {service.allowed ? "Remove from workspace" : risky ? "Review and allow…" : "Allow in workspace"}
+              {busy
+                ? "Saving…"
+                : service.allowed
+                  ? "Remove from workspace"
+                  : risky
+                    ? "Review and allow…"
+                    : "Allow in workspace"}
             </Button>
           )}
         </footer>

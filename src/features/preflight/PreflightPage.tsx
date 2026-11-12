@@ -20,7 +20,7 @@ import { displayToBaseUnits } from "@/lib/money";
 import { DecisionStep } from "./DecisionStep";
 import { describePreflightError } from "./describePreflightError";
 import { buildLivePolicyRules, providerSlug } from "./livePolicy";
-import { evidenceFromPreflight, markLiveReview } from "./liveEvidence";
+import { evidenceFromPreflight, markLiveReview, markLiveSettlement } from "./liveEvidence";
 import { PreflightSidebar } from "./PreflightSidebar";
 import {
   createDemoEvidence,
@@ -89,6 +89,7 @@ export function PreflightPage({
   const canWritePolicies = can(role, WorkspacePermissions.POLICIES_WRITE);
   const canRunPreflight = can(role, WorkspacePermissions.PREFLIGHT_RUN);
   const canDecide = can(role, WorkspacePermissions.APPROVALS_DECIDE);
+  const canSettle = can(role, WorkspacePermissions.PAYMENTS_EXECUTE);
 
   const [phase, setPhase] = useState<Phase>("setup");
   const [setupStep, setSetupStep] = useState<SetupStep>("agent");
@@ -301,6 +302,23 @@ export function PreflightPage({
       );
     } else {
       record(reviewDemoEvidence(evidence, approve));
+    }
+  }
+
+  async function settleLive() {
+    if (!evidence) return;
+    if (evidence !== latest) {
+      setError("This snapshot is historical. Return to the latest decision before taking an action.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const tx = await api.settlePayment(evidence.id);
+      const next = markLiveSettlement(evidence, tx.status);
+      setEvidence(next);
+      setHistory((previous) => [...previous, next]);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -674,8 +692,14 @@ export function PreflightPage({
                       live={live}
                       busy={busy}
                       canDecide={canDecide}
+                      canSettle={canSettle}
                       historical={historical}
                       onReview={reviewDecision}
+                      onSettle={() => {
+                        void settleLive().catch((cause) =>
+                          setError(describePreflightError(cause, "Settle failed.")),
+                        );
+                      }}
                       onPreviewSettlement={record}
                       onTryAnother={() => {
                         setEvidence(null);

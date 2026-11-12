@@ -3,7 +3,12 @@ import type { Decision } from "@/lib/domain/decision";
 /** Educational model only. Never import this into the API or payment boundary. */
 export type DemoPolicy = Readonly<{ version: number; limitCents: number; thresholdCents: number }>;
 export type DemoIntent = Readonly<{ amountCents: number; provider: string; verified: boolean }>;
-export type SettlementPreview = "NOT_STARTED" | "PENDING" | "FAILED" | "UNCERTAIN";
+export type SettlementPreview =
+  | "NOT_STARTED"
+  | "PENDING"
+  | "SETTLED"
+  | "FAILED"
+  | "UNCERTAIN";
 export type DemoEvidence = Readonly<{
   id: string;
   createdAt: string;
@@ -72,7 +77,9 @@ export function latestDemoEvidence(history: readonly DemoEvidence[], requestId: 
 
 export function previewDemoSettlement(evidence: DemoEvidence, settlement: SettlementPreview): DemoEvidence {
   if (evidence.decision !== "ALLOW") throw new Error("Review and blocked requests cannot preview settlement.");
-  if (!["NOT_STARTED", "PENDING", "FAILED", "UNCERTAIN"].includes(settlement)) throw new Error("Unknown settlement preview.");
+  if (!["NOT_STARTED", "PENDING", "SETTLED", "FAILED", "UNCERTAIN"].includes(settlement)) {
+    throw new Error("Unknown settlement preview.");
+  }
   return Object.freeze({ ...evidence, settlement });
 }
 

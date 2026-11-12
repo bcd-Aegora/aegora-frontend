@@ -2,9 +2,12 @@ import type {
   ApiAgent,
   ApiApproval,
   ApiErrorBody,
+  ApiPaidService,
   ApiPolicy,
   ApiPolicyRules,
   ApiPreflightResult,
+  ApiProvider,
+  ApiTransaction,
   ApprovalStatus,
 } from "./types";
 import { PROXY_BASE_PATH } from "./upstream";
@@ -139,6 +142,54 @@ export class ApiClient {
 
   async reject(id: string, note?: string): Promise<ApiApproval> {
     return this.request("POST", `/v1/approvals/${id}/reject`, { note });
+  }
+
+  async listProviders(): Promise<ApiProvider[]> {
+    return this.request("GET", "/v1/providers");
+  }
+
+  async createProvider(input: {
+    name: string;
+    verified?: boolean;
+  }): Promise<ApiProvider> {
+    return this.request("POST", "/v1/providers", input);
+  }
+
+  async listServices(): Promise<ApiPaidService[]> {
+    return this.request("GET", "/v1/services");
+  }
+
+  async createService(
+    providerId: string,
+    input: {
+      externalKey: string;
+      name: string;
+      payTo: string;
+      network: string;
+      category?: string;
+    },
+  ): Promise<ApiPaidService> {
+    return this.request("POST", `/v1/providers/${providerId}/services`, input);
+  }
+
+  async pauseService(serviceId: string): Promise<ApiPaidService> {
+    return this.request("POST", `/v1/services/${serviceId}/pause`);
+  }
+
+  async resumeService(serviceId: string): Promise<ApiPaidService> {
+    return this.request("POST", `/v1/services/${serviceId}/resume`);
+  }
+
+  async settlePayment(paymentRequestId: string): Promise<ApiTransaction> {
+    return this.request("POST", "/v1/payments/settle", { paymentRequestId });
+  }
+
+  async listTransactions(): Promise<ApiTransaction[]> {
+    return this.request("GET", "/v1/payments/transactions");
+  }
+
+  async getTransaction(id: string): Promise<ApiTransaction> {
+    return this.request("GET", `/v1/payments/transactions/${id}`);
   }
 
   private async request<T>(
