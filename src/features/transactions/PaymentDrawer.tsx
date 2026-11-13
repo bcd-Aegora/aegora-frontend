@@ -12,7 +12,7 @@ import {
   Timeline,
   type TimelineStep,
 } from "@/components/ui";
-import type { ApiClient } from "@/lib/api/client";
+import { ApiClientError, type ApiClient } from "@/lib/api/client";
 import { describeApiError } from "@/lib/api/describeApiError";
 import { REASON_COPY } from "@/lib/domain/decision";
 import { formatAmount, formatUtc } from "@/lib/format";
@@ -24,10 +24,18 @@ import type { Transaction } from "./types";
 
 type Loaded =
   | { status: "loading" }
-  | { status: "ready"; steps: TimelineStep[] | null; evidence: PaymentEvidence }
-  | { status: "failed"; message: string; evidence: PaymentEvidence };
+  | { status: "ready"; steps: TimelineStep[] | null; evidence: PaymentEvidence; notices: string[] }
+  | { status: "failed"; message: string; evidence: PaymentEvidence; notices: string[] };
 
 const NO_EVIDENCE: PaymentEvidence = { receipt: null, approval: null };
+
+/** A 404 is the normal "none yet" answer (BLOCK, unsettled); anything else is a real failure worth saying. */
+function evidenceFailure(result: PromiseSettledResult<unknown>, subject: string, consequence: string): string | null {
+  if (result.status === "fulfilled") return null;
+  if (result.reason instanceof ApiClientError && result.reason.status === 404) return null;
+  const failure = describeApiError(result.reason, { mode: "loading", subject });
+  return `${failure.text} ${consequence}`;
+}
 
 /** One payment's decision, reasons, approval, settlement and receipt. Mount per payment (key by id). */
 export function PaymentDrawer({
@@ -43,7 +51,7 @@ export function PaymentDrawer({
 }) {
   const fetchable = live && Boolean(tx.paymentRequestId);
   const [state, setState] = useState<Loaded>(
-    fetchable ? { status: "loading" } : { status: "ready", steps: null, evidence: NO_EVIDENCE },
+    fetchable ? { status: "loading" } : { status: "ready", steps: null, evidence: NO_EVIDENCE, notices: [] },
   );
 
   useEffect(() => {
@@ -62,11 +70,15 @@ export function PaymentDrawer({
         receipt: receipt.status === "fulfilled" ? receipt.value : null,
         approval: approval.status === "fulfilled" ? approval.value : null,
       };
+      const notices = [
+        evidenceFailure(receipt, "receipt", "Receipt details could not be loaded; the hash and anchor below may be missing."),
+        evidenceFailure(approval, "approval", "Approval details could not be loaded; the approver and decision below may be missing."),
+      ].filter((text): text is string => text !== null);
       if (timeline.status === "fulfilled") {
-        setState({ status: "ready", steps: mapAuditTimeline(timeline.value), evidence });
+        setState({ status: "ready", steps: mapAuditTimeline(timeline.value), evidence, notices });
       } else {
         const failure = describeApiError(timeline.reason, { mode: "loading", subject: "audit trail" });
-        setState({ status: "failed", message: failure.text, evidence });
+        setState({ status: "failed", message: failure.text, evidence, notices });
       }
     })();
     return () => {
@@ -75,6 +87,7 @@ export function PaymentDrawer({
   }, [api, fetchable, tx.paymentRequestId, tx.approvalId]);
 
   const evidence = state.status === "loading" ? NO_EVIDENCE : state.evidence;
+  const fromAuditLog = state.status === "ready" && state.steps !== null;
   const steps = state.status === "ready" && state.steps ? state.steps : buildTimeline(tx);
 
   return (
@@ -111,6 +124,14 @@ export function PaymentDrawer({
           </section>
         ) : null}
 
+        {state.status !== "loading"
+          ? state.notices.map((text) => (
+              <Notice key={text} tone="warning">
+                {text}
+              </Notice>
+            ))
+          : null}
+
         <Facts items={drawerFacts(tx, evidence)} />
 
         <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold text-brand-indigo">
@@ -143,9 +164,11 @@ export function PaymentDrawer({
               <Timeline label={`Audit timeline for ${tx.id}`} steps={steps} />
             </>
           )}
-          {!live ? (
+          {state.status !== "loading" && !fromAuditLog ? (
             <p className="mt-3 text-xs text-brand-muted">
-              Demo data: this trail is reconstructed, not read from the audit log.
+              {live
+                ? "This trail is reconstructed from the ledger row, not read from the audit log."
+                : "Demo data: this trail is reconstructed, not read from the audit log."}
             </p>
           ) : null}
         </section>
