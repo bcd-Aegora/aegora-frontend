@@ -118,7 +118,7 @@ export function PaymentDrawer({
             <h3 className="mb-2 font-display text-base font-semibold">Why</h3>
             <ul className="grid gap-1 text-sm">
               {tx.reasonCodes.map((code) => (
-                <li key={code}>{REASON_COPY[code]}</li>
+                <li key={code}>{REASON_COPY[code] ?? code}</li>
               ))}
             </ul>
           </section>

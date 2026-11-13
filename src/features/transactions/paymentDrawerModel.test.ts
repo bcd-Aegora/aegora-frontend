@@ -80,6 +80,11 @@ test("an unanchored receipt says so", () => {
   assert.equal(get(facts, "Anchor"), "Not anchored yet");
 });
 
+test("a failed anchor says so instead of claiming it is pending", () => {
+  const facts = drawerFacts(tx(), { receipt: receipt({ anchorStatus: "FAILED", anchorReference: null }), approval: null });
+  assert.equal(get(facts, "Anchor"), "Anchoring failed");
+});
+
 test("approval row uses the loaded approval, else a waiting label", () => {
   const withApproval = drawerFacts(tx({ decision: "REVIEW", approvalId: "apr_1" }), { receipt: null, approval: approval() });
   assert.match(get(withApproval, "Approval") ?? "", /Approved by user_reviewer/);

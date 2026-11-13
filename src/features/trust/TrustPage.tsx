@@ -236,8 +236,8 @@ export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string })
           title="Blocked and held payments"
           hint={
             live
-              ? "Derived from BLOCK/REVIEW ledger rows and active incidents until a dedicated risk feed exists."
-              : "Deterministic rules: duplicates, velocity, failures, unusual amounts and incidents."
+              ? "Derived from blocked and held payments in the ledger until a dedicated risk feed exists."
+              : "Deterministic rules: duplicates, velocity, failures, unusual amounts."
           }
           action={
             <Link
@@ -251,6 +251,8 @@ export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string })
         <RiskPulse events={riskEvents} />
         {loading ? (
           <EmptyState title="Loading risk events…" description="Fetching the settlement ledger." />
+        ) : loadFailure ? (
+          <EmptyState title="Unavailable" description="This could not be loaded. Use Retry above." />
         ) : riskEvents.length === 0 ? (
           <EmptyState
             title="No risk events"
@@ -302,7 +304,12 @@ export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string })
         )}
       </div>
 
-      <PolicyChangesSection changes={policyChanges} loading={policiesLoading} demo={!live} />
+      <PolicyChangesSection
+        changes={policyChanges}
+        loading={policiesLoading}
+        demo={!live}
+        unavailable={loadFailure !== null}
+      />
 
       <div className="space-y-3">
         <SectionHeading
@@ -320,6 +327,8 @@ export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string })
         </Notice>
         {loading ? (
           <EmptyState title="Loading evidence" description="Fetching settlement receipts." />
+        ) : loadFailure ? (
+          <EmptyState title="Unavailable" description="This could not be loaded. Use Retry above." />
         ) : anchors.length === 0 ? (
           <EmptyState
             title="No receipt evidence yet"

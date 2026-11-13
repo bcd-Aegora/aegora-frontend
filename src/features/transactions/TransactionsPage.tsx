@@ -127,7 +127,10 @@ export function TransactionsPage({
   const openTx = transactions.find((t) => t.id === openId) ?? null;
   const filtered = filter !== "ALL" || query.trim() !== "" || outcome !== "ALL";
   const linkMissing =
-    Boolean(initialOpenId) && !transactions.some((t) => t.id === initialOpenId);
+    Boolean(initialOpenId) &&
+    !loading &&
+    !loadFailure &&
+    !transactions.some((t) => t.id === initialOpenId);
 
   return (
     <section className="premium-scope space-y-7">

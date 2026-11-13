@@ -6,10 +6,12 @@ export function PolicyChangesSection({
   changes,
   loading,
   demo,
+  unavailable = false,
 }: {
   changes: PolicyChanges;
   loading: boolean;
   demo: boolean;
+  unavailable?: boolean;
 }) {
   return (
     <section aria-label="Policy changes" className="space-y-4">
@@ -26,6 +28,8 @@ export function PolicyChangesSection({
         <EmptyState title="Policy history needs the live API" description="Demo mode has no recorded policy versions." />
       ) : loading ? (
         <EmptyState title="Loading policy history…" description="Fetching policies for each agent." />
+      ) : unavailable && changes.rows.length === 0 ? (
+        <EmptyState title="Unavailable" description="This could not be loaded. Use Retry above." />
       ) : changes.rows.length === 0 && changes.failedAgentNames.length === 0 ? (
         <EmptyState title="No policy versions yet" description="Publish a policy for an agent to see it here." />
       ) : (

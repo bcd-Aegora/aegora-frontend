@@ -44,7 +44,9 @@ export function drawerFacts(tx: Transaction, evidence: PaymentEvidence): DrawerF
       value:
         receipt.anchorStatus === "ANCHORED" && receipt.anchorReference
           ? shortHash(receipt.anchorReference)
-          : "Not anchored yet",
+          : receipt.anchorStatus === "FAILED"
+            ? "Anchoring failed"
+            : "Not anchored yet",
     });
   } else if (tx.anchorTx) {
     facts.push({ label: "Anchor", value: shortHash(tx.anchorTx) });

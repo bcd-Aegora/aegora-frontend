@@ -64,7 +64,7 @@ export function RequestRow(
   const { selected, onOpen } = props;
 
   return (
-    <li id={`tx-${tx.id}`} className="premium-row">
+    <li id={`tx-${tx.id}`} className="premium-row" data-open={selected}>
       <Card className="!rounded-[1.5rem] !p-0 overflow-hidden">
         <button
           type="button"
@@ -105,7 +105,6 @@ export function RequestRow(
             </span>
           </span>
         </button>
-
       </Card>
     </li>
   );
