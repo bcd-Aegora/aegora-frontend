@@ -9,6 +9,7 @@ const PATHS: Record<NavIconName, string> = {
   transactions: "M4 8h13l-3-3M20 16H7l3 3",
   trust: "M12 3 5 6v5.5c0 4.2 2.8 7.4 7 9 4.2-1.6 7-4.8 7-9V6z",
   provider: "M4 20V9l8-5 8 5v11M9 20v-6h6v6",
+  developers: "M8.5 8 4 12l4.5 4M15.5 8 20 12l-4.5 4M13.5 5.5 10.5 18.5",
   settings: "M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6ZM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21",
 };
 

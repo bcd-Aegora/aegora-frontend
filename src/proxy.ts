@@ -39,6 +39,7 @@ export const config = {
     "/transactions/:path*",
     "/trust/:path*",
     "/provider/:path*",
+    "/developers/:path*",
     "/settings/:path*",
     "/login",
     "/signup",
