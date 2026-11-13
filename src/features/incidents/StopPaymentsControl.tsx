@@ -35,7 +35,7 @@ export function StopPaymentsControl({ role, workspaceId }: { role: SessionRole; 
         <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden="true">
           <rect x="3.5" y="3.5" width="9" height="9" rx="1.5" fill="currentColor" />
         </svg>
-        <span className="hidden min-[520px]:inline">Stop all payments</span>
+        <span className="hidden lg:inline">Stop all payments</span>
       </Button>
       {open ? <IncidentDialog mode="open" scope={{ kind: "workspace" }} api={api} onClose={() => setOpen(false)} /> : null}
     </>
