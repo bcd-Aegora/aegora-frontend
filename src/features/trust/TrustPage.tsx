@@ -28,6 +28,10 @@ import {
   type RiskEvent,
   type RiskSeverity,
 } from "./mockTrust";
+import { AuditIncidents } from "./AuditIncidentsSection";
+import { activeIncidentRows } from "./auditIncidents";
+import { mapPolicyChanges, type PolicyFetchResult } from "./policyChanges";
+import { PolicyChangesSection } from "./PolicyChangesSection";
 import { riskEventsFromLedger } from "./riskFromLedger";
 
 const SEVERITY_TONE: Record<RiskSeverity, StatusTone> = {
@@ -113,14 +117,15 @@ function mapReceiptsToAnchors(receipts: readonly ApiReceipt[]): EvidenceAnchor[]
 export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string }) {
   const api = useMemo(() => new ApiClient({ workspaceId }), [workspaceId]);
   const live = api.isConfigured();
-  const { incidents } = useIncidentsSnapshot();
+  const { incidents, load: incidentLoad } = useIncidentsSnapshot();
 
   const [anchors, setAnchors] = useState<EvidenceAnchor[]>(
     live ? [] : [...EVIDENCE_ANCHORS],
   );
-  const [riskEvents, setRiskEvents] = useState<RiskEvent[]>(
-    live ? [] : [...RISK_EVENTS],
-  );
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [agents, setAgents] = useState<{ id: string; name: string }[]>([]);
+  const [policyResults, setPolicyResults] = useState<PolicyFetchResult[]>([]);
+  const [policiesLoading, setPoliciesLoading] = useState(live);
   const [loading, setLoading] = useState(live);
   const [loadFailure, setLoadFailure] = useState<ApiFailure | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -130,9 +135,10 @@ export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string })
     let cancelled = false;
     (async () => {
       setLoading(true);
+      setPoliciesLoading(true);
       try {
         await api.bootstrapDemo();
-        const [agents, providers, services, txs, receipts] = await Promise.all([
+        const [apiAgents, providers, services, txs, receipts] = await Promise.all([
           api.listAgents(),
           api.listProviders(),
           api.listServices(),
@@ -140,23 +146,29 @@ export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string })
           api.listReceipts(),
         ]);
         if (!cancelled) {
-          const transactions: Transaction[] = mapApiTransactions({
+          const mapped: Transaction[] = mapApiTransactions({
             rows: txs,
-            agents,
+            agents: apiAgents,
             services,
             providers,
             receipts,
           });
-          const names = new Map(agents.map((a) => [a.id, a.name]));
+          const agentList = apiAgents.map((a) => ({ id: a.id, name: a.name }));
+          setTransactions(mapped);
+          setAgents(agentList);
           setAnchors(mapReceiptsToAnchors(receipts));
-          setRiskEvents(
-            riskEventsFromLedger({
-              transactions,
-              incidents,
-              agentNames: names,
-            }),
-          );
           setLoadFailure(null);
+        }
+        const settled = await Promise.allSettled(apiAgents.map((a) => api.listPolicies(a.id)));
+        if (!cancelled) {
+          setPolicyResults(
+            settled.map((r, i) =>
+              r.status === "fulfilled"
+                ? { agentId: apiAgents[i].id, policies: r.value }
+                : { agentId: apiAgents[i].id, failed: true as const },
+            ),
+          );
+          setPoliciesLoading(false);
         }
       } catch (error) {
         if (!cancelled) {
@@ -165,13 +177,28 @@ export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string })
           );
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+          setPoliciesLoading(false);
+        }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [api, live, reloadKey, incidents]);
+  }, [api, live, reloadKey]);
+
+  const agentNames = useMemo(() => new Map(agents.map((a) => [a.id, a.name])), [agents]);
+  const incidentRows = useMemo(() => activeIncidentRows(incidents, agentNames), [incidents, agentNames]);
+  // incidents: [] is deliberate. Incidents have their own section, so this feed lists only blocked and held payments.
+  const riskEvents = useMemo(
+    () => (live ? riskEventsFromLedger({ transactions, incidents: [], agentNames }) : [...RISK_EVENTS]),
+    [live, transactions, agentNames],
+  );
+  const policyChanges = useMemo(
+    () => mapPolicyChanges({ agents, results: policyResults }),
+    [agents, policyResults],
+  );
 
   return (
     <section className="premium-scope space-y-8">
@@ -183,7 +210,7 @@ export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string })
             records).
           </>
         }
-        next="Look at Critical events first. Each links to the request that caused it."
+        next="Start with Incidents, then check Blocked and held payments. Each links to the request behind it."
         eyebrow={
           <StatusBadge tone={live ? "success" : "neutral"}>
             {live ? "Live ledger · receipt anchors" : "Illustrative demo data"}
@@ -202,9 +229,11 @@ export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string })
         </Notice>
       ) : null}
 
+      <AuditIncidents rows={incidentRows} loadStatus={incidentLoad.status} />
+
       <div className="space-y-3">
         <SectionHeading
-          title="Risk events"
+          title="Blocked and held payments"
           hint={
             live
               ? "Derived from BLOCK/REVIEW ledger rows and active incidents until a dedicated risk feed exists."
@@ -273,9 +302,11 @@ export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string })
         )}
       </div>
 
+      <PolicyChangesSection changes={policyChanges} loading={policiesLoading} demo={!live} />
+
       <div className="space-y-3">
         <SectionHeading
-          title="On-chain evidence"
+          title="Receipt evidence"
           hint={
             live
               ? "Receipt hashes from settle. inprocess: marks are local, not chain transactions."
