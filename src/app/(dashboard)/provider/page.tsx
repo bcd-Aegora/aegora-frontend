@@ -1,7 +1,6 @@
-import { ProviderPage } from "@/features/providers/ProviderPage";
-import { getSession } from "@/lib/auth/get-session";
+import { redirect } from "next/navigation";
 
-export default async function Page() {
-  const session = await getSession();
-  return <ProviderPage workspaceId={session?.workspaceId ?? "ws_demo"} />;
+/** Provider studio is retired: registering a provider or service lives in the Service catalog. */
+export default function Page() {
+  redirect("/services");
 }
