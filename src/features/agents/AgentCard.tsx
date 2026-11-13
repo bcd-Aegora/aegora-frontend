@@ -24,6 +24,8 @@ type Props = {
   highlight?: boolean;
   confirming: boolean;
   busy: boolean;
+  /** When true, hide demo budget mocks until the detail page loads the ledger. */
+  live?: boolean;
   /** UX only — backend still enforces agents:lifecycle. */
   canLifecycle?: boolean;
   onSetStatus: (status: AgentStatus) => void;
@@ -63,6 +65,7 @@ export function AgentCard({
   highlight = false,
   confirming,
   busy,
+  live = false,
   canLifecycle = true,
   onSetStatus,
   onAskRevoke,
@@ -115,7 +118,9 @@ export function AgentCard({
         </p>
       </div>
 
-      {!isRevoked ? <AgentSpend agentId={agent.id} agentName={agent.name} /> : null}
+      {!isRevoked ? (
+        <AgentSpend agentId={agent.id} agentName={agent.name} ledger={live ? null : undefined} />
+      ) : null}
 
       <footer className="mt-auto flex flex-col gap-3">
         <AgentActions

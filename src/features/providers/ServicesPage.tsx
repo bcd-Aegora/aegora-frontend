@@ -5,10 +5,16 @@ import { useSearchParams } from "next/navigation";
 import { Button, EmptyState, FigureStrip, Notice, PageHeader, StatusBadge, Term } from "@/components/ui";
 import { ApiClient } from "@/lib/api/client";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
+import type { ApiProvider } from "@/lib/api/types";
 import { can, WorkspacePermissions } from "@/lib/auth/permissions";
 import type { SessionRole } from "@/lib/auth/types";
 import { DEMO_SERVICES } from "./mockProviders";
 import { mapCatalogToServices } from "./mapCatalog";
+import {
+  RegisterCatalogPanel,
+  type RegisterProviderDraft,
+  type RegisterServiceDraft,
+} from "./RegisterCatalogPanel";
 import {
   DEFAULT_QUERY,
   catalogView,
@@ -40,10 +46,14 @@ export function ServicesPage({
   const canWrite = can(role, WorkspacePermissions.PROVIDERS_WRITE);
 
   const [services, setServices] = useState<Service[]>(live ? [] : DEMO_SERVICES);
+  const [providers, setProviders] = useState<ApiProvider[]>([]);
   const [loading, setLoading] = useState(live);
   const [loadFailure, setLoadFailure] = useState<ApiFailure | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [registering, setRegistering] = useState(false);
+  const [registerBusy, setRegisterBusy] = useState(false);
+  const [registerError, setRegisterError] = useState<string | null>(null);
   const [query, setQuery] = useState<ListingQuery>(() => parseQuery(searchParams));
   const [openId, setOpenId] = useState<string | null>(() => parseOpenService(searchParams));
   const [feedback, setFeedback] = useState<DrawerFeedback>(null);
@@ -56,12 +66,13 @@ export function ServicesPage({
       setLoading(true);
       try {
         await api.bootstrapDemo();
-        const [providers, rows] = await Promise.all([
+        const [providerRows, rows] = await Promise.all([
           api.listProviders(),
           api.listServices(),
         ]);
         if (!cancelled) {
-          setServices(mapCatalogToServices(providers, rows));
+          setProviders(providerRows);
+          setServices(mapCatalogToServices(providerRows, rows));
           setLoadFailure(null);
         }
       } catch (error) {
@@ -78,6 +89,58 @@ export function ServicesPage({
       cancelled = true;
     };
   }, [api, live, reloadKey]);
+
+  const refreshCatalog = async () => {
+    const [providerRows, rows] = await Promise.all([api.listProviders(), api.listServices()]);
+    setProviders(providerRows);
+    setServices(mapCatalogToServices(providerRows, rows));
+  };
+
+  const createProvider = async (draft: RegisterProviderDraft) => {
+    if (!live || !canWrite) return;
+    setRegisterBusy(true);
+    setRegisterError(null);
+    try {
+      await api.createProvider(draft);
+      await refreshCatalog();
+      setRegistering(false);
+      setFeedback({
+        tone: "success",
+        text: `${draft.name} registered${draft.verified ? " as verified" : ""}. Add a service before agents can pay it.`,
+      });
+    } catch (error) {
+      const failure = describeApiError(error, { mode: "saving", subject: "provider" });
+      setRegisterError(failure.text);
+    } finally {
+      setRegisterBusy(false);
+    }
+  };
+
+  const createService = async (draft: RegisterServiceDraft) => {
+    if (!live || !canWrite) return;
+    setRegisterBusy(true);
+    setRegisterError(null);
+    try {
+      await api.createService(draft.providerId, {
+        externalKey: draft.externalKey,
+        name: draft.name,
+        payTo: draft.payTo,
+        network: draft.network,
+        category: draft.category || undefined,
+      });
+      await refreshCatalog();
+      setRegistering(false);
+      setFeedback({
+        tone: "success",
+        text: `${draft.name} added to the catalog. Agents can propose payments when the service is active and policy allows it.`,
+      });
+    } catch (error) {
+      const failure = describeApiError(error, { mode: "saving", subject: "service" });
+      setRegisterError(failure.text);
+    } finally {
+      setRegisterBusy(false);
+    }
+  };
 
   // Mirror the query and open service into the URL so a view survives refresh and can be shared.
   useEffect(() => {
@@ -227,6 +290,35 @@ export function ServicesPage({
         </Notice>
       ) : null}
 
+      {live && canWrite ? (
+        registering ? (
+          <RegisterCatalogPanel
+            providers={providers.map((p) => ({ id: p.id, name: p.name }))}
+            busy={registerBusy}
+            error={registerError}
+            onCreateProvider={createProvider}
+            onCreateService={createService}
+            onCancel={() => {
+              setRegistering(false);
+              setRegisterError(null);
+            }}
+          />
+        ) : (
+          <div>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setFeedback(null);
+                setRegisterError(null);
+                setRegistering(true);
+              }}
+            >
+              Register provider or service
+            </Button>
+          </div>
+        )
+      ) : null}
+
       {services.length > 0 ? (
         <FigureStrip
           items={[
@@ -265,7 +357,18 @@ export function ServicesPage({
       ) : view === "empty" ? (
         <EmptyState
           title="No services yet"
-          description="Providers register their services before agents can pay them."
+          description={
+            live
+              ? "Register a provider and service so agents have something to pay."
+              : "Providers register their services before agents can pay them."
+          }
+          action={
+            live && canWrite && !registering ? (
+              <Button variant="secondary" onClick={() => setRegistering(true)}>
+                Register provider or service
+              </Button>
+            ) : undefined
+          }
         />
       ) : view === "no-match" ? (
         <EmptyState
