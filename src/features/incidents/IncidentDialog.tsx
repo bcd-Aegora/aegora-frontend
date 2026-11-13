@@ -82,7 +82,8 @@ export function IncidentDialog({ mode, scope, incident, api, onClose }: Props) {
       }}
       onClose={() => {
         // Safety net: a browser-performed close must always reset the parent's open state.
-        if (mounted.current) onClose();
+        // StrictMode's effect re-run reopens the dialog before the first close event fires; ignore that stale event.
+        if (mounted.current && !ref.current?.open) onClose();
       }}
       className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-xl bg-white p-5 text-ink shadow-xl backdrop:bg-[#121f5c66] sm:p-6"
     >
