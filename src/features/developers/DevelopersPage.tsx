@@ -12,6 +12,7 @@ import { LockedSection } from "./LockedSection";
 import { PreflightConsole } from "./PreflightConsole";
 import { QuickstartSection } from "./QuickstartSection";
 import { ReasonCodesSection } from "./ReasonCodesSection";
+import { effectiveId } from "./selectable";
 
 export function DevelopersPage({ workspaceId, role }: { workspaceId: string; role: SessionRole }) {
   const api = useMemo(() => new ApiClient({ workspaceId }), [workspaceId]);
@@ -61,6 +62,9 @@ export function DevelopersPage({ workspaceId, role }: { workspaceId: string; rol
     );
   }
 
+  // A stale or inactive selection (for example after a reload) counts as none.
+  const selectedAgentId = agents.status === "ready" ? effectiveId(agents.items, agentId) : "";
+
   const failures = [agents, providers].flatMap((l) => (l.status === "failed" ? [l.failure] : []));
 
   return (
@@ -83,7 +87,7 @@ export function DevelopersPage({ workspaceId, role }: { workspaceId: string; rol
       <QuickstartSection
         live={live}
         workspaceId={workspaceId}
-        agentId={agentId}
+        agentId={selectedAgentId}
         agents={agents}
         onAgentChange={setAgentId}
       />
@@ -92,7 +96,7 @@ export function DevelopersPage({ workspaceId, role }: { workspaceId: string; rol
         live={live}
         agents={agents}
         providers={providers}
-        agentId={agentId}
+        agentId={selectedAgentId}
         onAgentChange={setAgentId}
       />
       <ReasonCodesSection />

@@ -100,8 +100,9 @@ export function QuickstartSection({
           <SelectField label="Agent" value={agentId} onChange={(e) => onAgentChange(e.target.value)}>
             <option value="">Choose an agent</option>
             {agents.items.map((agent) => (
-              <option key={agent.id} value={agent.id}>
+              <option key={agent.id} value={agent.id} disabled={agent.status !== "ACTIVE"}>
                 {agent.name} ({agent.id})
+                {agent.status === "PAUSED" ? " (paused)" : agent.status === "REVOKED" ? " (revoked)" : ""}
               </option>
             ))}
           </SelectField>

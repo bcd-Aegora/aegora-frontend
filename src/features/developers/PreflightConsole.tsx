@@ -13,6 +13,7 @@ import {
   type PreflightForm,
 } from "./buildPreflightRequest";
 import type { Loaded } from "./loaded";
+import { effectiveId, isSelectable } from "./selectable";
 
 type Result =
   | { status: "idle" }
@@ -78,10 +79,17 @@ export function PreflightConsole({
     setFields((f) => ({ ...f, [name]: value }));
   }
 
-  const listsReady = agents.status === "ready" && providers.status === "ready";
-  const noProviders = providers.status === "ready" && providers.items.length === 0;
+    const noProviders = providers.status === "ready" && providers.items.length === 0;
   const listFailed = agents.status === "failed" || providers.status === "failed";
-  const canSend = listsReady && !noProviders && key !== "" && !sending;
+  const noAgents = agents.status === "ready" && agents.items.length === 0;
+  const providerId = providers.status === "ready" ? effectiveId(providers.items, fields.providerId) : "";
+  const canSend =
+    agents.status === "ready" &&
+    providers.status === "ready" &&
+    isSelectable(agents.items, agentId) &&
+    isSelectable(providers.items, providerId) &&
+    key !== "" &&
+    !sending;
 
   async function send() {
     if (inFlight.current) return;
@@ -89,7 +97,7 @@ export function PreflightConsole({
       setFormError("The request key is not ready yet. Try again in a moment.");
       return;
     }
-    const built = buildPreflightRequest({ ...fields, agentId }, key);
+    const built = buildPreflightRequest({ ...fields, providerId, agentId }, key);
     if (!built.ok) {
       setErrors(built.errors);
       setFormError(null);
@@ -151,7 +159,7 @@ export function PreflightConsole({
             </SelectField>
             <SelectField
               label="Provider"
-              value={fields.providerId}
+              value={providerId}
               onChange={(e) => setField("providerId", e.target.value)}
               error={errors.providerId}
               disabled={providers.status !== "ready"}
@@ -206,6 +214,14 @@ export function PreflightConsole({
                 </Button>
               </div>
             </div>
+            {noAgents ? (
+              <div className="glass-thin flex flex-wrap items-center justify-between gap-3 rounded-xl p-3 text-sm sm:col-span-2">
+                <p>No agents yet.</p>
+                <ButtonLink href="/agents" variant="secondary">
+                  Create an agent
+                </ButtonLink>
+              </div>
+            ) : null}
             {noProviders ? (
               <p className="text-sm text-brand-muted sm:col-span-2">No providers yet. Add one in the service catalog.</p>
             ) : null}
