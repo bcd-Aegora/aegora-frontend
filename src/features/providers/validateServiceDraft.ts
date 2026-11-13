@@ -1,10 +1,10 @@
 export type ProviderDraftErrors = { name?: string };
 export type ServiceDraftErrors = Partial<
-  Record<"providerId" | "externalKey" | "name" | "payTo" | "network", string>
+  Record<"providerId" | "externalKey" | "name" | "payTo" | "network" | "category", string>
 >;
 
 const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
-const EXTERNAL_KEY = /^[A-Za-z0-9][A-Za-z0-9_.-]{1,63}$/;
+const EXTERNAL_KEY = /^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$/;
 const CAIP2 = /^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}$/;
 
 function nameError(value: string, what: string): string | undefined {
@@ -26,12 +26,13 @@ export function validateServiceDraft(draft: {
   name: string;
   payTo: string;
   network: string;
+  category?: string;
 }): ServiceDraftErrors {
   const errors: ServiceDraftErrors = {};
   if (!draft.providerId.trim()) errors.providerId = "Choose a provider.";
   if (!EXTERNAL_KEY.test(draft.externalKey.trim())) {
     errors.externalKey =
-      "Use 2 to 64 letters, digits, dots, dashes or underscores, starting with a letter or digit.";
+      "Use 2 to 64 letters, digits, dashes or underscores, starting with a letter or digit.";
   }
   const name = nameError(draft.name, "service name");
   if (name) errors.name = name;
@@ -40,6 +41,9 @@ export function validateServiceDraft(draft: {
   }
   if (!CAIP2.test(draft.network.trim())) {
     errors.network = "Use a network id like eip155:84532 (namespace, a colon, then the reference).";
+  }
+  if ((draft.category ?? "").trim().length > 64) {
+    errors.category = "Keep the category to 64 characters or fewer.";
   }
   return errors;
 }

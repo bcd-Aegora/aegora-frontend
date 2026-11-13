@@ -24,12 +24,14 @@ export type RegisterServiceDraft = {
   category: string;
 };
 
-type ProviderOption = { id: string; name: string };
+type ProviderOption = { id: string; name: string; verified: boolean };
 
 type Props = {
   providers: readonly ProviderOption[];
   busy: boolean;
   error: string | null;
+  errorTone?: "warning" | "danger";
+  onDismissError?: () => void;
   onCreateProvider: (draft: RegisterProviderDraft) => void | Promise<void>;
   onCreateService: (draft: RegisterServiceDraft) => void | Promise<void>;
   onCancel: () => void;
@@ -45,6 +47,8 @@ export function RegisterCatalogPanel({
   providers,
   busy,
   error,
+  errorTone = "warning",
+  onDismissError,
   onCreateProvider,
   onCreateService,
   onCancel,
@@ -68,11 +72,16 @@ export function RegisterCatalogPanel({
     setStep("form");
     setProviderErrors({});
     setServiceErrors({});
+    onDismissError?.();
   };
+
+  const effectiveProviderId = providers.some((p) => p.id === providerId)
+    ? providerId
+    : (providers[0]?.id ?? "");
 
   const providerDraft = (): RegisterProviderDraft => ({ name: providerName.trim(), verified });
   const serviceDraft = (): RegisterServiceDraft => ({
-    providerId,
+    providerId: effectiveProviderId,
     externalKey: externalKey.trim(),
     name: serviceName.trim(),
     payTo: payTo.trim(),
@@ -82,6 +91,7 @@ export function RegisterCatalogPanel({
 
   const reviewProvider = (event: FormEvent) => {
     event.preventDefault();
+    onDismissError?.();
     const errors = validateProviderDraft(providerDraft());
     setProviderErrors(errors);
     if (Object.keys(errors).length === 0) setStep("review");
@@ -89,6 +99,7 @@ export function RegisterCatalogPanel({
 
   const reviewService = (event: FormEvent) => {
     event.preventDefault();
+    onDismissError?.();
     const errors = validateServiceDraft(serviceDraft());
     setServiceErrors(errors);
     if (Object.keys(errors).length === 0) setStep("review");
@@ -105,7 +116,8 @@ export function RegisterCatalogPanel({
     }
   };
 
-  const selectedProviderName = providers.find((p) => p.id === providerId)?.name ?? providerId;
+  const selectedProvider = providers.find((p) => p.id === effectiveProviderId);
+  const selectedProviderName = selectedProvider?.name ?? effectiveProviderId;
   const draft = serviceDraft();
 
   return (
@@ -134,7 +146,7 @@ export function RegisterCatalogPanel({
         </Button>
       </div>
 
-      {error ? <Notice tone="warning">{error}</Notice> : null}
+      {error ? <Notice tone={errorTone}>{error}</Notice> : null}
 
       {step === "review" ? (
         <section aria-label="Review before registering" className="space-y-4">
@@ -143,13 +155,21 @@ export function RegisterCatalogPanel({
             <dl className="divide-y divide-ink/5 text-sm">
               <ReviewRow label="Provider name">{providerName.trim()}</ReviewRow>
               <ReviewRow label="Verification">
-                Self-declared verified: {verified ? "Yes" : "No"}
+                Self-declared verified:{" "}
+                {verified
+                  ? "Yes (payments to this provider pass the verified-provider check)"
+                  : "No (payments are blocked until it is verified)"}
               </ReviewRow>
             </dl>
           ) : (
             <>
               <dl className="divide-y divide-ink/5 text-sm">
                 <ReviewRow label="Provider">{selectedProviderName}</ReviewRow>
+                <ReviewRow label="Provider verification">
+                  {selectedProvider?.verified
+                    ? "Self-declared verified"
+                    : "Not verified (payments will be blocked)"}
+                </ReviewRow>
                 <ReviewRow label="Service name">{draft.name}</ReviewRow>
                 <ReviewRow label="External key">{draft.externalKey}</ReviewRow>
                 <ReviewRow label="Category">{draft.category || "None"}</ReviewRow>
@@ -158,23 +178,31 @@ export function RegisterCatalogPanel({
                   <span className="font-mono text-xs break-all">{draft.payTo}</span>
                 </ReviewRow>
               </dl>
-              <p className="rounded-xl bg-warn-soft p-3 text-sm text-warn-ink">
-                Agents paying this service send funds to{" "}
-                <span className="font-mono text-xs break-all">{draft.payTo}</span> on{" "}
-                {formatNetwork(draft.network)}.
-              </p>
+              <div className="space-y-1 rounded-xl bg-warn-soft p-3 text-sm text-warn-ink">
+                <p>
+                  Payments for this service are sent to{" "}
+                  <span className="font-mono text-xs break-all">{draft.payTo}</span>.
+                </p>
+                <p>
+                  Registered network: {formatNetwork(draft.network)}. Each payment&apos;s network
+                  comes from the request and must be allowed by the agent&apos;s Spending rules.
+                </p>
+              </div>
             </>
           )}
           <p className="text-sm text-brand-muted">
             {tab === "provider"
-              ? "Registering a provider does not allow any agent to pay it. Add a service and Spending rules still decide."
-              : "Registering a service does not allow any agent to pay it. Spending rules still decide."}
+              ? "Agents pay a provider through its services. Spending rules still decide every payment."
+              : "Aegora saves this service as Active, so it shows as Allowed in the catalog and agents can request payments to it right away. Each payment is still checked against the agent's Spending rules, and is blocked unless the provider is marked verified. You can pause it from the catalog."}
           </p>
           <div className="flex flex-wrap gap-3">
             <Button onClick={() => void confirm()} disabled={busy}>
               {busy ? "Saving…" : "Confirm and register"}
             </Button>
-            <Button variant="secondary" onClick={() => setStep("form")} disabled={busy}>
+            <Button variant="secondary" onClick={() => {
+                  setStep("form");
+                  onDismissError?.();
+                }} disabled={busy}>
               Back
             </Button>
           </div>
@@ -196,7 +224,7 @@ export function RegisterCatalogPanel({
               onChange={(e) => setVerified(e.target.checked)}
               className="h-4 w-4 rounded border-ink/20"
             />
-            Self-declared verified (set by you, not checked by Aegora)
+            Self-declared verified (set by you, not checked by Aegora). Payments to providers not marked verified are always blocked.
           </label>
           <div className="sm:col-span-2">
             <Button type="submit">Review</Button>
@@ -211,7 +239,7 @@ export function RegisterCatalogPanel({
             <select
               id="reg-provider"
               className="ui-field min-h-11 w-full rounded-xl border border-transparent bg-white/70 px-3.5 text-sm"
-              value={providerId}
+              value={effectiveProviderId}
               onChange={(e) => setProviderId(e.target.value)}
               aria-invalid={serviceErrors.providerId ? true : undefined}
             >
@@ -245,6 +273,7 @@ export function RegisterCatalogPanel({
             value={category}
             onChange={(e) => setCategory(e.target.value)}
             placeholder="data"
+            error={serviceErrors.category}
           />
           <Field
             label="Pay-to address"

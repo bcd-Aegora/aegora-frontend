@@ -137,7 +137,7 @@ export function ServiceDrawer({ service, feedback, busy = false, onToggle, onClo
             variant="secondary"
             href={`/transactions?q=${encodeURIComponent(service.providerName)}`}
           >
-            See payments to this provider
+            Search payments for {service.providerName}
           </ButtonLink>
         </div>
 

@@ -14,6 +14,11 @@ test("an unknown or malformed id is returned unchanged", () => {
   assert.equal(formatNetwork(""), "");
 });
 
+test("prototype property names are not treated as networks", () => {
+  assert.equal(formatNetwork("constructor"), "constructor");
+  assert.equal(formatNetwork("toString"), "toString");
+});
+
 test("surrounding spaces are ignored when matching", () => {
   assert.equal(formatNetwork(" eip155:84532 "), "Base Sepolia (eip155:84532)");
 });

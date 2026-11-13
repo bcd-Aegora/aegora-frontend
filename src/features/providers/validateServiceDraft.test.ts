@@ -4,7 +4,7 @@ import { validateProviderDraft, validateServiceDraft } from "./validateServiceDr
 
 const valid = {
   providerId: "prov_1",
-  externalKey: "prov_orbital.search-1",
+  externalKey: "prov_orbital_search-1",
   name: "Deep search",
   payTo: "0x00000000000000000000000000000000000000a1",
   network: "eip155:84532",
@@ -24,7 +24,7 @@ test("the pay-to address must be 0x plus 40 hex characters", () => {
 });
 
 test("the external key is 2 to 64 safe characters", () => {
-  for (const bad of ["", "a", "has space", "bad/char", "-leading", "é".repeat(3), "a".repeat(65)]) {
+  for (const bad of ["", "a", "has space", "bad/char", "has.dot", "-leading", "é".repeat(3), "a".repeat(65)]) {
     assert.deepEqual(Object.keys(validateServiceDraft({ ...valid, externalKey: bad })), ["externalKey"], JSON.stringify(bad));
   }
   assert.deepEqual(validateServiceDraft({ ...valid, externalKey: "a".repeat(64) }), {});
@@ -48,8 +48,15 @@ test("several problems are all reported at once", () => {
   assert.deepEqual(Object.keys(errors).sort(), ["externalKey", "name", "network", "payTo", "providerId"]);
 });
 
+test("the category is capped at 64 characters", () => {
+  assert.deepEqual(validateServiceDraft({ ...valid, category: "c".repeat(64) }), {});
+  assert.deepEqual(Object.keys(validateServiceDraft({ ...valid, category: "c".repeat(65) })), ["category"]);
+});
+
 test("a provider name is 2 to 80 characters after trimming", () => {
   assert.deepEqual(validateProviderDraft({ name: "Orbital Search" }), {});
   assert.deepEqual(Object.keys(validateProviderDraft({ name: " a " })), ["name"]);
   assert.deepEqual(Object.keys(validateProviderDraft({ name: "x".repeat(81) })), ["name"]);
+  assert.deepEqual(validateProviderDraft({ name: "ab" }), {});
+  assert.deepEqual(validateProviderDraft({ name: "x".repeat(80) }), {});
 });

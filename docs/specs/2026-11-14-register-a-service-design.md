@@ -18,7 +18,7 @@ A person with `providers:write` can register a provider and attach a paid servic
 
 - The pay-to field starts empty. It must be an EVM address (`0x` plus 40 hex characters). This is a format check only; the backend remains authoritative.
 - A new provider is registered with `verified` off by default. The control stays but is relabelled "Self-declared verified (set by you, not checked by Aegora)" so it never reads as an Aegora verification.
-- `externalKey` must be 2 to 64 characters of letters, digits, `_`, `-`, `.`. Network must look like a CAIP-2 id (`namespace:reference`). Service name 2 to 80 characters.
+- `externalKey` must be 2 to 64 characters of letters, digits, `_`, `-` (no dots: the backend rejects them), starting with a letter or digit. Category, when given, is at most 64 characters. Network must look like a CAIP-2 id (`namespace:reference`). Service name 2 to 80 characters.
 - All checks live in a pure `validateServiceDraft(draft)` returning per-field errors. The submit button stays enabled; errors appear on "Review".
 
 ## 4. Review step
@@ -28,8 +28,11 @@ A person with `providers:write` can register a provider and attach a paid servic
 - provider name, service name, external key, category
 - network, named when known (`eip155:84532` becomes "Base Sepolia (eip155:84532)", otherwise the raw id)
 - the full pay-to address in a monospace block
-- the sentence: "Agents paying this service send funds to `<address>` on `<network>`."
-- the sentence: "Registering a service does not allow any agent to pay it. Spending rules still decide."
+- the provider verification state ("Self-declared verified" or "Not verified (payments will be blocked)")
+- two lines: "Payments for this service are sent to `<address>`." and "Registered network: `<network>`. Each payment's network comes from the request and must be allowed by the agent's Spending rules."
+- the sentence: "Aegora saves this service as Active, so it shows as Allowed in the catalog and agents can request payments to it right away. Each payment is still checked against the agent's Spending rules, and is blocked unless the provider is marked verified. You can pause it from the catalog."
+
+The backend creates a service Active, so registering is not inert and the copy must not claim otherwise. A provider review says: "Agents pay a provider through its services. Spending rules still decide every payment." and shows "Self-declared verified: Yes (payments to this provider pass the verified-provider check)" or "No (payments are blocked until it is verified)".
 
 "Confirm and register" calls `createService`. "Back" returns to the form with values kept. A failed save stays on the review step with the error text and the values; it does not clear anything. A double-submit guard stops a second save while one is in flight. A new provider gets a short review (name, verified declaration) with the same Confirm and Back.
 
@@ -61,4 +64,4 @@ Demo mode: no register control and the page says changes are not saved (unchange
 
 ## 9. Out of scope
 
-Price and asset fields (the API has none), a provider role and nav item, editing or deleting services or providers, checksummed address (EIP-55) validation, the console visual redesign.
+`coveredByPolicy` is hardcoded `true` for live catalog rows, so the catalog "Allowed" label does not reflect real policy coverage (pre-existing, noted in section 2; not changed here). Price and asset fields (the API has none), a provider role and nav item, editing or deleting services or providers, checksummed address (EIP-55) validation, the console visual redesign.

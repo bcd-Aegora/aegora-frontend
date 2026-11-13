@@ -7,6 +7,6 @@ const NAMES: Record<string, string> = {
 /** "Base Sepolia (eip155:84532)" for a known CAIP-2 id; any other value is returned unchanged. */
 export function formatNetwork(id: string): string {
   const trimmed = id.trim();
-  const name = NAMES[trimmed];
+  const name = Object.hasOwn(NAMES, trimmed) ? NAMES[trimmed] : undefined;
   return name ? `${name} (${trimmed})` : id;
 }
