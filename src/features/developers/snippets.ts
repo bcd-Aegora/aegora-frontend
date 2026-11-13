@@ -15,7 +15,7 @@ export function sampleBody(agentId: string): PreflightBody {
 
 /** Wraps a value in single quotes for a POSIX shell, escaping embedded single quotes. */
 function shellQuote(value: string): string {
-  return `'${value.replace(/'/g, `'\''`)}'`;
+  return `'${value.replace(/'/g, `'\\''`)}'`;
 }
 
 export function curlSnippet(body: PreflightBody, workspaceId: string): string {

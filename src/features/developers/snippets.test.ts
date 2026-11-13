@@ -17,12 +17,13 @@ test("curl snippet targets /v1/preflight with the workspace header and the JSON 
   assert.match(text, /-H "content-type: application\/json"/);
   assert.ok(text.includes(JSON.stringify(body, null, 2)));
   assert.ok(text.includes("agt_123"));
+  assert.ok(text.includes(" \\\n  -H"));
 });
 
 test("curl snippet escapes single quotes so the shell command cannot be broken out of", () => {
   const nasty = { ...body, category: "it's'; rm -rf / #" };
   const text = curlSnippet(nasty, "ws_demo");
-  assert.ok(text.includes("it'\''s'\''; rm -rf / #"));
+  assert.ok(text.includes("it'\\''s'\\''; rm -rf / #"));
   assert.ok(!text.includes("it's'; rm"));
 });
 
