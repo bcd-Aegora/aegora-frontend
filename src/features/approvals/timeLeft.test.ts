@@ -31,3 +31,23 @@ test("switches to days from 48 hours", () => {
 test("an invalid date gives no countdown instead of a false Expired", () => {
   assert.equal(timeLeft("nope", at("2026-11-04T12:00:00.000Z")), null);
 });
+
+test("never overstates days: 60h left is 2d, not 3d", () => {
+  assert.deepEqual(timeLeft(EXPIRES, at("2026-11-02T00:00:00.000Z")), { label: "2d left", tone: "ok" });
+});
+
+test("just under 48h stays in hours and minutes", () => {
+  assert.deepEqual(timeLeft(EXPIRES, at("2026-11-02T12:01:00.000Z")), { label: "47h 59m left", tone: "ok" });
+});
+
+test("exactly 48h left is 2d", () => {
+  assert.deepEqual(timeLeft(EXPIRES, at("2026-11-02T12:00:00.000Z")), { label: "2d left", tone: "ok" });
+});
+
+test("59m59s left reads as 1h, still ok", () => {
+  assert.deepEqual(timeLeft(EXPIRES, at("2026-11-04T11:00:01.000Z")), { label: "1h left", tone: "ok" });
+});
+
+test("a non-finite now gives no countdown instead of NaN text", () => {
+  assert.equal(timeLeft(EXPIRES, Number.NaN), null);
+});

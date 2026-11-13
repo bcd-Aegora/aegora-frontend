@@ -7,7 +7,7 @@ export type TimeLeft = { label: string; tone: TimeLeftTone };
  */
 export function timeLeft(expiresAt: string, now: number): TimeLeft | null {
   const expires = Date.parse(expiresAt);
-  if (!Number.isFinite(expires)) return null;
+  if (!Number.isFinite(expires) || !Number.isFinite(now)) return null;
   const ms = expires - now;
   if (ms <= 0) return { label: "Expired", tone: "expired" };
 
@@ -16,6 +16,7 @@ export function timeLeft(expiresAt: string, now: number): TimeLeft | null {
 
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  if (hours >= 48) return { label: `${Math.round(hours / 24)}d left`, tone: "ok" };
+  // Floor, not round: a countdown must never show more time than is actually left.
+  if (hours >= 48) return { label: `${Math.floor(hours / 24)}d left`, tone: "ok" };
   return { label: rest === 0 ? `${hours}h left` : `${hours}h ${rest}m left`, tone: "ok" };
 }
