@@ -13,7 +13,12 @@ export type Transaction = {
   id: string;
   correlationId: string;
   requestedAt: string;
+  /** Present on live ledger rows; demo rows match by agentName only. */
+  agentId?: string;
   agentName: string;
+  /** Backend payment-request id — key for audit timeline and receipt lookup. */
+  paymentRequestId?: string;
+  providerId?: string;
   providerName: string;
   providerVerified: boolean;
   serviceName: string;

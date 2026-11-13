@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Button,
   EmptyState,
@@ -11,6 +11,7 @@ import {
   PageHeader,
   StatusBadge,
   type FilterOption,
+  type TimelineStep,
   Term,
 } from "@/components/ui";
 import { useApprovals } from "@/features/approvals/approvalsStore";
@@ -18,6 +19,7 @@ import { ApiClient } from "@/lib/api/client";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
 import type { Decision } from "@/lib/domain/decision";
 import { filterTransactions, OUTCOME_GROUP_OPTIONS, type OutcomeGroup } from "./filterTransactions";
+import { mapAuditTimeline } from "./mapAuditTimeline";
 import { mapApiTransactions } from "./mapTransactions";
 import { INITIAL_TRANSACTIONS } from "./mockTransactions";
 import { withApproval } from "./outcome";
@@ -57,6 +59,11 @@ export function TransactionsPage({
         : (INITIAL_TRANSACTIONS[0]?.id ?? null),
   );
 
+  const [auditByTx, setAuditByTx] = useState<
+    Record<string, { steps: TimelineStep[] | null; loading: boolean; error: string | null }>
+  >({});
+  const auditAttempted = useRef(new Set<string>());
+
   useEffect(() => {
     if (!live) return;
 
@@ -65,9 +72,10 @@ export function TransactionsPage({
       setLoading(true);
       try {
         await api.bootstrapDemo();
-        const [agents, services, txs, receipts] = await Promise.all([
+        const [agents, services, providers, txs, receipts] = await Promise.all([
           api.listAgents(),
           api.listServices(),
+          api.listProviders(),
           api.listTransactions(),
           api.listReceipts(),
         ]);
@@ -76,6 +84,7 @@ export function TransactionsPage({
             rows: txs,
             agents,
             services,
+            providers,
             receipts,
           });
           setRows(mapped);
@@ -101,7 +110,7 @@ export function TransactionsPage({
     };
   }, [api, live, reloadKey, initialOpenId]);
 
-  // A deep link (?tx=) brings its row into view; the row opens via initial state.
+  // Deep-link scroll.
   useEffect(() => {
     if (!initialOpenId || loading) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -110,6 +119,67 @@ export function TransactionsPage({
       behavior: reduce ? "auto" : "smooth",
     });
   }, [initialOpenId, loading, rows]);
+
+  // When a live row opens, fetch audit timeline + freshest receipt for that payment request.
+  useEffect(() => {
+    if (!live || !openId) return;
+    const tx = rows.find((row) => row.id === openId);
+    const paymentRequestId = tx?.paymentRequestId;
+    if (!tx || !paymentRequestId) return;
+    if (auditAttempted.current.has(openId)) return;
+    auditAttempted.current.add(openId);
+
+    let cancelled = false;
+    setAuditByTx((current) => ({
+      ...current,
+      [openId]: { steps: null, loading: true, error: null },
+    }));
+
+    (async () => {
+      try {
+        const [timeline, receipt] = await Promise.all([
+          api.getAuditTimeline(paymentRequestId),
+          api.getReceiptByPaymentRequest(paymentRequestId).catch(() => null),
+        ]);
+        if (cancelled) return;
+        if (receipt) {
+          setRows((current) =>
+            current.map((row) =>
+              row.id === openId
+                ? {
+                    ...row,
+                    receiptHash: receipt.receiptHash,
+                    anchorTx:
+                      receipt.anchorStatus === "ANCHORED"
+                        ? (receipt.anchorReference ?? undefined)
+                        : row.anchorTx,
+                  }
+                : row,
+            ),
+          );
+        }
+        setAuditByTx((current) => ({
+          ...current,
+          [openId]: {
+            steps: mapAuditTimeline(timeline),
+            loading: false,
+            error: null,
+          },
+        }));
+      } catch (error) {
+        if (cancelled) return;
+        const failure = describeApiError(error, { mode: "loading", subject: "audit trail" });
+        setAuditByTx((current) => ({
+          ...current,
+          [openId]: { steps: null, loading: false, error: failure.text },
+        }));
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [api, live, openId, rows]);
 
   const transactions = useMemo(
     () => (live ? rows : rows.map((tx) => withApproval(tx, approvals))),
@@ -132,7 +202,6 @@ export function TransactionsPage({
     [transactions, filter, query, outcome, sort],
   );
   const filtered = filter !== "ALL" || query.trim() !== "" || outcome !== "ALL";
-  // A stale or mistyped ?tx= link should say so instead of silently showing the default row.
   const linkMissing =
     Boolean(initialOpenId) && !transactions.some((t) => t.id === initialOpenId);
 
@@ -140,7 +209,12 @@ export function TransactionsPage({
     <section className="premium-scope space-y-7">
       <PageHeader
         title="Payments"
-        description={<>Every payment an agent asked for, the <Term id="decision" /> it got, and whether money moved.</>}
+        description={
+          <>
+            Every payment an agent asked for, the <Term id="decision" /> it got, and whether money
+            moved.
+          </>
+        }
         next="Open any row to see its full audit timeline."
         eyebrow={
           <StatusBadge tone={live ? "success" : "neutral"}>
@@ -171,7 +245,8 @@ export function TransactionsPage({
 
       {linkMissing ? (
         <Notice tone="warning">
-          Request {initialOpenId} was not found in this workspace. It may be from another workspace or an old link.
+          Request {initialOpenId} was not found in this workspace. It may be from another workspace or
+          an old link.
         </Notice>
       ) : null}
 
@@ -187,7 +262,13 @@ export function TransactionsPage({
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <FilterChips label="Filter by decision" options={options} value={filter} onChange={setFilter} />
           <div className="flex flex-wrap items-center gap-2">
-            <MenuSelect label="Outcome" value={outcome} onChange={setOutcome} options={OUTCOME_GROUP_OPTIONS} align="right" />
+            <MenuSelect
+              label="Outcome"
+              value={outcome}
+              onChange={setOutcome}
+              options={OUTCOME_GROUP_OPTIONS}
+              align="right"
+            />
             <MenuSelect label="Sort" value={sort} onChange={setSort} options={TX_SORT_OPTIONS} align="right" />
           </div>
         </div>
@@ -243,15 +324,21 @@ export function TransactionsPage({
         />
       ) : (
         <ul className="space-y-4">
-          {visible.map((tx) => (
-            <RequestRow
-              key={tx.id}
-              tx={tx}
-              variant="expandable"
-              open={openId === tx.id}
-              onToggle={() => setOpenId(openId === tx.id ? null : tx.id)}
-            />
-          ))}
+          {visible.map((tx) => {
+            const audit = auditByTx[tx.id];
+            return (
+              <RequestRow
+                key={tx.id}
+                tx={tx}
+                variant="expandable"
+                open={openId === tx.id}
+                onToggle={() => setOpenId(openId === tx.id ? null : tx.id)}
+                auditSteps={live ? (audit?.steps ?? null) : undefined}
+                auditLoading={live ? Boolean(audit?.loading) : false}
+                auditError={live ? (audit?.error ?? null) : null}
+              />
+            );
+          })}
         </ul>
       )}
     </section>

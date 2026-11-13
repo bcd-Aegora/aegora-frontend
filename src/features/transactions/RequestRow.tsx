@@ -8,6 +8,7 @@ import {
   Facts,
   StatusBadge,
   Timeline,
+  type TimelineStep,
 } from "@/components/ui";
 import type { Decision } from "@/lib/domain/decision";
 import { formatAmount, formatUtc, shortHash } from "@/lib/format";
@@ -22,12 +23,23 @@ const AVATAR: Record<Decision, string> = {
 };
 const GLYPH: Record<Decision, string> = { ALLOW: "✓", REVIEW: "II", BLOCK: "✕" };
 
-export function RequestRow(props:
-  | { tx: Transaction; variant: "compact" }
-  | { tx: Transaction; variant: "expandable"; open: boolean; onToggle: () => void }
+export function RequestRow(
+  props:
+    | { tx: Transaction; variant: "compact" }
+    | {
+        tx: Transaction;
+        variant: "expandable";
+        open: boolean;
+        onToggle: () => void;
+        /** Live audit steps from GET /v1/audit/timeline/:paymentRequestId. */
+        auditSteps?: TimelineStep[] | null;
+        auditLoading?: boolean;
+        auditError?: string | null;
+      },
 ): React.JSX.Element {
   const panelId = useId();
   const { tx } = props;
+  const agentHref = tx.agentId ? `/agents/${tx.agentId}` : "/agents";
 
   if (props.variant === "compact") {
     return (
@@ -64,7 +76,9 @@ export function RequestRow(props:
     );
   }
 
-  const { open, onToggle } = props;
+  const { open, onToggle, auditSteps, auditLoading, auditError } = props;
+  const timelineSteps = auditSteps ?? buildTimeline(tx);
+
   return (
     <li id={`tx-${tx.id}`} data-open={open} className="premium-row scroll-mt-24">
       <Card className="!rounded-[1.5rem] !p-0 overflow-hidden">
@@ -109,13 +123,18 @@ export function RequestRow(props:
         </button>
 
         {open ? (
-          <div id={panelId} className="mx-2 mb-2 grid gap-8 rounded-[1.2rem] bg-[#f3f6ff] p-5 sm:mx-3 sm:mb-3 sm:p-7 lg:grid-cols-[1fr_1fr]">
+          <div
+            id={panelId}
+            className="mx-2 mb-2 grid gap-8 rounded-[1.2rem] bg-[#f3f6ff] p-5 sm:mx-3 sm:mb-3 sm:p-7 lg:grid-cols-[1fr_1fr]"
+          >
             <div className="space-y-4">
               <p className="text-sm font-semibold">{OUTCOME_MONEY[tx.outcome]}</p>
               <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold text-brand-indigo">
                 {tx.approvalId ? (
                   <Link href="/approvals" className="underline underline-offset-2">
-                    {tx.outcome === "AWAITING_APPROVAL" ? "Decide in Approvals" : `Approval ${tx.approvalId}`}
+                    {tx.outcome === "AWAITING_APPROVAL"
+                      ? "Decide in Approvals"
+                      : `Approval ${tx.approvalId}`}
                   </Link>
                 ) : null}
                 {tx.txHash || tx.anchorTx ? (
@@ -123,7 +142,7 @@ export function RequestRow(props:
                     See on-chain evidence
                   </Link>
                 ) : null}
-                <Link href={`/agents`} className="underline underline-offset-2">
+                <Link href={agentHref} className="underline underline-offset-2">
                   {tx.agentName}
                 </Link>
               </div>
@@ -131,18 +150,36 @@ export function RequestRow(props:
                 items={[
                   { label: "Amount", value: formatAmount(tx.amount, tx.asset) },
                   { label: "Network", value: tx.network },
-                  { label: "Provider", value: `${tx.providerName}${tx.providerVerified ? "" : " (unverified)"}` },
+                  {
+                    label: "Provider",
+                    value: `${tx.providerName}${tx.providerVerified ? "" : " (unverified)"}`,
+                  },
                   { label: "Service", value: tx.serviceName },
                   { label: "Policy version", value: `v${tx.policyVersion}` },
                   { label: "Correlation ID", value: tx.correlationId },
-                  { label: "Request hash", value: shortHash(tx.requestHash) },
+                  {
+                    label: "Payment request",
+                    value: shortHash(tx.paymentRequestId ?? tx.requestHash),
+                  },
+                  ...(tx.receiptHash
+                    ? [{ label: "Receipt hash", value: shortHash(tx.receiptHash) }]
+                    : []),
                   ...(tx.txHash ? [{ label: "Transaction hash", value: shortHash(tx.txHash) }] : []),
                 ]}
               />
             </div>
             <div>
               <h3 className="mb-3 font-display text-base font-semibold">Audit timeline</h3>
-              <Timeline label={`Audit timeline for ${tx.id}`} steps={buildTimeline(tx)} />
+              {auditLoading ? (
+                <p className="text-sm text-brand-muted">Loading audit trail…</p>
+              ) : auditError ? (
+                <p className="text-sm text-brand-muted">
+                  {auditError} Showing a reconstructed trail from the ledger row.
+                </p>
+              ) : null}
+              {!auditLoading ? (
+                <Timeline label={`Audit timeline for ${tx.id}`} steps={timelineSteps} />
+              ) : null}
             </div>
           </div>
         ) : null}
