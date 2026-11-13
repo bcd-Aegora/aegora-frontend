@@ -1,9 +1,56 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "node:test";
-import { DASHBOARD_NAV } from "./nav";
+import { DASHBOARD_HREFS, DASHBOARD_NAV, visibleNav } from "./nav";
+
+const hrefs = (role: Parameters<typeof visibleNav>[0]) => visibleNav(role).map((item) => item.href);
 
 describe("DASHBOARD_NAV", () => {
   it("labels the /trust route 'Audit'", () => {
     assert.equal(DASHBOARD_NAV.find((item) => item.href === "/trust")?.label, "Audit");
+  });
+
+  it("no longer lists the simulator or provider studio", () => {
+    assert.ok(!DASHBOARD_NAV.some((item) => item.href === "/preflight" || item.href === "/provider"));
+  });
+});
+
+describe("visibleNav", () => {
+  it("shows owner and admin every item", () => {
+    assert.deepEqual(hrefs("owner"), DASHBOARD_NAV.map((item) => item.href));
+    assert.deepEqual(hrefs("admin"), DASHBOARD_NAV.map((item) => item.href));
+  });
+
+  it("hides Approvals and Audit from developers", () => {
+    assert.deepEqual(hrefs("developer"), ["/overview", "/agents", "/policies", "/services", "/transactions", "/settings"]);
+  });
+
+  it("shows reviewers the read-only set including Approvals and Audit", () => {
+    assert.deepEqual(hrefs("reviewer"), [
+      "/overview",
+      "/agents",
+      "/policies",
+      "/approvals",
+      "/services",
+      "/transactions",
+      "/trust",
+      "/settings",
+    ]);
+  });
+});
+
+describe("route protection", () => {
+  it("still protects routes that left the nav", () => {
+    assert.ok(DASHBOARD_HREFS.includes("/preflight"));
+    assert.ok(DASHBOARD_HREFS.includes("/provider"));
+  });
+
+  it("has a proxy matcher entry for every protected href", () => {
+    // npm test runs from the repo root.
+    const proxy = readFileSync(join(process.cwd(), "src", "proxy.ts"), "utf8");
+    for (const href of DASHBOARD_HREFS) {
+      assert.ok(proxy.includes(`"${href}/:path*"`), `proxy.ts matcher is missing ${href}`);
+    }
   });
 });

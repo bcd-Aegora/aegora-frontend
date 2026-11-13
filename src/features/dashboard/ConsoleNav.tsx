@@ -4,10 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { usePendingApprovals } from "@/features/approvals/approvalsStore";
-import { can, WorkspacePermissions } from "@/lib/auth/permissions";
 import type { SessionRole } from "@/lib/auth/types";
 import { NavIcon } from "./NavIcon";
-import { DASHBOARD_NAV } from "./nav";
+import { visibleNav, type NavItem } from "./nav";
 
 const GROUPS = ["Control", "Commerce", "Workspace"] as const;
 
@@ -29,15 +28,7 @@ export function ConsoleNav({
   const badgeFor = (href: string) => (href === "/approvals" ? pendingCount : 0);
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
-  const items = DASHBOARD_NAV.filter((item) => {
-    if (item.href === "/approvals") {
-      return can(role, WorkspacePermissions.APPROVALS_READ);
-    }
-    if (item.href === "/preflight") {
-      return can(role, WorkspacePermissions.PREFLIGHT_RUN);
-    }
-    return true;
-  });
+  const items = visibleNav(role);
 
   if (variant === "bar") {
     return (
@@ -94,7 +85,6 @@ function BarNav({ children }: { children: React.ReactNode }) {
   );
 }
 
-type NavItem = (typeof DASHBOARD_NAV)[number];
 type Tip = { label: string; top: number; left: number };
 
 /**
