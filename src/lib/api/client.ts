@@ -3,6 +3,7 @@ import type {
   ApiApproval,
   ApiAuditTimeline,
   ApiErrorBody,
+  ApiIncident,
   ApiPaidService,
   ApiPolicy,
   ApiPolicyRules,
@@ -211,6 +212,19 @@ export class ApiClient {
     paymentRequestId: string,
   ): Promise<ApiAuditTimeline> {
     return this.request("GET", `/v1/audit/timeline/${paymentRequestId}`);
+  }
+
+  async listIncidents(): Promise<ApiIncident[]> {
+    return this.request("GET", "/v1/risk/incidents");
+  }
+
+  /** Omit `agentId` to stop every payment in the workspace; preflight then fails closed. */
+  async openIncident(input: { summary: string; agentId?: string }): Promise<ApiIncident> {
+    return this.request("POST", "/v1/risk/incidents", input);
+  }
+
+  async clearIncident(id: string): Promise<ApiIncident> {
+    return this.request("POST", `/v1/risk/incidents/${encodeURIComponent(id)}/clear`);
   }
 
   private async request<T>(

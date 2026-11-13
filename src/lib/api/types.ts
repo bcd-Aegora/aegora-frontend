@@ -40,5 +40,6 @@ export type ServiceStatus = ApiPaidService["status"];
 
 export type ApiReceipt = Schemas["ReceiptResponseDto"];
 export type ApiAuditTimeline = Schemas["AuditTimelineResponseDto"];
+export type ApiIncident = Schemas["IncidentResponseDto"];
 
 export type ApiErrorBody = Schemas["ApiErrorResponseDto"];
