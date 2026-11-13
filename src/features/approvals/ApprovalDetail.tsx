@@ -124,7 +124,7 @@ export function ApprovalDetail({
         <div className="mt-6 flex flex-wrap gap-2">
           <Chip>{item.network}</Chip>
           <Chip>Policy v{item.policyVersion}</Chip>
-          <Chip>{requestWindow(item)} to decide</Chip>
+          <Chip>{requestWindow(item)} window</Chip>
         </div>
       </header>
 

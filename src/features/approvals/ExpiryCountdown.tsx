@@ -17,11 +17,11 @@ const TONE_CLASS: Record<TimeLeftTone, string> = {
 export function ExpiryCountdown({ expiresAt, withTime = false }: { expiresAt: string; withTime?: boolean }) {
   const now = useNow();
   const left = now === null ? null : timeLeft(expiresAt, now);
-  if (!left) return <>Expires {formatUtc(expiresAt)}</>;
+  if (!left) return <>{withTime ? formatUtc(expiresAt) : `Expires ${formatUtc(expiresAt)}`}</>;
   return (
     <time dateTime={expiresAt} title={`Expires ${formatUtc(expiresAt)}`} className={TONE_CLASS[left.tone]}>
       {left.label}
-      {withTime ? <span className="font-normal text-brand-muted"> · expires {formatUtc(expiresAt)}</span> : null}
+      {withTime ? <span className="font-normal text-brand-muted"> · {formatUtc(expiresAt)}</span> : null}
     </time>
   );
 }
