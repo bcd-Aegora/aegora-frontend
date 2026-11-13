@@ -2,7 +2,9 @@ import type { FormEvent, ReactNode } from "react";
 import { Button, DecisionBadge, Field } from "@/components/ui";
 import { REASON_COPY } from "@/lib/domain/decision";
 import { formatAmount, formatUtc } from "@/lib/format";
+import { ExpiryCountdown } from "./ExpiryCountdown";
 import { requestWindow } from "./requestWindow";
+import { whyLine } from "./whyLine";
 import type { ApprovalRequest } from "./types";
 
 export type PendingDecision = { id: string; kind: "APPROVED" | "REJECTED" };
@@ -112,6 +114,7 @@ export function ApprovalDetail({
           {item.agentName} wants to pay {item.providerName}
         </h2>
         <p className="mt-1.5 text-sm text-brand-muted">{item.serviceName}</p>
+        <p className="mt-1 text-sm font-medium text-brand-indigo">{whyLine(item)}</p>
 
         <p className="mt-6 font-display text-5xl leading-none font-bold tracking-tight tabular-nums sm:text-7xl">
           {item.amount}
@@ -121,7 +124,7 @@ export function ApprovalDetail({
         <div className="mt-6 flex flex-wrap gap-2">
           <Chip>{item.network}</Chip>
           <Chip>Policy v{item.policyVersion}</Chip>
-          <Chip>{requestWindow(item)} to decide</Chip>
+          <Chip>{requestWindow(item)} window</Chip>
         </div>
       </header>
 
@@ -137,7 +140,7 @@ export function ApprovalDetail({
               },
               { label: "Recipient", value: item.recipient, mono: true },
               { label: "Policy version", value: `v${item.policyVersion}` },
-              { label: "Expires", value: formatUtc(item.expiresAt) },
+              { label: "Expires", value: <ExpiryCountdown expiresAt={item.expiresAt} withTime /> },
               { label: "Reference", value: item.id, mono: true },
             ].map((fact) => (
               <div key={fact.label} className="min-w-0 bg-white px-4 py-3">

@@ -1,7 +1,9 @@
 import type { CSSProperties, ReactNode } from "react";
 import { CountUp } from "@/components/ui";
 import { formatAmount, formatUtc } from "@/lib/format";
+import { ExpiryCountdown } from "./ExpiryCountdown";
 import { requestWindow } from "./requestWindow";
+import { whyLine } from "./whyLine";
 import type { ApprovalRequest } from "./types";
 
 const step = (i: number) => ({ "--i": i }) as CSSProperties;
@@ -81,6 +83,7 @@ export function ApprovalQueue({ waiting, visible, toolbar, activeId, totalWaitin
                   </span>
                 </span>
                 <span className="mt-0.5 block truncate text-xs text-brand-muted">{entry.serviceName}</span>
+                <span className="mt-1 block truncate text-xs font-medium text-brand-indigo">{whyLine(entry)}</span>
                 <span className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-brand-muted">
                   {flags > 0 ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-warn-soft px-2 py-0.5 font-semibold text-warn-ink ring-1 ring-transparent ring-inset">
@@ -94,7 +97,7 @@ export function ApprovalQueue({ waiting, visible, toolbar, activeId, totalWaitin
                   )}
                   <span>{requestWindow(entry)} window</span>
                   <span aria-hidden="true">·</span>
-                  <span>Expires {formatUtc(entry.expiresAt)}</span>
+                  <span><ExpiryCountdown expiresAt={entry.expiresAt} /></span>
                 </span>
               </button>
             </li>
