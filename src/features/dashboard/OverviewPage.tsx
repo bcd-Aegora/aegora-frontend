@@ -6,6 +6,7 @@ import { Card, CountUp, SectionHeading, Sparkline, Stat, StatusBadge, EmptyState
 import { INITIAL_AGENTS } from "@/features/agents/mockAgents";
 import { STATUS_LABEL, STATUS_TONE } from "@/features/agents/statusStyles";
 import { usePendingApprovals } from "@/features/approvals/approvalsStore";
+import { asSentence } from "@/features/incidents/incidentRules";
 import { useIncidentsSnapshot } from "@/features/incidents/incidentsStore";
 import { INITIAL_POLICIES } from "@/features/policies/mockPolicies";
 import { INITIAL_SERVICES } from "@/features/providers/mockProviders";
@@ -96,7 +97,7 @@ export function OverviewPage() {
       const name = INITIAL_AGENTS.find((agent) => agent.id === incident.agentId)?.name ?? "An agent";
       attention.unshift({
         id: incident.id,
-        text: `${name} is frozen: ${incident.summary}. Its payment requests are blocked.`,
+        text: `${name} is frozen: ${asSentence(incident.summary)} Its new payment requests are blocked.`,
         href: `/agents/${incident.agentId}`,
         cta: "Open agent",
       });

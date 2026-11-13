@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  asSentence,
   activeAgentIncident,
   activeWorkspaceIncident,
   clearConsequences,
@@ -77,4 +78,11 @@ test("dialog copy differs by mode and scope", () => {
     cancel: "Keep running",
   });
   assert.equal(dialogCopy("clear", { kind: "agent", agentId: "a", agentName: "Scout" }).confirm, "Unfreeze Scout");
+});
+
+test("asSentence adds a full stop only when the text does not already end a sentence", () => {
+  assert.equal(asSentence("Drill"), "Drill.");
+  assert.equal(asSentence("Outage."), "Outage.");
+  assert.equal(asSentence("Why?"), "Why?");
+  assert.equal(asSentence("  x  "), "x.");
 });

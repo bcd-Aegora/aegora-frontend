@@ -5,7 +5,7 @@ import { Button, Notice } from "@/components/ui";
 import { ApiClient } from "@/lib/api/client";
 import type { ApiFailure } from "@/lib/api/describeApiError";
 import { clearIncidentAction, openIncidentAction, type IncidentApi } from "./incidentActions";
-import { clearConsequences, dialogCopy, openConsequences, SUMMARY_MAX } from "./incidentRules";
+import { asSentence, clearConsequences, dialogCopy, openConsequences, SUMMARY_MAX } from "./incidentRules";
 import { upsertIncident } from "./incidentsStore";
 import type { Incident, IncidentScope } from "./types";
 
@@ -28,6 +28,7 @@ type Props = {
 
 export function IncidentDialog({ mode, scope, incident, api, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  const mounted = useRef(false);
   const [summary, setSummary] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [failure, setFailure] = useState<ApiFailure | null>(null);
@@ -40,8 +41,13 @@ export function IncidentDialog({ mode, scope, incident, api, onClose }: Props) {
 
   useEffect(() => {
     const dialog = ref.current;
+    mounted.current = true;
     if (dialog && !dialog.open) dialog.showModal();
-    return () => dialog?.close();
+    return () => {
+      // Unmount closes the dialog natively; do not echo that back to the parent.
+      mounted.current = false;
+      dialog?.close();
+    };
   }, []);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -74,6 +80,10 @@ export function IncidentDialog({ mode, scope, incident, api, onClose }: Props) {
         event.preventDefault();
         if (!submitting) onClose();
       }}
+      onClose={() => {
+        // Safety net: a browser-performed close must always reset the parent's open state.
+        if (mounted.current) onClose();
+      }}
       className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-xl bg-white p-5 text-ink shadow-xl backdrop:bg-[#121f5c66] sm:p-6"
     >
       <form onSubmit={submit} className="space-y-4">
@@ -103,7 +113,7 @@ export function IncidentDialog({ mode, scope, incident, api, onClose }: Props) {
                 setSummary(event.target.value);
                 if (fieldError) setFieldError(null);
               }}
-              className="w-full rounded-lg border border-ink/15 px-3 py-2 text-sm focus:border-brand-indigo focus:outline-none"
+              className="w-full rounded-lg border border-ink/15 px-3 py-2 text-base focus:border-brand-indigo sm:text-sm"
               placeholder="What happened, e.g. provider outage on Orbital Search"
             />
             {fieldError ? (
@@ -113,7 +123,9 @@ export function IncidentDialog({ mode, scope, incident, api, onClose }: Props) {
             ) : null}
           </div>
         ) : incident ? (
-          <p className="rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad-ink">Stopped for: {incident.summary}</p>
+          <p className="rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad-ink">
+            {scope.kind === "agent" ? "Frozen for" : "Stopped for"}: {asSentence(incident.summary)}
+          </p>
         ) : null}
 
         {api === null ? (

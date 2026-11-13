@@ -26,7 +26,7 @@ export function StopPaymentsControl({ role, workspaceId }: { role: SessionRole; 
     <>
       <Button
         variant="danger"
-        className="min-h-10 px-3"
+        className="min-h-11 min-w-11 px-3 md:min-h-11"
         aria-label="Stop all payments"
         title={checking ? "Checking whether payments are already stopped…" : "Stop all payments"}
         disabled={checking}

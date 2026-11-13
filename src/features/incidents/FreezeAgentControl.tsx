@@ -6,7 +6,7 @@ import { can, WorkspacePermissions } from "@/lib/auth/permissions";
 import type { SessionRole } from "@/lib/auth/types";
 import { formatUtc } from "@/lib/format";
 import { IncidentDialog, useIncidentApi } from "./IncidentDialog";
-import { activeAgentIncident } from "./incidentRules";
+import { activeAgentIncident, asSentence } from "./incidentRules";
 import { useIncidentsSnapshot } from "./incidentsStore";
 
 type AgentRef = { id: string; name: string; status: "ACTIVE" | "PAUSED" | "REVOKED" };
@@ -21,13 +21,14 @@ export function FreezeAgentControl({ agent, role, workspaceId }: { agent: AgentR
   const checking = load.status === "idle" || load.status === "loading";
 
   if (agent.status === "REVOKED") return null;
+  if (!frozen && !allowed) return null;
 
   return (
     <div className="space-y-2">
       {frozen ? (
         <div role="status" className="rounded-xl bg-bad-soft px-4 py-3 text-sm leading-relaxed text-bad-ink">
-          <strong className="font-semibold">Frozen</strong> since {formatUtc(frozen.openedAt)} by {frozen.openedBy}: {frozen.summary}.
-          Every payment request from {agent.name} is blocked.
+          <strong className="font-semibold">Frozen</strong> since {formatUtc(frozen.openedAt)} by {frozen.openedBy}: {asSentence(frozen.summary)}
+          New payment requests from {agent.name} are blocked.
         </div>
       ) : null}
       {allowed ? (

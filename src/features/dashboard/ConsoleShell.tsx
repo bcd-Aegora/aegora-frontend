@@ -217,7 +217,7 @@ export function ConsoleShell({ session, children }: Props) {
               <div className="flex shrink-0 items-center gap-2 sm:gap-3">
                 <StopPaymentsControl role={session.role} workspaceId={session.workspaceId} />
                 <DemoRoleSwitcher role={session.role} />
-                <CommandPalette />
+                <CommandPalette role={session.role} />
                 <span className="console-network-chip hidden items-center gap-1.5 lg:inline-flex">
                   <span className="stage-dot" aria-hidden="true" />
                   Base Sepolia

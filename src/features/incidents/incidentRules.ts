@@ -3,6 +3,12 @@ import type { Incident, IncidentScope } from "./types";
 export const SUMMARY_MIN = 3;
 export const SUMMARY_MAX = 280;
 
+/** Ends a reason with a full stop unless it already ends the sentence, so it can be followed by more text. */
+export function asSentence(text: string): string {
+  const trimmed = text.trim();
+  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}
+
 export function validateSummary(text: string): string | null {
   const trimmed = text.trim();
   if (trimmed.length < SUMMARY_MIN) {
