@@ -17,6 +17,11 @@ export const WorkspacePermissions = {
   PAYMENTS_EXECUTE: "payments:execute",
   PROVIDERS_READ: "providers:read",
   PROVIDERS_WRITE: "providers:write",
+  /**
+   * Open or clear risk incidents (stop all payments, freeze an agent).
+   * Frontend mirror only: the backend has not defined this permission yet (spec §8). UX only.
+   */
+  INCIDENTS_WRITE: "incidents:write",
 } as const;
 
 export type WorkspacePermission =
@@ -36,6 +41,7 @@ const ROLE_PERMISSIONS: Record<SessionRole, readonly WorkspacePermission[]> = {
     WorkspacePermissions.PAYMENTS_EXECUTE,
     WorkspacePermissions.PROVIDERS_READ,
     WorkspacePermissions.PROVIDERS_WRITE,
+    WorkspacePermissions.INCIDENTS_WRITE,
   ],
   admin: [
     WorkspacePermissions.AGENTS_READ,
@@ -48,6 +54,7 @@ const ROLE_PERMISSIONS: Record<SessionRole, readonly WorkspacePermission[]> = {
     WorkspacePermissions.PAYMENTS_EXECUTE,
     WorkspacePermissions.PROVIDERS_READ,
     WorkspacePermissions.PROVIDERS_WRITE,
+    WorkspacePermissions.INCIDENTS_WRITE,
   ],
   developer: [
     WorkspacePermissions.AGENTS_READ,
@@ -69,4 +76,8 @@ const ROLE_PERMISSIONS: Record<SessionRole, readonly WorkspacePermission[]> = {
 
 export function can(role: SessionRole, permission: WorkspacePermission): boolean {
   return ROLE_PERMISSIONS[role].includes(permission);
+}
+
+export function permissionsFor(role: SessionRole): readonly WorkspacePermission[] {
+  return ROLE_PERMISSIONS[role];
 }
