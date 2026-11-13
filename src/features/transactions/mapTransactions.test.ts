@@ -46,6 +46,8 @@ test("mapApiTransactions joins agent/service names and maps SETTLED", () => {
   assert.deepEqual(tx?.reasonCodes, ["APPROVAL_REQUIRED"]);
   assert.equal(tx?.policyVersion, 2);
   assert.equal(tx?.approvalId, "apr_1");
+  assert.equal(tx?.agentId, "agt_1");
+  assert.equal(tx?.paymentRequestId, "prq_1");
   assert.match(tx?.riskNote ?? "", /stub:abc/);
   assert.equal(tx?.receiptHash, undefined);
 });

@@ -26,7 +26,9 @@ import { INITIAL_POLICIES } from "@/features/policies/mockPolicies";
 import { ruleFacts } from "@/features/policies/policyDraft";
 import type { AgentPolicy } from "@/features/policies/types";
 import { RequestRow } from "@/features/transactions/RequestRow";
+import { mapApiTransactions } from "@/features/transactions/mapTransactions";
 import { DEMO_DAY, INITIAL_TRANSACTIONS } from "@/features/transactions/mockTransactions";
+import type { Transaction } from "@/features/transactions/types";
 import { requestsForAgent, summarizeActivity } from "./agentActivity";
 import { AgentActions } from "./AgentActions";
 import { AgentSeal } from "./AgentSeal";
@@ -38,7 +40,12 @@ import { STATUS_EFFECT, STATUS_LABEL, STATUS_TONE } from "./statusStyles";
 import type { Agent } from "./types";
 import { useAgentLifecycle } from "./useAgentLifecycle";
 
-type Loaded = { agent: Agent; policy: AgentPolicy | null };
+type Loaded = {
+  agent: Agent;
+  policy: AgentPolicy | null;
+  transactions: Transaction[];
+  day: string;
+};
 type State =
   | { kind: "loading" }
   | { kind: "ready"; data: Loaded }
@@ -47,6 +54,10 @@ type State =
 
 /** How many recent requests the page shows before pointing at the full ledger. */
 const RECENT_LIMIT = 5;
+
+function utcDay(iso = new Date().toISOString()): string {
+  return iso.slice(0, 10);
+}
 
 function BackLink() {
   return (
@@ -110,22 +121,49 @@ export function AgentDetailPage({
           return;
         }
         const policy = INITIAL_POLICIES.find((item) => item.agentId === agentId) ?? null;
-        setState({ kind: "ready", data: { agent, policy } });
+        setState({
+          kind: "ready",
+          data: {
+            agent,
+            policy,
+            transactions: [...INITIAL_TRANSACTIONS],
+            day: DEMO_DAY,
+          },
+        });
         return;
       }
       try {
         await api.bootstrapDemo();
-        const row = (await api.listAgents()).find((item) => item.id === agentId);
+        const [agents, providers, services, txs, receipts] = await Promise.all([
+          api.listAgents(),
+          api.listProviders(),
+          api.listServices(),
+          api.listTransactions(),
+          api.listReceipts(),
+        ]);
+        const row = agents.find((item) => item.id === agentId);
         if (!row) {
           if (!cancelled) setState({ kind: "missing" });
           return;
         }
         // A policy read failure is not "no policy": say the policy is unknown rather than guess.
-        const rows = canReadPolicies ? await api.listPolicies(agentId) : [];
+        const policyRows = canReadPolicies ? await api.listPolicies(agentId) : [];
+        const transactions = mapApiTransactions({
+          rows: txs,
+          agents,
+          services,
+          providers,
+          receipts,
+        });
         if (!cancelled) {
           setState({
             kind: "ready",
-            data: { agent: mapApiAgent(row), policy: mapAgentPolicies(row, rows) },
+            data: {
+              agent: mapApiAgent(row),
+              policy: mapAgentPolicies(row, policyRows),
+              transactions,
+              day: utcDay(),
+            },
           });
         }
       } catch (error) {
@@ -139,12 +177,18 @@ export function AgentDetailPage({
     };
   }, [api, live, agentId, canReadAgents, canReadPolicies, reloadKey]);
 
-  const agentName = state.kind === "ready" ? state.data.agent.name : "";
+  const ready = state.kind === "ready" ? state.data : null;
   const requests = useMemo(
-    () => (agentName ? requestsForAgent(INITIAL_TRANSACTIONS, agentName) : []),
-    [agentName],
+    () =>
+      ready
+        ? requestsForAgent(ready.transactions, { id: ready.agent.id, name: ready.agent.name })
+        : [],
+    [ready],
   );
-  const activity = useMemo(() => summarizeActivity(requests, DEMO_DAY), [requests]);
+  const activity = useMemo(
+    () => summarizeActivity(requests, ready?.day ?? DEMO_DAY),
+    [requests, ready?.day],
+  );
 
   if (!canReadAgents) {
     return (
@@ -196,7 +240,7 @@ export function AgentDetailPage({
     );
   }
 
-  const { agent, policy } = state.data;
+  const { agent, policy, transactions, day } = state.data;
   const current = policy?.versions[0];
   const history = policy?.versions ?? [];
 
@@ -284,11 +328,20 @@ export function AgentDetailPage({
           {agent.status === "REVOKED" ? (
             <p className="text-sm text-brand-muted">A revoked agent has no budget to spend.</p>
           ) : (
-            <AgentSpend agentId={agent.id} agentName={agent.name} />
+            <AgentSpend
+              agentId={agent.id}
+              agentName={agent.name}
+              ledger={{
+                rules: current?.rules ?? null,
+                transactions,
+                day,
+                agentId: agent.id,
+              }}
+            />
           )}
           {live ? (
             <p className="text-xs text-brand-muted">
-              The request history and the budget meter use illustrative ledger data until the ledger API is connected.
+              Settled spend is from the workspace ledger. The backend still enforces the real budget.
             </p>
           ) : null}
         </Card>

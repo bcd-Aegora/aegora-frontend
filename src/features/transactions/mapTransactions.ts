@@ -1,6 +1,7 @@
 import type {
   ApiAgent,
   ApiPaidService,
+  ApiProvider,
   ApiReceipt,
   ApiTransaction,
 } from "@/lib/api/types";
@@ -35,10 +36,12 @@ export function mapApiTransactions(input: {
   agents: readonly ApiAgent[];
   services: readonly ApiPaidService[];
   receipts?: readonly ApiReceipt[];
+  providers?: readonly ApiProvider[];
 }): Transaction[] {
   const agentsById = new Map(input.agents.map((a) => [a.id, a]));
   const servicesByKey = new Map(input.services.map((s) => [s.externalKey, s]));
   const servicesById = new Map(input.services.map((s) => [s.id, s]));
+  const providersById = new Map((input.providers ?? []).map((p) => [p.id, p]));
   const receiptsByPaymentRequest = new Map(
     (input.receipts ?? []).map((r) => [r.paymentRequestId, r]),
   );
@@ -47,6 +50,9 @@ export function mapApiTransactions(input: {
     const agent = agentsById.get(row.agentId);
     const service =
       servicesByKey.get(row.providerId) ?? servicesById.get(row.providerId) ?? null;
+    const provider = service
+      ? providersById.get(service.providerId)
+      : providersById.get(row.providerId);
     const receipt = receiptsByPaymentRequest.get(row.paymentRequestId);
     const outcome = outcomeFromStatus(row.status);
     const decision = (row.decision ?? "ALLOW") as Decision;
@@ -55,9 +61,12 @@ export function mapApiTransactions(input: {
       id: row.id,
       correlationId: row.correlationId ?? row.id,
       requestedAt: row.createdAt,
+      agentId: row.agentId,
       agentName: agent?.name ?? row.agentId,
-      providerName: service?.name ?? row.providerId,
-      providerVerified: true,
+      paymentRequestId: row.paymentRequestId,
+      providerId: row.providerId,
+      providerName: provider?.name ?? service?.name ?? row.providerId,
+      providerVerified: provider?.verified ?? false,
       serviceName: service?.name ?? row.providerId,
       amount: baseUnitsToDisplay(row.amountBaseUnits),
       asset: row.asset,

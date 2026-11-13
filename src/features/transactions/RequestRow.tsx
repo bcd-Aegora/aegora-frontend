@@ -1,18 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useId } from "react";
-import {
-  Card,
-  DecisionBadge,
-  Facts,
-  StatusBadge,
-  Timeline,
-} from "@/components/ui";
+import { Card, DecisionBadge, StatusBadge } from "@/components/ui";
 import type { Decision } from "@/lib/domain/decision";
-import { formatAmount, formatUtc, shortHash } from "@/lib/format";
-import { OUTCOME_LABEL, OUTCOME_MONEY, OUTCOME_TONE } from "./outcome";
-import { buildTimeline } from "./timeline";
+import { formatAmount, formatUtc } from "@/lib/format";
+import { OUTCOME_LABEL, OUTCOME_TONE } from "./outcome";
 import type { Transaction } from "./types";
 
 const AVATAR: Record<Decision, string> = {
@@ -22,11 +14,16 @@ const AVATAR: Record<Decision, string> = {
 };
 const GLYPH: Record<Decision, string> = { ALLOW: "✓", REVIEW: "II", BLOCK: "✕" };
 
-export function RequestRow(props:
-  | { tx: Transaction; variant: "compact" }
-  | { tx: Transaction; variant: "expandable"; open: boolean; onToggle: () => void }
+export function RequestRow(
+  props:
+    | { tx: Transaction; variant: "compact" }
+    | {
+        tx: Transaction;
+        variant: "openable";
+        selected: boolean;
+        onOpen: (trigger: HTMLElement) => void;
+      },
 ): React.JSX.Element {
-  const panelId = useId();
   const { tx } = props;
 
   if (props.variant === "compact") {
@@ -64,15 +61,16 @@ export function RequestRow(props:
     );
   }
 
-  const { open, onToggle } = props;
+  const { selected, onOpen } = props;
+
   return (
-    <li id={`tx-${tx.id}`} data-open={open} className="premium-row scroll-mt-24">
+    <li id={`tx-${tx.id}`} className="premium-row" data-open={selected}>
       <Card className="!rounded-[1.5rem] !p-0 overflow-hidden">
         <button
           type="button"
-          onClick={onToggle}
-          aria-expanded={open}
-          aria-controls={panelId}
+          onClick={(event) => onOpen(event.currentTarget)}
+          aria-haspopup="dialog"
+          aria-current={selected ? "true" : undefined}
           className="grid w-full gap-3 p-5 text-left transition-colors hover:bg-[#f8faff] sm:grid-cols-[auto_1fr_auto] sm:items-center sm:gap-5 sm:p-6"
         >
           <span
@@ -101,51 +99,12 @@ export function RequestRow(props:
             <span className="text-xs text-brand-muted">
               {tx.network}
               <span aria-hidden="true" className="ml-2 inline-block">
-                {open ? "▴" : "▾"}
+                ›
               </span>
-              <span className="sr-only">{open ? " Hide timeline" : " Show timeline"}</span>
+              <span className="sr-only"> Open details</span>
             </span>
           </span>
         </button>
-
-        {open ? (
-          <div id={panelId} className="mx-2 mb-2 grid gap-8 rounded-[1.2rem] bg-[#f3f6ff] p-5 sm:mx-3 sm:mb-3 sm:p-7 lg:grid-cols-[1fr_1fr]">
-            <div className="space-y-4">
-              <p className="text-sm font-semibold">{OUTCOME_MONEY[tx.outcome]}</p>
-              <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold text-brand-indigo">
-                {tx.approvalId ? (
-                  <Link href="/approvals" className="underline underline-offset-2">
-                    {tx.outcome === "AWAITING_APPROVAL" ? "Decide in Approvals" : `Approval ${tx.approvalId}`}
-                  </Link>
-                ) : null}
-                {tx.txHash || tx.anchorTx ? (
-                  <Link href="/trust" className="underline underline-offset-2">
-                    See on-chain evidence
-                  </Link>
-                ) : null}
-                <Link href={`/agents`} className="underline underline-offset-2">
-                  {tx.agentName}
-                </Link>
-              </div>
-              <Facts
-                items={[
-                  { label: "Amount", value: formatAmount(tx.amount, tx.asset) },
-                  { label: "Network", value: tx.network },
-                  { label: "Provider", value: `${tx.providerName}${tx.providerVerified ? "" : " (unverified)"}` },
-                  { label: "Service", value: tx.serviceName },
-                  { label: "Policy version", value: `v${tx.policyVersion}` },
-                  { label: "Correlation ID", value: tx.correlationId },
-                  { label: "Request hash", value: shortHash(tx.requestHash) },
-                  ...(tx.txHash ? [{ label: "Transaction hash", value: shortHash(tx.txHash) }] : []),
-                ]}
-              />
-            </div>
-            <div>
-              <h3 className="mb-3 font-display text-base font-semibold">Audit timeline</h3>
-              <Timeline label={`Audit timeline for ${tx.id}`} steps={buildTimeline(tx)} />
-            </div>
-          </div>
-        ) : null}
       </Card>
     </li>
   );

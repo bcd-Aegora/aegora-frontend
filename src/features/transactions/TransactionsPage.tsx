@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Button,
   EmptyState,
@@ -21,6 +21,7 @@ import { filterTransactions, OUTCOME_GROUP_OPTIONS, type OutcomeGroup } from "./
 import { mapApiTransactions } from "./mapTransactions";
 import { INITIAL_TRANSACTIONS } from "./mockTransactions";
 import { withApproval } from "./outcome";
+import { PaymentDrawer } from "./PaymentDrawer";
 import { RequestRow } from "./RequestRow";
 import { sortTransactions, TX_SORT_OPTIONS, type TxSort } from "./sortTransactions";
 import { TransactionsSummary } from "./TransactionsSummary";
@@ -48,14 +49,13 @@ export function TransactionsPage({
   const [query, setQuery] = useState("");
   const [outcome, setOutcome] = useState<OutcomeGroup>("ALL");
   const [sort, setSort] = useState<TxSort>("NEWEST");
-  // Demo mode opens the requested row (or the first) straight away; live mode picks once rows load.
+  // Only a deep link opens a payment unasked; nothing is opened by default.
   const [openId, setOpenId] = useState<string | null>(() =>
-    live
-      ? null
-      : INITIAL_TRANSACTIONS.some((t) => t.id === initialOpenId)
-        ? (initialOpenId as string)
-        : (INITIAL_TRANSACTIONS[0]?.id ?? null),
+    !live && INITIAL_TRANSACTIONS.some((t) => t.id === initialOpenId)
+      ? (initialOpenId as string)
+      : null,
   );
+  const triggerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!live) return;
@@ -65,9 +65,10 @@ export function TransactionsPage({
       setLoading(true);
       try {
         await api.bootstrapDemo();
-        const [agents, services, txs, receipts] = await Promise.all([
+        const [agents, services, providers, txs, receipts] = await Promise.all([
           api.listAgents(),
           api.listServices(),
+          api.listProviders(),
           api.listTransactions(),
           api.listReceipts(),
         ]);
@@ -76,15 +77,12 @@ export function TransactionsPage({
             rows: txs,
             agents,
             services,
+            providers,
             receipts,
           });
           setRows(mapped);
           setLoadFailure(null);
-          const preferred =
-            initialOpenId && mapped.some((t) => t.id === initialOpenId)
-              ? initialOpenId
-              : (mapped[0]?.id ?? null);
-          setOpenId(preferred);
+          if (initialOpenId && mapped.some((t) => t.id === initialOpenId)) setOpenId(initialOpenId);
         }
       } catch (error) {
         if (!cancelled) {
@@ -101,15 +99,10 @@ export function TransactionsPage({
     };
   }, [api, live, reloadKey, initialOpenId]);
 
-  // A deep link (?tx=) brings its row into view; the row opens via initial state.
+  // Give focus back to the row that opened the drawer once it has closed.
   useEffect(() => {
-    if (!initialOpenId || loading) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.getElementById(`tx-${initialOpenId}`)?.scrollIntoView({
-      block: "center",
-      behavior: reduce ? "auto" : "smooth",
-    });
-  }, [initialOpenId, loading, rows]);
+    if (openId === null) triggerRef.current?.focus();
+  }, [openId]);
 
   const transactions = useMemo(
     () => (live ? rows : rows.map((tx) => withApproval(tx, approvals))),
@@ -131,17 +124,25 @@ export function TransactionsPage({
     () => sortTransactions(filterTransactions(transactions, filter, query, outcome), sort),
     [transactions, filter, query, outcome, sort],
   );
+  const openTx = transactions.find((t) => t.id === openId) ?? null;
   const filtered = filter !== "ALL" || query.trim() !== "" || outcome !== "ALL";
-  // A stale or mistyped ?tx= link should say so instead of silently showing the default row.
   const linkMissing =
-    Boolean(initialOpenId) && !transactions.some((t) => t.id === initialOpenId);
+    Boolean(initialOpenId) &&
+    !loading &&
+    !loadFailure &&
+    !transactions.some((t) => t.id === initialOpenId);
 
   return (
     <section className="premium-scope space-y-7">
       <PageHeader
         title="Payments"
-        description={<>Every payment an agent asked for, the <Term id="decision" /> it got, and whether money moved.</>}
-        next="Open any row to see its full audit timeline."
+        description={
+          <>
+            Every payment an agent asked for, the <Term id="decision" /> it got, and whether money
+            moved.
+          </>
+        }
+        next="Open any row to see why it was decided and what happened next."
         eyebrow={
           <StatusBadge tone={live ? "success" : "neutral"}>
             {live ? "Live settlement ledger" : "Illustrative demo data"}
@@ -171,7 +172,8 @@ export function TransactionsPage({
 
       {linkMissing ? (
         <Notice tone="warning">
-          Request {initialOpenId} was not found in this workspace. It may be from another workspace or an old link.
+          Request {initialOpenId} was not found in this workspace. It may be from another workspace or
+          an old link.
         </Notice>
       ) : null}
 
@@ -187,7 +189,13 @@ export function TransactionsPage({
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <FilterChips label="Filter by decision" options={options} value={filter} onChange={setFilter} />
           <div className="flex flex-wrap items-center gap-2">
-            <MenuSelect label="Outcome" value={outcome} onChange={setOutcome} options={OUTCOME_GROUP_OPTIONS} align="right" />
+            <MenuSelect
+              label="Outcome"
+              value={outcome}
+              onChange={setOutcome}
+              options={OUTCOME_GROUP_OPTIONS}
+              align="right"
+            />
             <MenuSelect label="Sort" value={sort} onChange={setSort} options={TX_SORT_OPTIONS} align="right" />
           </div>
         </div>
@@ -247,13 +255,20 @@ export function TransactionsPage({
             <RequestRow
               key={tx.id}
               tx={tx}
-              variant="expandable"
-              open={openId === tx.id}
-              onToggle={() => setOpenId(openId === tx.id ? null : tx.id)}
+              variant="openable"
+              selected={openId === tx.id}
+              onOpen={(trigger) => {
+                triggerRef.current = trigger;
+                setOpenId(tx.id);
+              }}
             />
           ))}
         </ul>
       )}
+
+      {openTx ? (
+        <PaymentDrawer key={openTx.id} tx={openTx} api={api} live={live} onClose={() => setOpenId(null)} />
+      ) : null}
     </section>
   );
 }

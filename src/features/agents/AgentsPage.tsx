@@ -418,6 +418,7 @@ export function AgentsPage({
                 highlight={justCreatedId === agent.id}
                 confirming={lifecycle.confirmingId === agent.id}
                 busy={lifecycle.busyId === agent.id}
+                live={live}
                 canLifecycle={canLifecycle}
                 onSetStatus={(status) => void lifecycle.setStatus(agent, status)}
                 onAskRevoke={() => lifecycle.askRevoke(agent.id)}

@@ -12,13 +12,15 @@ export type ActivitySummary = {
   settledOnDay: number;
 };
 
-/** The ledger rows that belong to one agent, newest first. Matched by name: the ledger has no agent id yet. */
+/** The ledger rows that belong to one agent, newest first. Prefer agentId when present. */
 export function requestsForAgent(
   transactions: readonly Transaction[],
-  agentName: string,
+  agent: string | { id?: string; name: string },
 ): Transaction[] {
+  const name = typeof agent === "string" ? agent : agent.name;
+  const id = typeof agent === "string" ? undefined : agent.id;
   return transactions
-    .filter((tx) => tx.agentName === agentName)
+    .filter((tx) => (id && tx.agentId ? tx.agentId === id : tx.agentName === name))
     .sort((a, b) => b.requestedAt.localeCompare(a.requestedAt));
 }
 

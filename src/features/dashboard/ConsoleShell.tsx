@@ -18,6 +18,7 @@ import {
 } from "@/lib/auth/role-theme";
 import type { Session } from "@/lib/auth/types";
 import { IncidentBar } from "@/features/incidents/IncidentBar";
+import { ApprovalsSync } from "@/features/approvals/ApprovalsSync";
 import { IncidentsSync } from "@/features/incidents/IncidentsSync";
 import { StopPaymentsControl } from "@/features/incidents/StopPaymentsControl";
 import { CommandPalette } from "./CommandPalette";
@@ -252,6 +253,7 @@ export function ConsoleShell({ session, children }: Props) {
           >
             <div className="mx-auto w-full max-w-6xl">
               <IncidentsSync workspaceId={session.workspaceId} />
+              <ApprovalsSync workspaceId={session.workspaceId} />
               <IncidentBar role={session.role} workspaceId={session.workspaceId} />
               {children}
             </div>
