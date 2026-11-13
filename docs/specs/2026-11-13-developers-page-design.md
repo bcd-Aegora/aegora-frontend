@@ -24,14 +24,14 @@ A developer integrating an agent can reach a governed payment decision in minute
 ## 4. Page sections, in order
 
 ### 4.1 Quickstart
-Three short steps. (1) Choose an agent from `listAgents`, or go to Agents to create one; its id is shown. (2) A copyable `POST /v1/preflight` snippet (curl and fetch) with the chosen agent id and a fresh idempotency key filled in. The snippet states that authentication is the workspace session plus `x-workspace-id` until API keys exist. (3) What to do with each decision: ALLOW proceed, REVIEW wait for a person (see Approvals), BLOCK stop and read the reason codes.
+Three short steps. (1) Choose an agent from `listAgents`, or go to Agents to create one; its id is shown. (2) A copyable `POST /v1/preflight` snippet (curl and fetch) with the chosen agent id and a fresh idempotency key filled in. The snippet uses a placeholder idempotency key and an `authorization: Bearer $AEGORA_API_TOKEN` placeholder (never a real token). The text says honestly that API keys are not issued yet, that the snippet only works from a server holding the workspace service credential, and that the in-page console works through the signed-in session. (3) What to do with each decision: ALLOW proceed, REVIEW wait for a person (see Approvals), BLOCK stop and read the reason codes.
 
 ### 4.2 Preflight console (user decision: sends a real request)
 - Form: agent (select), amount in base units, asset, network, provider (select from `listProviders`), optional category. The idempotency key is generated (`pf_<uuid>`) and shown; a "New key" control regenerates it.
 - Before the first send a banner states: "This creates a real payment request in this workspace. A REVIEW result appears in Approvals." Nothing is sent without pressing Send.
-- Send calls `ApiClient.preflight`. The raw request body and the raw response JSON are shown side by side, with the decision, reason codes in words, and links to Approvals (when `approvalId` is set) and Payments. After a send the key regenerates.
+- Send calls `ApiClient.preflight`. The raw request body and the raw response JSON are shown side by side, with the decision, reason codes in words, and links to Approvals (when `approvalId` is set and the role has `approvals:read`; otherwise text says a reviewer must decide, with the approval id) and Payments. The key regenerates after a successful response or a definite API rejection (400/401/403/404/409/410/422); after a timeout, network error or 5xx it is kept so a retry cannot create a duplicate request.
 - Validation (`buildPreflightRequest`): agent and provider required; amount is a positive integer string of base units; asset and network non-empty. Invalid input shows field errors and sends nothing.
-- A double-submit guard stops a second send while one is in flight. A failure shows `describePreflightError` text with the correlation id and keeps the request JSON visible; the response pane says no response was received.
+- A double-submit guard stops a second send while one is in flight. A failure shows `describePreflightError` text with the correlation id and keeps the request JSON visible; "No response was received" appears only for transport failures (timeout, network). When the API answered with an error, the pane shows status, code, message and correlation id.
 - Demo mode (API not configured): the form is disabled with an explanation. No simulated JSON is shown.
 
 ### 4.3 Decision and reason codes

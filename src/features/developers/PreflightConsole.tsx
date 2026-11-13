@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, ButtonLink, DecisionBadge, Field, Notice, SectionHeading, SelectField } from "@/components/ui";
 import { describePreflightError } from "@/features/preflight/describePreflightError";
-import type { ApiClient } from "@/lib/api/client";
+import { ApiClientError, type ApiClient } from "@/lib/api/client";
 import type { ApiAgent, ApiPreflightResult, ApiProvider } from "@/lib/api/types";
 import { REASON_COPY } from "@/lib/domain/decision";
 import {
@@ -14,12 +14,19 @@ import {
 } from "./buildPreflightRequest";
 import type { Loaded } from "./loaded";
 import { effectiveId, isSelectable } from "./selectable";
+import { shouldRotateKey } from "./shouldRotateKey";
 
 type Result =
   | { status: "idle" }
   | { status: "sending"; request: PreflightBody }
   | { status: "done"; request: PreflightBody; response: ApiPreflightResult }
-  | { status: "failed"; request: PreflightBody; message: string };
+  | {
+      status: "failed";
+      request: PreflightBody;
+      message: string;
+      apiError: { status: number; code: string; message: string; correlationId: string } | null;
+      keyKept: boolean;
+    };
 
 type FormState = Omit<PreflightForm, "agentId">;
 
@@ -38,6 +45,7 @@ function statusSuffix(status: string): string {
 export function PreflightConsole({
   api,
   live,
+  canReadApprovals,
   agents,
   providers,
   agentId,
@@ -45,6 +53,7 @@ export function PreflightConsole({
 }: {
   api: ApiClient;
   live: boolean;
+  canReadApprovals: boolean;
   agents: Loaded<ApiAgent>;
   providers: Loaded<ApiProvider>;
   agentId: string;
@@ -79,7 +88,7 @@ export function PreflightConsole({
     setFields((f) => ({ ...f, [name]: value }));
   }
 
-    const noProviders = providers.status === "ready" && providers.items.length === 0;
+  const noProviders = providers.status === "ready" && providers.items.length === 0;
   const listFailed = agents.status === "failed" || providers.status === "failed";
   const noAgents = agents.status === "ready" && agents.items.length === 0;
   const providerId = providers.status === "ready" ? effectiveId(providers.items, fields.providerId) : "";
@@ -107,18 +116,29 @@ export function PreflightConsole({
     setFormError(null);
     inFlight.current = true;
     setSending(true);
+    let failure: unknown = null;
     const request = built.body;
     setResult({ status: "sending", request });
     try {
       const response = await api.preflight(request);
       setResult({ status: "done", request, response });
     } catch (error) {
-      setResult({ status: "failed", request, message: describePreflightError(error) });
+      failure = error;
+      setResult({
+        status: "failed",
+        request,
+        message: describePreflightError(error),
+        apiError:
+          error instanceof ApiClientError
+            ? { status: error.status, code: error.code, message: error.message, correlationId: error.correlationId }
+            : null,
+        keyKept: !shouldRotateKey(error),
+      });
     } finally {
       inFlight.current = false;
       setSending(false);
-      // A settled send used its key; the next send is a new payment request.
-      setKey(newKey());
+      // Rotate after an answer or a definite rejection. After an uncertain failure keep the key so a retry cannot duplicate.
+      if (shouldRotateKey(failure)) setKey(newKey());
     }
   }
 
@@ -142,7 +162,7 @@ export function PreflightConsole({
             }}
           >
             <SelectField
-              label="Agent"
+              label="Agent to send as"
               value={agentId}
               onChange={(e) => onAgentChange(e.target.value)}
               error={errors.agentId}
@@ -259,10 +279,20 @@ export function PreflightConsole({
                 Sending…
               </p>
             ) : result.status === "failed" ? (
-              <Notice tone="danger">
-                <p>{result.message}</p>
-                <p>No response was received.</p>
-              </Notice>
+              <div className="space-y-2">
+                <Notice tone="danger">
+                  <p>{result.message}</p>
+                  {result.apiError ? null : <p>No response was received.</p>}
+                  {result.keyKept ? (
+                    <p>Sending again reuses the same key, so it cannot create a duplicate request.</p>
+                  ) : null}
+                </Notice>
+                {result.apiError ? (
+                  <pre className="overflow-x-auto rounded-xl border border-ink/10 bg-white p-3 text-xs">
+                    <code className="font-mono">{JSON.stringify({ error: result.apiError }, null, 2)}</code>
+                  </pre>
+                ) : null}
+              </div>
             ) : (
               <>
                 <pre className="overflow-x-auto rounded-xl border border-ink/10 bg-white p-3 text-xs">
@@ -276,8 +306,14 @@ export function PreflightConsole({
                     <li key={code}>{REASON_LOOKUP[code] ?? code}</li>
                   ))}
                 </ul>
+                {result.response.approvalId && !canReadApprovals ? (
+                  <p className="text-sm">
+                    A reviewer must decide this in Approvals. Approval id:{" "}
+                    <code className="font-mono text-xs">{result.response.approvalId}</code>
+                  </p>
+                ) : null}
                 <div className="flex flex-wrap gap-2">
-                  {result.response.approvalId ? (
+                  {result.response.approvalId && canReadApprovals ? (
                     <ButtonLink href="/approvals" variant="secondary">
                       Decide in Approvals
                     </ButtonLink>

@@ -18,7 +18,7 @@ export const REASON_FIX: Record<ReasonCode, string> = {
   VELOCITY_LIMIT_EXCEEDED: "Space requests out, or raise the request-rate limit in the policy.",
   DUPLICATE_REQUEST: "Reuse the original result for this idempotency key. Send a new key only for a genuinely new payment.",
   REPEATED_FAILURES: "Fix the settlement failures, then retry once the failure rate has cooled down.",
-  INCIDENT_ACTIVE: "An owner or admin must clear the incident (the red bar at the top of the console).",
+  INCIDENT_ACTIVE: "An owner or admin must clear the incident (the incident banner at the top of the console).",
   APPROVAL_REQUIRED: "Wait for a reviewer to decide in Approvals. Do not retry with a new key.",
   ALLOW_WITHIN_POLICY: "Nothing to fix. Proceed with the payment.",
 };

@@ -97,7 +97,7 @@ export function QuickstartSection({
             </ButtonLink>
           </div>
         ) : (
-          <SelectField label="Agent" value={agentId} onChange={(e) => onAgentChange(e.target.value)}>
+          <SelectField label="Agent for the snippet" value={agentId} onChange={(e) => onAgentChange(e.target.value)}>
             <option value="">Choose an agent</option>
             {agents.items.map((agent) => (
               <option key={agent.id} value={agent.id} disabled={agent.status !== "ACTIVE"}>
@@ -114,9 +114,11 @@ export function QuickstartSection({
         <CodeBlock label="curl" code={curlSnippet(body, workspaceId)} />
         <CodeBlock label="fetch" code={fetchSnippet(body, workspaceId)} />
         <p className="text-sm text-brand-muted">
-          Authentication: until API keys exist, requests use your workspace session and the{" "}
+          Authentication: API keys are not issued yet. These snippets only work from a server that holds the
+          workspace service credential, sent as <code className="font-mono text-xs">AEGORA_API_TOKEN</code>, with the{" "}
           <code className="font-mono text-xs">x-workspace-id</code> header. Set{" "}
-          <code className="font-mono text-xs">AEGORA_API_URL</code> to your Aegora API.
+          <code className="font-mono text-xs">AEGORA_API_URL</code> to your Aegora API. The console below works through
+          your signed-in session instead.
         </p>
       </div>
 

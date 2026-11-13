@@ -75,7 +75,7 @@ export function DevelopersPage({ workspaceId, role }: { workspaceId: string; rol
         next="Pick an agent, send a preflight, and read the response."
       />
       {failures.length > 0 ? (
-        <Notice tone={failures[0].tone}>
+        <Notice tone={failures.some((f) => f.tone === "danger") ? "danger" : failures[0].tone}>
           <p>{failures.map((f) => f.text).join(" ")}</p>
           {failures.some((f) => f.retryable) ? (
             <Button variant="secondary" onClick={retry}>
@@ -94,6 +94,7 @@ export function DevelopersPage({ workspaceId, role }: { workspaceId: string; rol
       <PreflightConsole
         api={api}
         live={live}
+        canReadApprovals={can(role, WorkspacePermissions.APPROVALS_READ)}
         agents={agents}
         providers={providers}
         agentId={selectedAgentId}

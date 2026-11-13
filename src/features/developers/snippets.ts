@@ -23,6 +23,7 @@ export function curlSnippet(body: PreflightBody, workspaceId: string): string {
     `curl -X POST "$AEGORA_API_URL/v1/preflight" \\`,
     `  -H "content-type: application/json" \\`,
     `  -H "x-workspace-id: ${workspaceId}" \\`,
+    `  -H "authorization: Bearer $AEGORA_API_TOKEN" \\`,
     `  -d ${shellQuote(JSON.stringify(body, null, 2))}`,
   ].join("\n");
 }
@@ -34,6 +35,7 @@ export function fetchSnippet(body: PreflightBody, workspaceId: string): string {
     "  headers: {",
     '    "content-type": "application/json",',
     `    "x-workspace-id": "${workspaceId}",`,
+    '    authorization: `Bearer ${process.env.AEGORA_API_TOKEN}`,',
     "  },",
     `  body: JSON.stringify(${JSON.stringify(body, null, 2)}),`,
     "});",

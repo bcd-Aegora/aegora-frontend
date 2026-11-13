@@ -15,6 +15,7 @@ test("curl snippet targets /v1/preflight with the workspace header and the JSON 
   assert.match(text, /curl -X POST "\$AEGORA_API_URL\/v1\/preflight"/);
   assert.match(text, /-H "x-workspace-id: ws_demo"/);
   assert.match(text, /-H "content-type: application\/json"/);
+  assert.ok(text.includes('-H "authorization: Bearer $AEGORA_API_TOKEN" ' + "\\" + "\n"));
   assert.ok(text.includes(JSON.stringify(body, null, 2)));
   assert.ok(text.includes("agt_123"));
   assert.ok(text.includes(" \\\n  -H"));
@@ -31,5 +32,6 @@ test("fetch snippet posts the same body to /v1/preflight", () => {
   const text = fetchSnippet(body, "ws_demo");
   assert.match(text, /fetch\(`\$\{process\.env\.AEGORA_API_URL\}\/v1\/preflight`/);
   assert.match(text, /"x-workspace-id": "ws_demo"/);
+  assert.ok(text.includes("authorization: `Bearer ${process.env.AEGORA_API_TOKEN}`"));
   assert.ok(text.includes(JSON.stringify(body, null, 2)));
 });
