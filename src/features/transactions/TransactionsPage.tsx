@@ -11,7 +11,6 @@ import {
   PageHeader,
   StatusBadge,
   type FilterOption,
-  type TimelineStep,
   Term,
 } from "@/components/ui";
 import { useApprovals } from "@/features/approvals/approvalsStore";
@@ -19,10 +18,10 @@ import { ApiClient } from "@/lib/api/client";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
 import type { Decision } from "@/lib/domain/decision";
 import { filterTransactions, OUTCOME_GROUP_OPTIONS, type OutcomeGroup } from "./filterTransactions";
-import { mapAuditTimeline } from "./mapAuditTimeline";
 import { mapApiTransactions } from "./mapTransactions";
 import { INITIAL_TRANSACTIONS } from "./mockTransactions";
 import { withApproval } from "./outcome";
+import { PaymentDrawer } from "./PaymentDrawer";
 import { RequestRow } from "./RequestRow";
 import { sortTransactions, TX_SORT_OPTIONS, type TxSort } from "./sortTransactions";
 import { TransactionsSummary } from "./TransactionsSummary";
@@ -50,19 +49,13 @@ export function TransactionsPage({
   const [query, setQuery] = useState("");
   const [outcome, setOutcome] = useState<OutcomeGroup>("ALL");
   const [sort, setSort] = useState<TxSort>("NEWEST");
-  // Demo mode opens the requested row (or the first) straight away; live mode picks once rows load.
+  // Only a deep link opens a payment unasked; nothing is opened by default.
   const [openId, setOpenId] = useState<string | null>(() =>
-    live
-      ? null
-      : INITIAL_TRANSACTIONS.some((t) => t.id === initialOpenId)
-        ? (initialOpenId as string)
-        : (INITIAL_TRANSACTIONS[0]?.id ?? null),
+    !live && INITIAL_TRANSACTIONS.some((t) => t.id === initialOpenId)
+      ? (initialOpenId as string)
+      : null,
   );
-
-  const [auditByTx, setAuditByTx] = useState<
-    Record<string, { steps: TimelineStep[] | null; loading: boolean; error: string | null }>
-  >({});
-  const auditAttempted = useRef(new Set<string>());
+  const triggerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!live) return;
@@ -89,11 +82,7 @@ export function TransactionsPage({
           });
           setRows(mapped);
           setLoadFailure(null);
-          const preferred =
-            initialOpenId && mapped.some((t) => t.id === initialOpenId)
-              ? initialOpenId
-              : (mapped[0]?.id ?? null);
-          setOpenId(preferred);
+          if (initialOpenId && mapped.some((t) => t.id === initialOpenId)) setOpenId(initialOpenId);
         }
       } catch (error) {
         if (!cancelled) {
@@ -110,76 +99,10 @@ export function TransactionsPage({
     };
   }, [api, live, reloadKey, initialOpenId]);
 
-  // Deep-link scroll.
+  // Give focus back to the row that opened the drawer once it has closed.
   useEffect(() => {
-    if (!initialOpenId || loading) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.getElementById(`tx-${initialOpenId}`)?.scrollIntoView({
-      block: "center",
-      behavior: reduce ? "auto" : "smooth",
-    });
-  }, [initialOpenId, loading, rows]);
-
-  // When a live row opens, fetch audit timeline + freshest receipt for that payment request.
-  useEffect(() => {
-    if (!live || !openId) return;
-    const tx = rows.find((row) => row.id === openId);
-    const paymentRequestId = tx?.paymentRequestId;
-    if (!tx || !paymentRequestId) return;
-    if (auditAttempted.current.has(openId)) return;
-    auditAttempted.current.add(openId);
-
-    let cancelled = false;
-    setAuditByTx((current) => ({
-      ...current,
-      [openId]: { steps: null, loading: true, error: null },
-    }));
-
-    (async () => {
-      try {
-        const [timeline, receipt] = await Promise.all([
-          api.getAuditTimeline(paymentRequestId),
-          api.getReceiptByPaymentRequest(paymentRequestId).catch(() => null),
-        ]);
-        if (cancelled) return;
-        if (receipt) {
-          setRows((current) =>
-            current.map((row) =>
-              row.id === openId
-                ? {
-                    ...row,
-                    receiptHash: receipt.receiptHash,
-                    anchorTx:
-                      receipt.anchorStatus === "ANCHORED"
-                        ? (receipt.anchorReference ?? undefined)
-                        : row.anchorTx,
-                  }
-                : row,
-            ),
-          );
-        }
-        setAuditByTx((current) => ({
-          ...current,
-          [openId]: {
-            steps: mapAuditTimeline(timeline),
-            loading: false,
-            error: null,
-          },
-        }));
-      } catch (error) {
-        if (cancelled) return;
-        const failure = describeApiError(error, { mode: "loading", subject: "audit trail" });
-        setAuditByTx((current) => ({
-          ...current,
-          [openId]: { steps: null, loading: false, error: failure.text },
-        }));
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [api, live, openId, rows]);
+    if (openId === null) triggerRef.current?.focus();
+  }, [openId]);
 
   const transactions = useMemo(
     () => (live ? rows : rows.map((tx) => withApproval(tx, approvals))),
@@ -201,6 +124,7 @@ export function TransactionsPage({
     () => sortTransactions(filterTransactions(transactions, filter, query, outcome), sort),
     [transactions, filter, query, outcome, sort],
   );
+  const openTx = transactions.find((t) => t.id === openId) ?? null;
   const filtered = filter !== "ALL" || query.trim() !== "" || outcome !== "ALL";
   const linkMissing =
     Boolean(initialOpenId) && !transactions.some((t) => t.id === initialOpenId);
@@ -215,7 +139,7 @@ export function TransactionsPage({
             moved.
           </>
         }
-        next="Open any row to see its full audit timeline."
+        next="Open any row to see why it was decided and what happened next."
         eyebrow={
           <StatusBadge tone={live ? "success" : "neutral"}>
             {live ? "Live settlement ledger" : "Illustrative demo data"}
@@ -324,23 +248,24 @@ export function TransactionsPage({
         />
       ) : (
         <ul className="space-y-4">
-          {visible.map((tx) => {
-            const audit = auditByTx[tx.id];
-            return (
-              <RequestRow
-                key={tx.id}
-                tx={tx}
-                variant="expandable"
-                open={openId === tx.id}
-                onToggle={() => setOpenId(openId === tx.id ? null : tx.id)}
-                auditSteps={live ? (audit?.steps ?? null) : undefined}
-                auditLoading={live ? Boolean(audit?.loading) : false}
-                auditError={live ? (audit?.error ?? null) : null}
-              />
-            );
-          })}
+          {visible.map((tx) => (
+            <RequestRow
+              key={tx.id}
+              tx={tx}
+              variant="openable"
+              selected={openId === tx.id}
+              onOpen={(trigger) => {
+                triggerRef.current = trigger;
+                setOpenId(tx.id);
+              }}
+            />
+          ))}
         </ul>
       )}
+
+      {openTx ? (
+        <PaymentDrawer key={openTx.id} tx={openTx} api={api} live={live} onClose={() => setOpenId(null)} />
+      ) : null}
     </section>
   );
 }
