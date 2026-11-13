@@ -6,6 +6,7 @@ import { Card, CountUp, SectionHeading, Sparkline, Stat, StatusBadge, EmptyState
 import { INITIAL_AGENTS } from "@/features/agents/mockAgents";
 import { STATUS_LABEL, STATUS_TONE } from "@/features/agents/statusStyles";
 import { usePendingApprovals } from "@/features/approvals/approvalsStore";
+import { useIncidentsSnapshot } from "@/features/incidents/incidentsStore";
 import { INITIAL_POLICIES } from "@/features/policies/mockPolicies";
 import { INITIAL_SERVICES } from "@/features/providers/mockProviders";
 import { DEMO_DAY, INITIAL_TRANSACTIONS } from "@/features/transactions/mockTransactions";
@@ -21,6 +22,7 @@ const step = (i: number) => ({ "--i": i }) as CSSProperties;
 
 export function OverviewPage() {
   const pending = usePendingApprovals();
+  const { incidents } = useIncidentsSnapshot();
 
   const today = INITIAL_TRANSACTIONS.filter((tx) => tx.requestedAt.startsWith(DEMO_DAY));
   const settled = today.filter((tx) => tx.outcome === "SETTLED");
@@ -87,6 +89,18 @@ export function OverviewPage() {
     });
   }
   const approvalItems = attention.length;
+  // Workspace-wide stops already show in the bar on every page; agent freezes surface here.
+  incidents
+    .filter((incident) => incident.status === "ACTIVE" && incident.agentId !== null)
+    .forEach((incident) => {
+      const name = INITIAL_AGENTS.find((agent) => agent.id === incident.agentId)?.name ?? "An agent";
+      attention.unshift({
+        id: incident.id,
+        text: `${name} is frozen: ${incident.summary}. Its payment requests are blocked.`,
+        href: `/agents/${incident.agentId}`,
+        cta: "Open agent",
+      });
+    });
   pausedAgents.forEach((agent) =>
     attention.push({
       id: agent.id,

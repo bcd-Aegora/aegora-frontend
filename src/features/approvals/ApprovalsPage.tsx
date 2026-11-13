@@ -206,7 +206,7 @@ export function ApprovalsPage({
         tone: decision === "APPROVED" ? "success" : "info",
         text:
           decision === "APPROVED"
-            ? `Approved ${formatAmount(mapped.amount, mapped.asset)} to ${mapped.providerName}. Settlement is not wired yet — decision is recorded.`
+            ? `Approved ${formatAmount(mapped.amount, mapped.asset)} to ${mapped.providerName}. The decision is recorded. Settlement is a separate step and uses a stub adapter in this build, so no funds moved.`
             : `Rejected ${formatAmount(mapped.amount, mapped.asset)} to ${mapped.providerName}. No funds moved.`,
       });
     } catch (error) {

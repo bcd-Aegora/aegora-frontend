@@ -20,6 +20,7 @@ import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
 import { can, WorkspacePermissions } from "@/lib/auth/permissions";
 import type { SessionRole } from "@/lib/auth/types";
 import { formatUtc, shortHash } from "@/lib/format";
+import { FreezeAgentControl } from "@/features/incidents/FreezeAgentControl";
 import { mapAgentPolicies } from "@/features/policies/mapApiPolicy";
 import { INITIAL_POLICIES } from "@/features/policies/mockPolicies";
 import { ruleFacts } from "@/features/policies/policyDraft";
@@ -222,6 +223,7 @@ export function AgentDetailPage({
       </header>
 
       <StatusNotice agent={agent} />
+      <FreezeAgentControl agent={agent} role={role} workspaceId={workspaceId} />
 
       {agent.status !== "REVOKED" ? (
         canLifecycle ? (
