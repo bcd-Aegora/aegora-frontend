@@ -17,6 +17,9 @@ import {
   initialsFromEmail,
 } from "@/lib/auth/role-theme";
 import type { Session } from "@/lib/auth/types";
+import { IncidentBar } from "@/features/incidents/IncidentBar";
+import { IncidentsSync } from "@/features/incidents/IncidentsSync";
+import { StopPaymentsControl } from "@/features/incidents/StopPaymentsControl";
 import { CommandPalette } from "./CommandPalette";
 import { ConsoleNav } from "./ConsoleNav";
 import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
@@ -212,6 +215,7 @@ export function ConsoleShell({ session, children }: Props) {
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+                <StopPaymentsControl role={session.role} workspaceId={session.workspaceId} />
                 <DemoRoleSwitcher role={session.role} />
                 <CommandPalette />
                 <span className="console-network-chip hidden items-center gap-1.5 lg:inline-flex">
@@ -246,7 +250,11 @@ export function ConsoleShell({ session, children }: Props) {
             tabIndex={-1}
             className="console-main px-4 py-7 outline-none sm:px-6 md:px-8 md:pt-8 md:pb-14"
           >
-            <div className="mx-auto w-full max-w-6xl">{children}</div>
+            <div className="mx-auto w-full max-w-6xl">
+              <IncidentsSync workspaceId={session.workspaceId} />
+              <IncidentBar role={session.role} workspaceId={session.workspaceId} />
+              {children}
+            </div>
           </main>
         </div>
       </div>
