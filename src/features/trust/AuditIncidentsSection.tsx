@@ -19,7 +19,7 @@ export function AuditIncidents({
       {loadStatus === "failed" ? (
         <Notice tone="warning">Could not check for active incidents. Try again from the header bar.</Notice>
       ) : null}
-      {pending ? (
+      {rows.length === 0 && pending ? (
         <EmptyState title="Checking incidents…" description="Loading the current state." />
       ) : rows.length === 0 && loadStatus === "ready" ? (
         <EmptyState title="No active incidents" description="Payments are not stopped and no agent is frozen." />
