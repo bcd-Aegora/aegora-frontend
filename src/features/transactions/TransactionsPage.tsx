@@ -31,9 +31,11 @@ type Filter = Decision | "ALL";
 
 export function TransactionsPage({
   initialOpenId,
+  initialQuery,
   workspaceId = "ws_demo",
 }: {
   initialOpenId?: string;
+  initialQuery?: string;
   workspaceId?: string;
 }) {
   const approvals = useApprovals();
@@ -46,7 +48,7 @@ export function TransactionsPage({
   const [reloadKey, setReloadKey] = useState(0);
 
   const [filter, setFilter] = useState<Filter>("ALL");
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery ?? "");
   const [outcome, setOutcome] = useState<OutcomeGroup>("ALL");
   const [sort, setSort] = useState<TxSort>("NEWEST");
   // Only a deep link opens a payment unasked; nothing is opened by default.

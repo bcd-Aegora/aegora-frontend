@@ -4,14 +4,15 @@ import { getSession } from "@/lib/auth/get-session";
 
 export const metadata: Metadata = { title: "Payments — Aegora" };
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ tx?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ tx?: string; q?: string }> }) {
   const session = await getSession();
-  const { tx } = await searchParams;
+  const { tx, q } = await searchParams;
   // key remounts the client page when a deep link changes, so the target row opens.
   return (
     <TransactionsPage
-      key={tx ?? "all"}
+      key={`${tx ?? "all"}|${q ?? ""}`}
       initialOpenId={tx}
+      initialQuery={q}
       workspaceId={session?.workspaceId ?? "ws_demo"}
     />
   );
