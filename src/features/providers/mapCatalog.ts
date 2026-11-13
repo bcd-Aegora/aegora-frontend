@@ -1,0 +1,48 @@
+import type { ApiPaidService, ApiProvider } from "@/lib/api/types";
+import type { Service } from "./types";
+
+const NETWORK_LABELS: Record<string, string> = {
+  "eip155:84532": "Base Sepolia",
+  "eip155:8453": "Base",
+};
+
+/** Map backend catalog rows into the console Service view model. */
+export function mapCatalogToServices(
+  providers: readonly ApiProvider[],
+  services: readonly ApiPaidService[],
+): Service[] {
+  const byId = new Map(providers.map((p) => [p.id, p]));
+  return services.map((row) => {
+    const provider = byId.get(row.providerId);
+    return {
+      id: row.id,
+      providerName: provider?.name ?? "Unknown provider",
+      verification: provider?.verified ? "VERIFIED" : "UNVERIFIED",
+      name: row.name,
+      category: row.category ? titleCase(row.category) : "General",
+      endpoint: `catalog://${row.externalKey}`,
+      // Price/asset metrics are not on the V1 paid-service record yet.
+      price: "—",
+      asset: "USDC",
+      network: NETWORK_LABELS[row.network] ?? row.network,
+      health: "HEALTHY",
+      successRate: formatSuccessRate(row.settledCount, row.failedCount),
+      allowed: row.status === "ACTIVE",
+      coveredByPolicy: true,
+      externalKey: row.externalKey,
+      payTo: row.payTo,
+      apiStatus: row.status,
+    };
+  });
+}
+
+function titleCase(value: string): string {
+  if (!value) return value;
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function formatSuccessRate(settled: number, failed: number): string {
+  const total = settled + failed;
+  if (total <= 0) return "—";
+  return `${((settled / total) * 100).toFixed(1)}%`;
+}

@@ -61,7 +61,7 @@ export function EvidenceBento() {
               rejects it.
             </p>
             <div className={`mt-6 flex flex-wrap gap-2 ${ZOOM} origin-left`}>
-              <span className="rounded-full bg-[#b9f3f3] px-4 py-1.5 text-sm font-semibold text-[#184f59]">
+              <span className="rounded-full bg-[#dcf5ee] px-4 py-1.5 text-sm font-semibold text-[#0b4a3d]">
                 Allow
               </span>
               <span className="rounded-full bg-[#fff0c4] px-4 py-1.5 text-sm font-semibold text-[#644b17]">
@@ -102,6 +102,6 @@ export function FinalCta() {
     <div className="finale-content"><h2 id="cta-title">Let agents ask.<br /><span>Keep the final say.</span></h2>
     <p>Build the boundaries. Follow a request. See the reason behind every decision.</p>
     <div className="finale-actions"><Link href="/preflight" className="primary">Explore the guided demo <Arrow /></Link><Link href="/signup" className="finale-secondary">Create workspace <Arrow /></Link></div>
-    <small>Simulated workspace · No wallet required · No funds move</small></div>
+    <small>Simulated workspace ï¿½ No wallet required ï¿½ No funds move</small></div>
   </section>;
 }

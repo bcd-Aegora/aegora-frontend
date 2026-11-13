@@ -3,6 +3,8 @@
 import { useState, type ReactNode } from "react";
 import { Button, Drawer, Monogram, Notice, StatusBadge } from "@/components/ui";
 import { formatAmount } from "@/lib/format";
+import { ProviderReliabilityBlock } from "./ProviderReliabilityBlock";
+import { hasHistory } from "./reliability";
 import { isRisky } from "./serviceListing";
 import { HEALTH_LABEL, HEALTH_TONE, VERIFICATION_LABEL, VERIFICATION_TONE } from "./statusStyles";
 import type { Service } from "./types";
@@ -13,7 +15,7 @@ export type DrawerFeedback = { tone: "success" | "warning"; text: string } | nul
 export function attentionReasons(service: Service): string[] {
   const reasons: string[] = [];
   if (service.verification === "UNVERIFIED") {
-    reasons.push("Not verified. Policies that require verified providers will refuse it (PROVIDER_NOT_VERIFIED).");
+    reasons.push("Not verified. Policies that require verified providers will refuse it.");
   } else if (service.verification === "PENDING") {
     reasons.push("Verification is still pending. Policies that require verified providers will refuse it.");
   }
@@ -38,12 +40,13 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
 type Props = {
   service: Service;
   feedback: DrawerFeedback;
-  onToggle: (service: Service) => void;
+  busy?: boolean;
+  onToggle: (service: Service) => void | Promise<void>;
   onClose: () => void;
 };
 
 /** Details for one service and the allow / remove action. Mount per service (key by id) so the confirm step resets. */
-export function ServiceDrawer({ service, feedback, onToggle, onClose }: Props) {
+export function ServiceDrawer({ service, feedback, busy = false, onToggle, onClose }: Props) {
   // Allowing a risky service needs an explicit second step that spells out the consequence.
   const [confirming, setConfirming] = useState(false);
   const reasons = attentionReasons(service);
@@ -83,7 +86,7 @@ export function ServiceDrawer({ service, feedback, onToggle, onClose }: Props) {
               </div>
             </div>
 
-            <div className="glass-strong rounded-2xl p-5">
+            <div className="rounded-xl bg-white p-5 shadow-[0_1px_2px_#192b7814]">
               <p className="font-display text-4xl font-bold tracking-tight text-brand-indigo tabular-nums">
                 {formatAmount(service.price, service.asset)}
               </p>
@@ -109,12 +112,18 @@ export function ServiceDrawer({ service, feedback, onToggle, onClose }: Props) {
             </div>
           ) : null}
 
+          <ProviderReliabilityBlock providerName={service.providerName} reliability={service.reliability} />
+
           <dl className="divide-y divide-ink/5">
             <Detail label="Provider">{service.providerName}</Detail>
             <Detail label="Network">{service.network}</Detail>
             <Detail label="Asset">{service.asset}</Detail>
             <Detail label="Success rate">
-              <span className="tabular-nums">{service.successRate}</span>
+              {hasHistory(service.reliability) ? (
+                <span className="tabular-nums">{service.successRate}</span>
+              ) : (
+                <span className="text-brand-muted">Not measured yet</span>
+              )}
             </Detail>
             <Detail label="Policy coverage">
               {service.coveredByPolicy ? "Covered by an active policy" : "Not covered by any active policy"}
@@ -141,8 +150,10 @@ export function ServiceDrawer({ service, feedback, onToggle, onClose }: Props) {
                 Agents will be able to propose payments to it. Policies that require verified providers will still refuse them, and every payment is checked against policy first.
               </p>
               <div className="flex flex-wrap gap-2">
-                <Button onClick={act}>Allow anyway</Button>
-                <Button variant="secondary" onClick={() => setConfirming(false)}>
+                <Button onClick={act} disabled={busy}>
+                  {busy ? "Saving…" : "Allow anyway"}
+                </Button>
+                <Button variant="secondary" onClick={() => setConfirming(false)} disabled={busy}>
                   Cancel
                 </Button>
               </div>
@@ -152,9 +163,16 @@ export function ServiceDrawer({ service, feedback, onToggle, onClose }: Props) {
               variant={service.allowed ? "danger" : "primary"}
               className="w-full"
               onClick={act}
+              disabled={busy}
               aria-label={`${service.allowed ? "Remove" : "Allow"} ${service.providerName} ${service.name}`}
             >
-              {service.allowed ? "Remove from workspace" : risky ? "Review and allow…" : "Allow in workspace"}
+              {busy
+                ? "Saving…"
+                : service.allowed
+                  ? "Remove from workspace"
+                  : risky
+                    ? "Review and allow…"
+                    : "Allow in workspace"}
             </Button>
           )}
         </footer>

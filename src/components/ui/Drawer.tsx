@@ -57,7 +57,7 @@ export function Drawer({ label, onRequestClose, onClosed, width = "md", children
       onClick={(event) => {
         if (event.target === event.currentTarget) onRequestClose();
       }}
-      className={`ui-drawer fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full overflow-y-auto bg-brand-pearl p-0 text-ink shadow-[-24px_0_60px_-20px_#192b784d] outline-none backdrop:bg-[#121f5c]/45 ${WIDTH[width]}`}
+      className={`ui-drawer fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full overflow-y-auto bg-brand-pearl p-0 text-ink shadow-[-24px_0_60px_-20px_#192b784d] outline-none backdrop:bg-ink-deep/45 ${WIDTH[width]}`}
     >
       {children}
     </dialog>

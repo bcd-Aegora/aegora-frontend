@@ -20,7 +20,7 @@ import { displayToBaseUnits } from "@/lib/money";
 import { DecisionStep } from "./DecisionStep";
 import { describePreflightError } from "./describePreflightError";
 import { buildLivePolicyRules, providerSlug } from "./livePolicy";
-import { evidenceFromPreflight, markLiveReview } from "./liveEvidence";
+import { evidenceFromPreflight, markLiveReview, markLiveSettlement } from "./liveEvidence";
 import { PreflightSidebar } from "./PreflightSidebar";
 import {
   createDemoEvidence,
@@ -89,6 +89,7 @@ export function PreflightPage({
   const canWritePolicies = can(role, WorkspacePermissions.POLICIES_WRITE);
   const canRunPreflight = can(role, WorkspacePermissions.PREFLIGHT_RUN);
   const canDecide = can(role, WorkspacePermissions.APPROVALS_DECIDE);
+  const canSettle = can(role, WorkspacePermissions.PAYMENTS_EXECUTE);
 
   const [phase, setPhase] = useState<Phase>("setup");
   const [setupStep, setSetupStep] = useState<SetupStep>("agent");
@@ -304,6 +305,23 @@ export function PreflightPage({
     }
   }
 
+  async function settleLive() {
+    if (!evidence) return;
+    if (evidence !== latest) {
+      setError("This snapshot is historical. Return to the latest decision before taking an action.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const tx = await api.settlePayment(evidence.id);
+      const next = markLiveSettlement(evidence, tx.status);
+      setEvidence(next);
+      setHistory((previous) => [...previous, next]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function record(next: DemoEvidence) {
     if (evidence !== latest) {
       setError("This snapshot is historical. Return to the latest decision before taking an action.");
@@ -333,7 +351,7 @@ export function PreflightPage({
         title="Policy simulator"
         description={
           live
-            ? "Set agent boundaries, then run a real preflight. REVIEW rows also land on Approvals."
+            ? "Set agent boundaries, then run a real preflight. Submitting the same intent twice with a new key is blocked as duplicate/replay. REVIEW rows also land on Approvals."
             : "Set agent boundaries, then try spend intents against them. No wallet or funds involved."
         }
         eyebrow={
@@ -353,8 +371,8 @@ export function PreflightPage({
 
       <Notice tone="info">
         {live
-          ? "Agents, policies, preflight, and approve/reject persist. Settlement is not wired. Fixed: Data · USDC · eip155:84532."
-          : "Illustrative only — nothing leaves this page. Set NEXT_PUBLIC_API_BASE_URL for the live API."}
+          ? "Agents, policies, preflight, settlement and approve/reject decisions are saved. To see replay protection, run the same amount and provider again after an ALLOW: the second request is blocked. Every request here is Data · USDC on Base Sepolia."
+          : "Illustrative only — nothing leaves this page."}
       </Notice>
 
       {resetConfirm && (
@@ -593,9 +611,11 @@ export function PreflightPage({
                   </CheckboxField>
 
                   <div
-                    className="flex flex-wrap gap-x-3 gap-y-2 text-sm"
+                    role="group"
+                    className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm"
                     aria-label="Example request presets"
                   >
+                    <span className="text-brand-muted">Try an example:</span>
                     <button
                       type="button"
                       className="min-h-11 rounded-lg px-1 font-medium text-brand-indigo underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-indigo"
@@ -674,8 +694,14 @@ export function PreflightPage({
                       live={live}
                       busy={busy}
                       canDecide={canDecide}
+                      canSettle={canSettle}
                       historical={historical}
                       onReview={reviewDecision}
+                      onSettle={() => {
+                        void settleLive().catch((cause) =>
+                          setError(describePreflightError(cause, "Settle failed.")),
+                        );
+                      }}
                       onPreviewSettlement={record}
                       onTryAnother={() => {
                         setEvidence(null);

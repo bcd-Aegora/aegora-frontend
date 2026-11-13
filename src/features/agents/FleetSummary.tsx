@@ -8,7 +8,7 @@ const ORDER: readonly AgentStatus[] = ["ACTIVE", "PAUSED", "REVOKED"];
 const TONE: Record<AgentStatus, string> = {
   ACTIVE: "bg-ok",
   PAUSED: "bg-warn",
-  REVOKED: "bg-white/30",
+  REVOKED: "bg-brand-periwinkle",
 };
 
 /**
@@ -23,13 +23,11 @@ export function FleetSummary({ counts }: { counts: Record<AgentStatus, number> }
   return (
     <section
       aria-label="Agent fleet summary"
-      className="premium-hero grid gap-5 rounded-[1.6rem] p-6 sm:px-8 sm:py-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-center lg:gap-12"
+      className="glass grid gap-5 rounded-[1.35rem] p-5 sm:px-6 sm:py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-center lg:gap-12"
     >
       <div>
-        <p className="text-[0.7rem] font-semibold tracking-[0.14em] text-white/70 uppercase">
-          Authority in force
-        </p>
-        <p className="mt-2 font-display text-2xl leading-[1.1] font-semibold tracking-tight text-balance text-white sm:text-3xl">
+        <p className="text-sm text-brand-muted">Authority in force</p>
+        <p className="mt-1 font-display text-2xl leading-[1.1] font-semibold tracking-tight text-balance text-brand-indigo sm:text-3xl">
           {active === 0 ? (
             "No agent can ask to pay."
           ) : (
@@ -40,7 +38,7 @@ export function FleetSummary({ counts }: { counts: Record<AgentStatus, number> }
             </>
           )}
         </p>
-        <p className="hero-note mt-2 max-w-md text-xs leading-relaxed sm:text-sm">
+        <p className="mt-2 max-w-md text-xs leading-relaxed text-brand-muted sm:text-sm">
           Every request is still checked against policy before anything settles.
         </p>
       </div>
@@ -49,11 +47,11 @@ export function FleetSummary({ counts }: { counts: Record<AgentStatus, number> }
         <dl className="flex gap-8">
           {ORDER.map((s) => (
             <div key={s}>
-              <dt className="flex items-center gap-2 text-xs text-white/75">
+              <dt className="flex items-center gap-2 text-sm text-brand-muted">
                 <span aria-hidden="true" className={`h-2 w-2 rounded-full ${TONE[s]}`} />
                 {STATUS_LABEL[s]}
               </dt>
-              <dd className="mt-0.5 font-display text-2xl font-semibold text-white tabular-nums">
+              <dd className="mt-0.5 font-display text-2xl font-semibold text-brand-indigo tabular-nums">
                 {counts[s]}
               </dd>
             </div>

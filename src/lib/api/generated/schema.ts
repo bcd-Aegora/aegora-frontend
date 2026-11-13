@@ -177,6 +177,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List providers in the workspace */
+        get: operations["ProvidersController_listProviders"];
+        put?: never;
+        /** Register a provider in the workspace */
+        post: operations["ProvidersController_createProvider"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{providerId}/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register a paid service with payTo address */
+        post: operations["ProvidersController_createService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List paid services in the workspace */
+        get: operations["ProvidersController_listServices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/{serviceId}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause a paid service (agents should not pay it) */
+        post: operations["ProvidersController_pauseService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/{serviceId}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume a paused paid service */
+        post: operations["ProvidersController_resumeService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/risk/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active risk incidents in the workspace */
+        get: operations["RiskController_list"];
+        put?: never;
+        /** Open an incident that fail-closes preflight (agent-scoped or workspace-wide) */
+        post: operations["RiskController_open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/risk/incidents/{id}/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Clear an active incident */
+        post: operations["RiskController_clear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/approvals": {
         parameters: {
             query?: never;
@@ -262,6 +383,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/payments/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List settlement transactions in the workspace */
+        get: operations["PaymentsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/payments/transactions/{id}": {
         parameters: {
             query?: never;
@@ -271,6 +409,74 @@ export interface paths {
         };
         /** Get one settlement transaction by id */
         get: operations["PaymentsController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List settlement receipts in the workspace */
+        get: operations["ReceiptsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/receipts/by-payment-request/{paymentRequestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the receipt for a payment request (if settle produced one) */
+        get: operations["ReceiptsController_getByPaymentRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/receipts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a settlement receipt by id */
+        get: operations["ReceiptsController_getById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/audit/timeline/{paymentRequestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reconstruct request → preflight → approval → payment → receipt for a payment request */
+        get: operations["AuditController_getTimeline"];
         put?: never;
         post?: never;
         delete?: never;
@@ -419,6 +625,74 @@ export interface components {
             evaluatedAt: string;
             correlationId: string | null;
         };
+        CreateProviderDto: {
+            /** @example Acme Data API */
+            name: string;
+            /** @default false */
+            verified: boolean;
+        };
+        ProviderResponseDto: {
+            id: string;
+            workspaceId: string;
+            name: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "PAUSED" | "REVOKED";
+            verified: boolean;
+            createdAt: string;
+            updatedAt: string;
+        };
+        CreatePaidServiceDto: {
+            /**
+             * @description Stable key used as paymentRequest.providerId
+             * @example prov_demo
+             */
+            externalKey: string;
+            /** @example Research feed */
+            name: string;
+            /** @example 0x00000000000000000000000000000000000000a1 */
+            payTo: string;
+            /** @example eip155:84532 */
+            network: string;
+            /** @example data */
+            category?: string;
+        };
+        PaidServiceResponseDto: {
+            id: string;
+            workspaceId: string;
+            providerId: string;
+            externalKey: string;
+            name: string;
+            payTo: string;
+            network: string;
+            category: string | null;
+            /** @enum {string} */
+            status: "ACTIVE" | "PAUSED" | "REVOKED";
+            /** @description Successful settlements recorded for this service externalKey. */
+            settledCount: number;
+            /** @description Failed settlements recorded for this service externalKey. */
+            failedCount: number;
+            lastOutcomeAt: string | null;
+            createdAt: string;
+            updatedAt: string;
+        };
+        IncidentResponseDto: {
+            id: string;
+            workspaceId: string;
+            agentId: string | null;
+            /** @enum {string} */
+            status: "ACTIVE" | "CLEARED";
+            summary: string;
+            openedBySubject: string;
+            clearedBySubject: string | null;
+            openedAt: string;
+            clearedAt: string | null;
+        };
+        OpenIncidentDto: {
+            /** @example Provider outage — pause agent payments until cleared */
+            summary: string;
+            /** @description Omit for a workspace-wide incident */
+            agentId?: string | null;
+        };
         ApprovalResponseDto: {
             id: string;
             workspaceId: string;
@@ -468,6 +742,73 @@ export interface components {
             completedAt: string | null;
             createdAt: string;
             updatedAt: string;
+            /**
+             * @description Policy decision that authorized settle (joined from payment request).
+             * @enum {string|null}
+             */
+            decision: "ALLOW" | "REVIEW" | "BLOCK" | null;
+            reasonCodes: string[];
+            policyVersion: number | null;
+            policyHash: string | null;
+            approvalId: string | null;
+        };
+        ReceiptResponseDto: {
+            id: string;
+            workspaceId: string;
+            agentId: string;
+            paymentRequestId: string;
+            transactionId: string;
+            /** @description SHA-256 hex of canonical off-chain evidence. Not an on-chain anchor by itself. */
+            receiptHash: string;
+            requestFingerprint: string;
+            policyVersion: number;
+            policyHash: string;
+            /** @enum {string} */
+            decision: "ALLOW" | "REVIEW" | "BLOCK";
+            reasonCodes: string[];
+            approvalId: string | null;
+            settlementReference: string | null;
+            amountBaseUnits: string;
+            asset: string;
+            network: string;
+            providerId: string;
+            correlationId: string | null;
+            /**
+             * @description UNANCHORED until/unless an evidence anchor mode records a mark or chain tx.
+             * @enum {string}
+             */
+            anchorStatus: "UNANCHORED" | "ANCHORED" | "FAILED";
+            /** @description inprocess:<hash> for local mode, or on-chain tx hash for rpc — never invented when rpc is unavailable. */
+            anchorReference: string | null;
+            anchorDetail: string | null;
+            anchoredAt: string | null;
+            createdAt: string;
+        };
+        AuditTimelineStepDto: {
+            /** @enum {string} */
+            id: "request" | "preflight" | "approval" | "payment" | "receipt";
+            /** @enum {string} */
+            state: "done" | "pending" | "failed" | "skipped";
+            title: string;
+            occurredAt: string | null;
+            summary: string;
+        };
+        AuditTimelineResponseDto: {
+            paymentRequestId: string;
+            workspaceId: string;
+            agentId: string;
+            correlationId: string | null;
+            amountBaseUnits: string;
+            asset: string;
+            network: string;
+            providerId: string;
+            requestFingerprint: string;
+            /** @enum {string|null} */
+            decision: "ALLOW" | "REVIEW" | "BLOCK" | null;
+            reasonCodes: string[];
+            policyVersion: number | null;
+            policyHash: string | null;
+            steps: components["schemas"]["AuditTimelineStepDto"][];
         };
         ApiErrorDetailDto: {
             /**
@@ -772,6 +1113,197 @@ export interface operations {
             };
         };
     };
+    ProvidersController_listProviders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderResponseDto"][];
+                };
+            };
+        };
+    };
+    ProvidersController_createProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProviderDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderResponseDto"];
+                };
+            };
+        };
+    };
+    ProvidersController_createService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePaidServiceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaidServiceResponseDto"];
+                };
+            };
+        };
+    };
+    ProvidersController_listServices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaidServiceResponseDto"][];
+                };
+            };
+        };
+    };
+    ProvidersController_pauseService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaidServiceResponseDto"];
+                };
+            };
+        };
+    };
+    ProvidersController_resumeService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaidServiceResponseDto"];
+                };
+            };
+        };
+    };
+    RiskController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentResponseDto"][];
+                };
+            };
+        };
+    };
+    RiskController_open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenIncidentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentResponseDto"];
+                };
+            };
+        };
+    };
+    RiskController_clear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentResponseDto"];
+                };
+            };
+        };
+    };
     ApprovalsController_list: {
         parameters: {
             query?: {
@@ -887,6 +1419,25 @@ export interface operations {
             };
         };
     };
+    PaymentsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionResponseDto"][];
+                };
+            };
+        };
+    };
     PaymentsController_get: {
         parameters: {
             query?: never;
@@ -904,6 +1455,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransactionResponseDto"];
+                };
+            };
+        };
+    };
+    ReceiptsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptResponseDto"][];
+                };
+            };
+        };
+    };
+    ReceiptsController_getByPaymentRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paymentRequestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptResponseDto"];
+                };
+            };
+        };
+    };
+    ReceiptsController_getById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptResponseDto"];
+                };
+            };
+        };
+    };
+    AuditController_getTimeline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paymentRequestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditTimelineResponseDto"];
                 };
             };
         };

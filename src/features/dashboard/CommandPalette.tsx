@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { usePendingApprovals } from "@/features/approvals/approvalsStore";
+import { can, WorkspacePermissions } from "@/lib/auth/permissions";
+import type { SessionRole } from "@/lib/auth/types";
 import { NavIcon } from "./NavIcon";
-import { DASHBOARD_NAV, type NavIconName } from "./nav";
+import { visibleNav, type NavIconName } from "./nav";
 
 type Command = {
   id: string;
@@ -21,12 +23,10 @@ const KEYWORDS: Record<string, string> = {
   "/overview": "home dashboard summary today",
   "/agents": "bots wallet pause resume revoke",
   "/policies": "policies spending rules limits budget threshold",
-  "/preflight": "preflight simulator demo dry run test",
   "/approvals": "review pending decide approve reject queue",
-  "/services": "services catalog providers marketplace",
+  "/services": "services catalog providers marketplace reliability health success rate incidents",
   "/transactions": "transactions ledger payments history requests audit",
-  "/trust": "trust audit reliability health reputation",
-  "/provider": "provider studio seller listing earnings",
+  "/trust": "audit risk events evidence anchored",
   "/settings": "workspace account profile",
 };
 
@@ -34,7 +34,7 @@ const KEYWORDS: Record<string, string> = {
  * Ctrl/Cmd+K jump menu. Built on the native <dialog>, which gives focus trapping, Esc to close
  * and an inert background for free. Navigation only: it never performs a financial action.
  */
-export function CommandPalette() {
+export function CommandPalette({ role }: { role: SessionRole }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
@@ -43,7 +43,7 @@ export function CommandPalette() {
   const listId = useId();
 
   const commands = useMemo<Command[]>(() => {
-    const pages: Command[] = DASHBOARD_NAV.map((item) => ({
+    const pages: Command[] = visibleNav(role).map((item) => ({
       id: item.href,
       label: item.label,
       hint: item.group,
@@ -51,7 +51,7 @@ export function CommandPalette() {
       icon: item.icon,
       keywords: KEYWORDS[item.href] ?? "",
     }));
-    if (waiting === 0) return pages;
+    if (waiting === 0 || !can(role, WorkspacePermissions.APPROVALS_READ)) return pages;
     return [
       {
         id: "review-waiting",
@@ -64,7 +64,7 @@ export function CommandPalette() {
       },
       ...pages,
     ];
-  }, [waiting]);
+  }, [waiting, role]);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -103,6 +103,7 @@ export function CommandPalette() {
       <button
         type="button"
         onClick={openPalette}
+        aria-label="Jump to a page"
         className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-ink/5 bg-white/70 px-3 text-sm text-brand-muted transition duration-150 hover:bg-white hover:text-brand-indigo active:scale-[0.98]"
       >
         <svg
@@ -118,7 +119,7 @@ export function CommandPalette() {
           <circle cx="11" cy="11" r="6.5" />
           <path d="m16 16 4 4" />
         </svg>
-        <span>Jump to</span>
+        <span className="hidden min-[520px]:inline">Jump to</span>
         <kbd className="hidden rounded border border-ink/5 bg-brand-pearl px-1.5 py-0.5 font-body text-xs text-brand-muted md:inline">
           Ctrl K
         </kbd>
@@ -180,7 +181,7 @@ export function CommandPalette() {
                   i === selected ? "bg-brand-lilac-soft text-brand-indigo" : "text-ink"
                 }`}
               >
-                <span className={command.attention ? "text-warn" : "text-brand-indigo"}>
+                <span className={command.attention ? "text-warn-ink" : "text-brand-indigo"}>
                   <NavIcon name={command.icon} />
                 </span>
                 <span className={command.attention ? "font-semibold" : ""}>{command.label}</span>

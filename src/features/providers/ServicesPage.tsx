@@ -2,10 +2,16 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Button, EmptyState, HeroSummary, Notice, PageHeader, StatusBadge, Term } from "@/components/ui";
-import { INITIAL_SERVICES } from "./mockProviders";
+import { Button, EmptyState, FigureStrip, Notice, PageHeader, StatusBadge, Term } from "@/components/ui";
+import { ApiClient } from "@/lib/api/client";
+import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
+import { can, WorkspacePermissions } from "@/lib/auth/permissions";
+import type { SessionRole } from "@/lib/auth/types";
+import { DEMO_SERVICES } from "./mockProviders";
+import { mapCatalogToServices } from "./mapCatalog";
 import {
   DEFAULT_QUERY,
+  catalogView,
   categoriesOf,
   isNarrowed,
   listServices,
@@ -21,13 +27,57 @@ import { ServiceTable } from "./ServiceTable";
 import { ServiceToolbar } from "./ServiceToolbar";
 import type { Service } from "./types";
 
-export function ServicesPage() {
+export function ServicesPage({
+  workspaceId = "ws_demo",
+  role = "owner",
+}: {
+  workspaceId?: string;
+  role?: SessionRole;
+}) {
   const searchParams = useSearchParams();
-  const [services, setServices] = useState<Service[]>(INITIAL_SERVICES);
+  const api = useMemo(() => new ApiClient({ workspaceId }), [workspaceId]);
+  const live = api.isConfigured();
+  const canWrite = can(role, WorkspacePermissions.PROVIDERS_WRITE);
+
+  const [services, setServices] = useState<Service[]>(live ? [] : DEMO_SERVICES);
+  const [loading, setLoading] = useState(live);
+  const [loadFailure, setLoadFailure] = useState<ApiFailure | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [query, setQuery] = useState<ListingQuery>(() => parseQuery(searchParams));
   const [openId, setOpenId] = useState<string | null>(() => parseOpenService(searchParams));
   const [feedback, setFeedback] = useState<DrawerFeedback>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!live) return;
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      try {
+        await api.bootstrapDemo();
+        const [providers, rows] = await Promise.all([
+          api.listProviders(),
+          api.listServices(),
+        ]);
+        if (!cancelled) {
+          setServices(mapCatalogToServices(providers, rows));
+          setLoadFailure(null);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setLoadFailure(
+            describeApiError(error, { mode: "loading", subject: "services" }),
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [api, live, reloadKey]);
 
   // Mirror the query and open service into the URL so a view survives refresh and can be shared.
   useEffect(() => {
@@ -48,6 +98,12 @@ export function ServicesPage() {
   const visible = useMemo(() => listServices(services, query), [services, query]);
   const categories = useMemo(() => categoriesOf(services), [services]);
   const narrowed = isNarrowed(query);
+  const view = catalogView({
+    loading,
+    failed: loadFailure !== null,
+    total: services.length,
+    visible: visible.length,
+  });
   const openService = openId ? (services.find((service) => service.id === openId) ?? null) : null;
 
   const allowedCount = services.filter((s) => s.allowed).length;
@@ -69,26 +125,72 @@ export function ServicesPage() {
     setOpenId(null);
   };
 
-  const toggle = (service: Service) => {
-    setServices((current) =>
-      current.map((item) => (item.id === service.id ? { ...item, allowed: !item.allowed } : item)),
-    );
-    setFeedback(
-      service.allowed
-        ? {
-            tone: "success",
-            text: `${service.providerName} · ${service.name} removed. Agents can no longer pay it. Demo only: nothing was saved.`,
-          }
-        : service.verification !== "VERIFIED"
+  const toggle = async (service: Service) => {
+    if (!live) {
+      setServices((current) =>
+        current.map((item) => (item.id === service.id ? { ...item, allowed: !item.allowed } : item)),
+      );
+      setFeedback(
+        service.allowed
           ? {
-              tone: "warning",
-              text: `${service.providerName} is not verified. Allowing it lets agents propose payments, but policies requiring verified providers will still refuse them. Demo only.`,
-            }
-          : {
               tone: "success",
-              text: `${service.providerName} · ${service.name} allowed. Each payment is still checked against policy. Demo only.`,
-            },
-    );
+              text: `${service.providerName} · ${service.name} removed. Agents can no longer pay it. Demo only: nothing was saved.`,
+            }
+          : service.verification !== "VERIFIED"
+            ? {
+                tone: "warning",
+                text: `${service.providerName} is not verified. Allowing it lets agents propose payments, but policies requiring verified providers will still refuse them. Demo only.`,
+              }
+            : {
+                tone: "success",
+                text: `${service.providerName} · ${service.name} allowed. Each payment is still checked against policy. Demo only.`,
+              },
+      );
+      return;
+    }
+
+    if (!canWrite) {
+      setFeedback({
+        tone: "warning",
+        text: "Your role can view the catalog but cannot change allow status.",
+      });
+      return;
+    }
+
+    setBusyId(service.id);
+    try {
+      const row = service.allowed
+        ? await api.pauseService(service.id)
+        : await api.resumeService(service.id);
+      setServices((current) =>
+        current.map((item) =>
+          item.id === service.id
+            ? {
+                ...item,
+                allowed: row.status === "ACTIVE",
+                apiStatus: row.status,
+              }
+            : item,
+        ),
+      );
+      setFeedback({
+        tone: "success",
+        text: service.allowed
+          ? `${service.providerName} · ${service.name} paused. Settle will not use it while inactive.`
+          : `${service.providerName} · ${service.name} active again. Policy still decides every payment.`,
+      });
+    } catch (error) {
+      const failure = describeApiError(error, {
+        mode: "saving",
+        subject: "service",
+      });
+      setFeedback({
+        tone: failure.tone === "danger" ? "warning" : failure.tone,
+        text: failure.text,
+      });
+    } finally {
+      setBusyId(null);
+    }
   };
 
   return (
@@ -97,8 +199,26 @@ export function ServicesPage() {
         title="Service catalog"
         description={<>The <Term id="provider">providers</Term> and services your agents may pay. Check the price, <Term id="asset" /> and <Term id="network" /> before you allow one.</>}
         next="Allow only providers you trust. Prefer ones marked Verified."
-        eyebrow={<StatusBadge tone="neutral">Demo data · changes are not saved</StatusBadge>}
+        eyebrow={
+          <StatusBadge tone={live ? "success" : "neutral"}>
+            {live ? "Live catalog · saved in workspace" : "Demo data · changes are not saved"}
+          </StatusBadge>
+        }
       />
+
+      {loadFailure ? (
+        <Notice tone={loadFailure.tone}>
+          {loadFailure.text}{" "}
+          {loadFailure.retryable ? (
+            <Button
+              variant="secondary"
+              onClick={() => setReloadKey((n) => n + 1)}
+            >
+              Retry
+            </Button>
+          ) : null}
+        </Notice>
+      ) : null}
 
       {uncovered > 0 ? (
         <Notice tone="warning">
@@ -107,17 +227,16 @@ export function ServicesPage() {
         </Notice>
       ) : null}
 
-      <HeroSummary
-        ariaLabel="Service catalog summary"
-        label="Services in the catalog"
-        value={services.length}
-        note="Counts come from the loaded list. Policy still decides every payment."
-        figures={[
-          { label: "Allowed", value: allowedCount, dot: "bg-ok" },
-          { label: "Verified", value: services.filter((s) => s.verification === "VERIFIED").length, dot: "bg-brand-periwinkle" },
-          { label: "Needs attention", value: attentionCount, dot: "bg-warn" },
-        ]}
-      />
+      {services.length > 0 ? (
+        <FigureStrip
+          items={[
+            { label: "Services", value: services.length },
+            { label: "Allowed", value: allowedCount },
+            { label: "Verified", value: services.filter((s) => s.verification === "VERIFIED").length },
+            { label: "Need attention", value: attentionCount },
+          ]}
+        />
+      ) : null}
 
       {services.length > 0 ? (
         <ServiceToolbar
@@ -141,12 +260,14 @@ export function ServicesPage() {
         </p>
       ) : null}
 
-      {services.length === 0 ? (
+      {view === "loading" ? (
+        <EmptyState title="Loading services…" description="Fetching the workspace catalog." />
+      ) : view === "empty" ? (
         <EmptyState
           title="No services yet"
           description="Providers register their services before agents can pay them."
         />
-      ) : visible.length === 0 ? (
+      ) : view === "no-match" ? (
         <EmptyState
           title="No services match"
           description="Try a different search, category or status, or clear the filters."
@@ -156,15 +277,16 @@ export function ServicesPage() {
             </Button>
           }
         />
-      ) : (
+      ) : view === "list" ? (
         <ServiceTable services={visible} onOpen={openDrawer} />
-      )}
+      ) : null /* "failed": the notice above says so and offers Retry */}
 
       {openService ? (
         <ServiceDrawer
           key={openService.id}
           service={openService}
           feedback={feedback}
+          busy={busyId === openService.id}
           onToggle={toggle}
           onClose={closeDrawer}
         />

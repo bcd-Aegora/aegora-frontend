@@ -12,17 +12,17 @@ Updated November 9, 2026 after the color correction: original light opal marketi
 | brand-pearl | #f5f8ff | Console / light text |
 | brand-ice | #e5efff | Secondary surfaces |
 | brand-lilac | #cab2f6 | Selection, mascot ribbon |
-| brand-cyan | #a4e8f6 | Focus, verified / allowed accents |
+| brand-cyan | #a4e8f6 | Brand accent, focus and the mascot's moods. Never a success colour |
 | brand-muted | #526492 | Secondary light-surface text |
 | marketing-muted | #526492 | Secondary dark-surface text |
 
-Keep decision labels alongside semantic colors: ALLOW (cyan), REVIEW (amber), BLOCK (rose). Labels never depend on color or mascot expression.
+Keep decision labels alongside semantic colors: ALLOW (deep teal-green `--ok` #127562 on every surface), REVIEW (amber), BLOCK (rose). Labels never depend on color or mascot expression.
 
 Typography: existing Bricolage Grotesque for editorial headings and Hanken Grotesk for reading/UI. Hero 48–96px, section heads 32–64px, console titles 28–36px, body 16–18px, metadata 12–14px. Use tabular numerals for money; monospace only for identifiers/code. Tracking no tighter than -0.04em.
 
 Spacing: 4/8/12/16/24/32/48/64/96/128px. Maximum marketing width 1280px; 24px mobile gutters. Grid: asymmetric two-column hero, broad editorial explanation, interactive workflow, demo workbench, console preview, developer section, closing CTA. Responsive changes at 640, 900 and 1200px; no horizontal page scrolling.
 
-Controls: minimum 44px interaction area, 12px radius, visible focus, persistent labels, actionable validation text. Panels use 12–16px radius, quiet border or restrained tinted shadow. Pills only for short status and compact controls.
+Controls: minimum 44px interaction area, 12px radius, visible focus, persistent labels, actionable validation text. Marketing panels use 12–16px radius, quiet border or restrained tinted shadow; console cards use 22px (see Surface weight). Pills only for short status and compact controls.
 
 ## Marketing (Persuade)
 
@@ -48,11 +48,70 @@ Agents, Policies, Approvals and the Service catalog share one set of primitives 
 | `icons` | `SearchIcon`, `SortIcon`, `NetworkIcon`, `CategoryIcon`: one 16px grid, 1.8 stroke |
 | `ListHeader`, `ROW_SURFACE`, `ROW_INTERACTIVE` | Column headings and the row surface; the page supplies only its grid template |
 | `Drawer` | Right-side detail panel on native `<dialog>`; one eased entrance, honours reduced motion |
-| `FigureStrip` | Quiet one-line counts above a list; no big stat cards |
+| `FigureStrip` | Quiet one-line counts above a list; no big stat cards. Shown only when the list has rows. Used on the catalog and Policies in place of the dark `HeroSummary` panel |
 | `Monogram` | Initial tile for a provider or agent, always beside its name |
 | `StatusBadge` | The only status language: dot plus word in a chip. Do not invent dot-only or colour-only variants |
 
 No coloured left or side borders on cards or rows; status is a badge and words.
+
+### Buttons are flat everywhere
+
+`Button.tsx` is the source: solid fills, no gradient, no inner highlight, no glow, no hover shimmer. The same on the console, auth and marketing (the landing's pill call-to-action and the auth sign-in buttons are flat indigo too). Boldness on the landing comes from scale, the mascot and the scene, not from button gloss.
+
+| Variant | Fill (hover) | Token |
+| --- | --- | --- |
+| primary | #192b78 (hover token) | `--brand-indigo`, `--brand-indigo-hover` |
+| approve | #127562 (#0e6352) | `--approve`, `--approve-hover` (global `:root` tokens) |
+| dangerSolid | #b3283a (hover `--bad-ink`) | `--danger-solid` |
+| secondary | white, 1px soft shadow, no border | none |
+
+White text on every fill measures at least 4.93:1 (AA); approve is 5.61:1. Success is a deep teal-green so it stays distinct from the brand cyan and darker than the coral BLOCK red, but a label always accompanies the colour. Use the tokens, never new hex values, when adding a button color.
+
+### Surface weight
+
+Depth means "look here", so resting surfaces stay quiet.
+
+| Surface | Shadow |
+| --- | --- |
+| `glass-thin`, `ui-card--muted` | none; recessed, secondary groups |
+| `glass` (default card, 22px radius) | 1px plus a small 6px/16px lift |
+| `glass-strong`, `ui-card--featured` | deep; the one card a screen is about |
+| `ui-card--attention`, `ui-card--danger` | deep and tinted amber or rose; a person must look |
+
+At most one featured card per screen. Do not give every card the deep shadow.
+
+Console card fills are flat: white by default, a flat tint for muted, attention (amber) and danger (rose). No white-to-blue tint gradients on cards. The lavender wash is the only gradient ground.
+
+### No dark panels in the console
+
+The console has no dark indigo panel. Summary blocks (Payments, Audit, Agents, Provider) are a light `glass` card with a smaller indigo headline number, a split bar on a pale track, and a quiet row of figures divided by hairlines. The Approvals request header is a pearl band with indigo text. Counts only need `FigureStrip`; use the light card when a page also needs a bar or a headline total. The dark indigo (`--ink-deep`) stays on marketing and as the drawer backdrop.
+
+### Sidebar and responsive navigation
+
+- **768px and wider:** a collapsible left rail (15.5rem, or 4.5rem icon-only). Collapsed items show a flyout label, and `[` toggles it. Between 768 and 1023px it starts collapsed so content keeps room; a choice saved with the toggle always wins.
+- **Under 768px:** the rail becomes a horizontal bar under the header. Items are 44px tall, the row keeps the current page centred in view, and its edges fade to show it scrolls.
+- **Under 520px:** the header shows only the brand mark, the "Jump to" button is icon-only (with an accessible name), and the workspace name is hidden, so the role switcher and Sign out always fit.
+- Test navigation at 360, 390, 480, 768 and 1024px, including a late item such as Settings.
+
+### Semantic colors for text
+
+`--ok`, `--warn` and `--bad` are fills and marks only (dots, bars, tints). On white they measure 3.75, 3.0 and 4.42:1, so they fail AA as body text. Text and icons use the ink variants (`--ok-ink`, `--warn-ink`, `--bad-ink`, 7.3 to 9.2:1 on their soft tints).
+
+### Console writing and states
+
+- Show a reason as a sentence first. The machine code (`PROVIDER_NOT_VERIFIED`) is secondary, small and monospace, never the lead and never in approver-facing copy (`ReasonList`, `splitReason`).
+- Show timestamps as a fixed UTC string ("12 Nov 2026, 13:51 UTC"), not raw ISO (`formatCaptured`).
+- A group of preset buttons carries a visible label ("Try an example:") and `role="group"`.
+- Only one state at a time per list: loading, failed, empty, no-match or list (`catalogView`). A failed load shows the Notice with Retry and no empty state beside it.
+- Copy must match what exists. Do not claim "not wired yet" for a feature that has shipped.
+
+### Don't (AI tells removed from the console)
+
+- Don't use a dark hero-metric panel with big numbers above a list; use `FigureStrip`.
+- Don't put a gradient, gloss or glow on a console button.
+- Don't stack identical large-shadow white cards; vary weight by meaning.
+- Don't show a raw error code or ISO timestamp as the main text.
+- Don't repeat the same demo disclaimer on every screen; say it once where it applies.
 
 ## Motion and access
 

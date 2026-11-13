@@ -3,14 +3,8 @@ import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { GLOSSARY } from "@/lib/domain/glossary";
+import { describeRole, ROLE_ORDER } from "@/lib/auth/roleCapabilities";
 import type { Session } from "@/lib/auth/types";
-
-const ROLES: readonly [string, string][] = [
-  ["Workspace owner", "Creates agents, sets budgets and policies, approves high-risk requests, pauses or revokes agents."],
-  ["Developer", "Connects an agent through the SDK and reads decision and error codes."],
-  ["Security reviewer", "Investigates unusual spend, policy versions, risk events and transaction evidence."],
-  ["Service provider", "Registers services and payment destinations, and sees verified usage."],
-];
 
 export function SettingsPage({ session }: { session: Session }) {
   const rows: [string, string][] = [
@@ -35,11 +29,11 @@ export function SettingsPage({ session }: { session: Session }) {
       <Card tone="featured" className="flex flex-wrap items-center gap-4 sm:!p-6">
         <span
           aria-hidden="true"
-          className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(145deg,#8b8ff0_0%,#192b78_100%)] font-display text-2xl font-bold text-white shadow-[inset_0_1px_0_#ffffff55,0_10px_24px_-10px_#192b78aa]"
+          className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-brand-indigo font-display text-2xl font-bold text-white"
         >
           {initials}
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[11rem] flex-1">
           <p className="text-xs font-semibold tracking-wide text-brand-muted uppercase">Workspace</p>
           <h2 className="font-display text-2xl font-bold tracking-tight break-words text-brand-indigo">
             {session.workspaceName}
@@ -58,16 +52,27 @@ export function SettingsPage({ session }: { session: Session }) {
       </dl>
       <div className="space-y-3">
         <h2 className="font-display text-lg font-semibold tracking-tight">Who can do what</h2>
+        <p className="text-sm text-brand-muted">
+          Read from the same permission list the console uses. The backend makes the final decision.
+        </p>
         <ul className="grid gap-2.5 sm:grid-cols-2">
-          {ROLES.map(([role, can]) => (
-            <li key={role} className={`rounded-3xl p-4 ${role === "Workspace owner" ? "glass-strong opal-edge" : "glass"}`}>
-              <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-                {role}
-                {role === "Workspace owner" ? <StatusBadge tone="success">Your demo role</StatusBadge> : null}
-              </p>
-              <p className="mt-1 text-sm text-brand-muted">{can}</p>
-            </li>
-          ))}
+          {ROLE_ORDER.map((role) => {
+            const described = describeRole(role);
+            const mine = role === session.role;
+            return (
+              <li key={role} className={`rounded-3xl p-4 ${mine ? "glass-strong" : "glass"}`}>
+                <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                  {described.label}
+                  {mine ? <StatusBadge tone="success">Your role</StatusBadge> : null}
+                </p>
+                <ul className="mt-2 list-disc space-y-0.5 pl-5 text-sm text-brand-muted">
+                  {described.abilities.map((ability) => (
+                    <li key={ability}>{ability}</li>
+                  ))}
+                </ul>
+              </li>
+            );
+          })}
         </ul>
       </div>
       <div className="space-y-3">

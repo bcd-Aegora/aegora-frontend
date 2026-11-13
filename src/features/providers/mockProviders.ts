@@ -1,3 +1,4 @@
+import { attachReliability } from "./reliability";
 import type { ProviderReliability, Service } from "./types";
 
 /** Illustrative registry. Not backed by the API. */
@@ -136,3 +137,6 @@ export const PROVIDER_RELIABILITY: readonly ProviderReliability[] = [
     lastChecked: "2026-11-04T06:00:00.000Z",
   },
 ];
+
+/** Demo catalog rows with provider reliability attached. */
+export const DEMO_SERVICES: Service[] = attachReliability(INITIAL_SERVICES, PROVIDER_RELIABILITY);

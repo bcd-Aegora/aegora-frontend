@@ -35,3 +35,58 @@ test("an unconfigured client refuses to call out", async () => {
   assert.equal(client.isConfigured(), false);
   await assert.rejects(client.listAgents(), /NEXT_PUBLIC_API_BASE_URL/);
 });
+
+function captureFetch(responseBody: unknown, status = 200) {
+  const calls: { url: string; method: string; body: unknown }[] = [];
+  globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
+    calls.push({
+      url: String(url),
+      method: init?.method ?? "GET",
+      body: init?.body ? JSON.parse(String(init.body)) : undefined,
+    });
+    return new Response(JSON.stringify(responseBody), { status });
+  }) as typeof fetch;
+  return calls;
+}
+
+const INCIDENT = {
+  id: "inc_1",
+  workspaceId: "ws_demo",
+  agentId: null,
+  status: "ACTIVE",
+  summary: "Provider outage",
+  openedBySubject: "user_1",
+  clearedBySubject: null,
+  openedAt: "2026-11-13T14:02:00.000Z",
+  clearedAt: null,
+};
+
+test("listIncidents reads the workspace's active incidents", async () => {
+  const calls = captureFetch([INCIDENT]);
+  const rows = await new ApiClient({ baseUrl: "http://api.test" }).listIncidents();
+  assert.equal(calls[0].method, "GET");
+  assert.equal(calls[0].url, "http://api.test/v1/risk/incidents");
+  assert.equal(rows[0].id, "inc_1");
+});
+
+test("openIncident sends the summary and omits agentId for a workspace stop", async () => {
+  const calls = captureFetch(INCIDENT, 201);
+  await new ApiClient({ baseUrl: "http://api.test" }).openIncident({ summary: "Provider outage" });
+  assert.equal(calls[0].method, "POST");
+  assert.equal(calls[0].url, "http://api.test/v1/risk/incidents");
+  assert.deepEqual(calls[0].body, { summary: "Provider outage" });
+});
+
+test("openIncident scopes to one agent when given an agentId", async () => {
+  const calls = captureFetch({ ...INCIDENT, agentId: "agt_1" }, 201);
+  await new ApiClient({ baseUrl: "http://api.test" }).openIncident({ summary: "Odd spend", agentId: "agt_1" });
+  assert.deepEqual(calls[0].body, { summary: "Odd spend", agentId: "agt_1" });
+});
+
+test("clearIncident posts to the clear route with no body", async () => {
+  const calls = captureFetch({ ...INCIDENT, status: "CLEARED" });
+  await new ApiClient({ baseUrl: "http://api.test" }).clearIncident("inc_1");
+  assert.equal(calls[0].method, "POST");
+  assert.equal(calls[0].url, "http://api.test/v1/risk/incidents/inc_1/clear");
+  assert.equal(calls[0].body, undefined);
+});

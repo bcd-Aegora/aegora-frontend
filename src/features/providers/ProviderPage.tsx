@@ -58,27 +58,27 @@ export function ProviderPage() {
         eyebrow={<StatusBadge tone="neutral">{`Demo view · ${PROVIDER}`}</StatusBadge>}
       />
 
-      <section aria-label={`${PROVIDER} overview`} className="premium-hero rounded-[1.6rem] p-6 sm:p-8">
+      <section aria-label={`${PROVIDER} overview`} className="glass rounded-[1.35rem] p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="font-display text-3xl font-bold tracking-tight text-white">{PROVIDER}</h2>
+          <h2 className="font-display text-3xl font-bold tracking-tight text-brand-indigo">{PROVIDER}</h2>
           <StatusBadge tone={VERIFICATION_TONE[verification]}>{VERIFICATION_LABEL[verification]}</StatusBadge>
           <StatusBadge tone={HEALTH_TONE[health]}>{HEALTH_LABEL[health]}</StatusBadge>
         </div>
-        <p className="hero-note mt-2 text-sm">
+        <p className="mt-2 text-sm text-brand-muted">
           Verified providers can be paid by agents whose policies require verification.
         </p>
-        <dl className="mt-7 grid gap-3 sm:grid-cols-3">
+        <dl className="mt-6 grid gap-4 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-ink/5">
           {[
             { label: "Settled", value: settled, tone: "bg-ok" },
             { label: "Confirming", value: confirming, tone: "bg-warn" },
             { label: "Payments", value: null, tone: "bg-brand-periwinkle" },
           ].map((item) => (
-            <div key={item.label} className="rounded-2xl bg-white/10 px-4 py-3.5">
-              <dt className="flex items-center gap-2 text-xs font-semibold">
+            <div key={item.label} className="sm:px-5 sm:first:pl-0">
+              <dt className="flex items-center gap-2 text-sm text-brand-muted">
                 <span aria-hidden="true" className={`h-2 w-2 rounded-full ${item.tone}`} />
                 {item.label}
               </dt>
-              <dd className="mt-1.5 font-display text-2xl font-bold tracking-tight tabular-nums">
+              <dd className="mt-1 font-display text-2xl font-bold tracking-tight text-brand-indigo tabular-nums">
                 {item.value === null ? INCOMING.length : formatAmount(item.value.toFixed(2), "USDC")}
               </dd>
             </div>

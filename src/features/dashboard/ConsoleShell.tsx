@@ -17,6 +17,9 @@ import {
   initialsFromEmail,
 } from "@/lib/auth/role-theme";
 import type { Session } from "@/lib/auth/types";
+import { IncidentBar } from "@/features/incidents/IncidentBar";
+import { IncidentsSync } from "@/features/incidents/IncidentsSync";
+import { StopPaymentsControl } from "@/features/incidents/StopPaymentsControl";
 import { CommandPalette } from "./CommandPalette";
 import { ConsoleNav } from "./ConsoleNav";
 import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
@@ -29,21 +32,30 @@ const subscribeHydrated = () => () => {};
 type RailListener = () => void;
 const railListeners = new Set<RailListener>();
 
+/** Below this width the rail starts collapsed, so tablet content keeps room. A saved choice still wins. */
+const NARROW_QUERY = "(max-width: 1023px)";
+
 function subscribeRail(onStoreChange: RailListener) {
   railListeners.add(onStoreChange);
   window.addEventListener("storage", onStoreChange);
+  const narrow = window.matchMedia(NARROW_QUERY);
+  narrow.addEventListener("change", onStoreChange);
   return () => {
     railListeners.delete(onStoreChange);
     window.removeEventListener("storage", onStoreChange);
+    narrow.removeEventListener("change", onStoreChange);
   };
 }
 
 function readRailCollapsed(): boolean {
   try {
-    return window.localStorage.getItem(RAIL_STORAGE_KEY) === "collapsed";
+    const saved = window.localStorage.getItem(RAIL_STORAGE_KEY);
+    if (saved === "collapsed") return true;
+    if (saved === "expanded") return false;
   } catch {
-    return false;
+    /* fall through to the width default */
   }
+  return window.matchMedia(NARROW_QUERY).matches;
 }
 
 function writeRailCollapsed(next: boolean) {
@@ -194,17 +206,18 @@ export function ConsoleShell({ session, children }: Props) {
                   aria-label="Aegora overview"
                   className="shrink-0 md:hidden"
                 >
-                  <BrandWordmark />
+                  <BrandWordmark markOnlyOnNarrow />
                 </Link>
-                <div className="min-w-0 leading-tight">
+                <div className="hidden min-w-0 leading-tight min-[520px]:block">
                   <p className="truncate text-sm font-semibold tracking-tight text-brand-indigo">
                     {session.workspaceName}
                   </p>
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+                <StopPaymentsControl role={session.role} workspaceId={session.workspaceId} />
                 <DemoRoleSwitcher role={session.role} />
-                <CommandPalette />
+                <CommandPalette role={session.role} />
                 <span className="console-network-chip hidden items-center gap-1.5 lg:inline-flex">
                   <span className="stage-dot" aria-hidden="true" />
                   Base Sepolia
@@ -237,7 +250,11 @@ export function ConsoleShell({ session, children }: Props) {
             tabIndex={-1}
             className="console-main px-4 py-7 outline-none sm:px-6 md:px-8 md:pt-8 md:pb-14"
           >
-            <div className="mx-auto w-full max-w-6xl">{children}</div>
+            <div className="mx-auto w-full max-w-6xl">
+              <IncidentsSync workspaceId={session.workspaceId} />
+              <IncidentBar role={session.role} workspaceId={session.workspaceId} />
+              {children}
+            </div>
           </main>
         </div>
       </div>

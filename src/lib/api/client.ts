@@ -1,10 +1,16 @@
 import type {
   ApiAgent,
   ApiApproval,
+  ApiAuditTimeline,
   ApiErrorBody,
+  ApiIncident,
+  ApiPaidService,
   ApiPolicy,
   ApiPolicyRules,
   ApiPreflightResult,
+  ApiProvider,
+  ApiReceipt,
+  ApiTransaction,
   ApprovalStatus,
 } from "./types";
 import { PROXY_BASE_PATH } from "./upstream";
@@ -139,6 +145,86 @@ export class ApiClient {
 
   async reject(id: string, note?: string): Promise<ApiApproval> {
     return this.request("POST", `/v1/approvals/${id}/reject`, { note });
+  }
+
+  async listProviders(): Promise<ApiProvider[]> {
+    return this.request("GET", "/v1/providers");
+  }
+
+  async createProvider(input: {
+    name: string;
+    verified?: boolean;
+  }): Promise<ApiProvider> {
+    return this.request("POST", "/v1/providers", input);
+  }
+
+  async listServices(): Promise<ApiPaidService[]> {
+    return this.request("GET", "/v1/services");
+  }
+
+  async createService(
+    providerId: string,
+    input: {
+      externalKey: string;
+      name: string;
+      payTo: string;
+      network: string;
+      category?: string;
+    },
+  ): Promise<ApiPaidService> {
+    return this.request("POST", `/v1/providers/${providerId}/services`, input);
+  }
+
+  async pauseService(serviceId: string): Promise<ApiPaidService> {
+    return this.request("POST", `/v1/services/${serviceId}/pause`);
+  }
+
+  async resumeService(serviceId: string): Promise<ApiPaidService> {
+    return this.request("POST", `/v1/services/${serviceId}/resume`);
+  }
+
+  async settlePayment(paymentRequestId: string): Promise<ApiTransaction> {
+    return this.request("POST", "/v1/payments/settle", { paymentRequestId });
+  }
+
+  async listTransactions(): Promise<ApiTransaction[]> {
+    return this.request("GET", "/v1/payments/transactions");
+  }
+
+  async getTransaction(id: string): Promise<ApiTransaction> {
+    return this.request("GET", `/v1/payments/transactions/${id}`);
+  }
+
+  async listReceipts(): Promise<ApiReceipt[]> {
+    return this.request("GET", "/v1/receipts");
+  }
+
+  async getReceiptByPaymentRequest(
+    paymentRequestId: string,
+  ): Promise<ApiReceipt> {
+    return this.request(
+      "GET",
+      `/v1/receipts/by-payment-request/${paymentRequestId}`,
+    );
+  }
+
+  async getAuditTimeline(
+    paymentRequestId: string,
+  ): Promise<ApiAuditTimeline> {
+    return this.request("GET", `/v1/audit/timeline/${paymentRequestId}`);
+  }
+
+  async listIncidents(): Promise<ApiIncident[]> {
+    return this.request("GET", "/v1/risk/incidents");
+  }
+
+  /** Omit `agentId` to stop every payment in the workspace; preflight then fails closed. */
+  async openIncident(input: { summary: string; agentId?: string }): Promise<ApiIncident> {
+    return this.request("POST", "/v1/risk/incidents", input);
+  }
+
+  async clearIncident(id: string): Promise<ApiIncident> {
+    return this.request("POST", `/v1/risk/incidents/${encodeURIComponent(id)}/clear`);
   }
 
   private async request<T>(

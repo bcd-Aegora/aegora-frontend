@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Button, EmptyState, HeroSummary, Notice, PageHeader, StatusBadge, Term } from "@/components/ui";
+import { Button, EmptyState, FigureStrip, Notice, PageHeader, StatusBadge, Term } from "@/components/ui";
 import { ApiClient } from "@/lib/api/client";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
 import type { ApiAgent, ApiPolicyRules } from "@/lib/api/types";
@@ -350,15 +350,12 @@ export function PoliciesPage({
       />
 
       {!loading && policies.length > 0 ? (
-        <HeroSummary
-          ariaLabel="Policy summary"
-          label="Policies in force"
-          value={policies.length}
-          note="One policy per agent. Every change is a new version."
-          figures={[
-            { label: "Active agents", value: counts.ACTIVE, dot: "bg-ok" },
-            { label: "Paused", value: counts.PAUSED, dot: "bg-warn" },
-            { label: "Needs attention", value: attentionCount, dot: "bg-bad" },
+        <FigureStrip
+          items={[
+            { label: "Policies", value: policies.length },
+            { label: "Active agents", value: counts.ACTIVE },
+            { label: "Paused", value: counts.PAUSED },
+            { label: "Need attention", value: attentionCount },
           ]}
         />
       ) : null}

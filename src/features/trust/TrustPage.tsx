@@ -1,15 +1,29 @@
+"use client";
+
 import Link from "next/link";
-import { Card, Notice, PageHeader, SectionHeading, StatusBadge, Term, type StatusTone, EmptyState } from "@/components/ui";
+import { useEffect, useMemo, useState } from "react";
 import {
-  HEALTH_LABEL,
-  HEALTH_TONE,
-  VERIFICATION_LABEL,
-  VERIFICATION_TONE,
-} from "@/features/providers/statusStyles";
-import { PROVIDER_RELIABILITY } from "@/features/providers/mockProviders";
+  Button,
+  Card,
+  EmptyState,
+  Notice,
+  PageHeader,
+  SectionHeading,
+  StatusBadge,
+  Term,
+  type StatusTone,
+} from "@/components/ui";
+import { ApiClient } from "@/lib/api/client";
+import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
+import type { ApiReceipt } from "@/lib/api/types";
 import { REASON_COPY } from "@/lib/domain/decision";
 import { formatUtc, shortHash } from "@/lib/format";
-import { EVIDENCE_ANCHORS, RISK_EVENTS, type RiskSeverity } from "./mockTrust";
+import {
+  EVIDENCE_ANCHORS,
+  RISK_EVENTS,
+  type EvidenceAnchor,
+  type RiskSeverity,
+} from "./mockTrust";
 
 const SEVERITY_TONE: Record<RiskSeverity, StatusTone> = {
   info: "neutral",
@@ -35,36 +49,37 @@ const SEVERITY_RAIL: Record<RiskSeverity, string> = {
   critical: "bg-bad",
 };
 
-/** One bar for "how serious were the recent events". Counts are printed, so colour is never alone. */
-function RiskPulse() {
+function RiskPulse({ count }: { count: number }) {
   const order: RiskSeverity[] = ["critical", "warning", "info"];
-  const counts = Object.fromEntries(order.map((s) => [s, RISK_EVENTS.filter((e) => e.severity === s).length])) as Record<RiskSeverity, number>;
-  if (RISK_EVENTS.length === 0) return null;
+  const counts = Object.fromEntries(
+    order.map((s) => [s, RISK_EVENTS.filter((e) => e.severity === s).length]),
+  ) as Record<RiskSeverity, number>;
+  if (count === 0) return null;
   return (
-    <section aria-label="Risk summary" className="premium-hero space-y-6 rounded-[1.6rem] p-6 sm:p-8">
+    <section aria-label="Risk summary" className="glass space-y-5 rounded-[1.35rem] p-5 sm:p-6">
       <div>
-        <p className="text-xs font-semibold tracking-[0.14em] text-white/70 uppercase">Risk events recorded</p>
-        <p className="mt-2 font-display text-5xl font-bold tracking-tight text-white tabular-nums sm:text-6xl">
-          {RISK_EVENTS.length}
+        <p className="text-sm text-brand-muted">Risk events recorded</p>
+        <p className="mt-1 font-display text-3xl font-bold tracking-tight text-brand-indigo tabular-nums sm:text-4xl">
+          {count}
         </p>
       </div>
       <div
         role="img"
         aria-label={order.map((s) => `${counts[s]} ${SEVERITY_LABEL[s].toLowerCase()}`).join(", ")}
-        className="reveal-x flex h-3 gap-1 overflow-hidden rounded-full bg-white/15"
+        className="reveal-x flex h-2.5 gap-1 overflow-hidden rounded-full bg-brand-ice"
       >
         {order.filter((s) => counts[s] > 0).map((s) => (
           <div key={s} className={SEVERITY_RAIL[s]} style={{ flexGrow: counts[s], flexBasis: 0 }} />
         ))}
       </div>
-      <dl className="grid gap-3 sm:grid-cols-3">
+      <dl className="grid gap-4 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-ink/5">
         {order.map((s) => (
-          <div key={s} className="rounded-2xl bg-white/10 px-4 py-3.5">
-            <dt className="flex items-center gap-2 text-xs font-semibold">
+          <div key={s} className="sm:px-5 sm:first:pl-0">
+            <dt className="flex items-center gap-2 text-sm text-brand-muted">
               <span aria-hidden="true" className={`h-2 w-2 rounded-full ${SEVERITY_RAIL[s]}`} />
               {SEVERITY_LABEL[s]}
             </dt>
-            <dd className="mt-1.5 font-display text-2xl font-bold tracking-tight tabular-nums">{counts[s]}</dd>
+            <dd className="mt-1 font-display text-2xl font-bold tracking-tight text-brand-indigo tabular-nums">{counts[s]}</dd>
           </div>
         ))}
       </dl>
@@ -72,57 +87,82 @@ function RiskPulse() {
   );
 }
 
-export function TrustPage() {
+function mapReceiptsToAnchors(receipts: readonly ApiReceipt[]): EvidenceAnchor[] {
+  return receipts
+    .filter((r) => r.anchorStatus === "ANCHORED" && r.anchorReference)
+    .map((r) => ({
+      id: r.id,
+      kind: "Receipt anchor" as const,
+      subject: r.paymentRequestId,
+      hash: r.receiptHash,
+      chainTx: r.anchorReference!,
+      network: r.network,
+      anchoredAt: r.anchoredAt ?? r.createdAt,
+    }));
+}
+
+export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string }) {
+  const api = useMemo(() => new ApiClient({ workspaceId }), [workspaceId]);
+  const live = api.isConfigured();
+
+  const [anchors, setAnchors] = useState<EvidenceAnchor[]>(
+    live ? [] : [...EVIDENCE_ANCHORS],
+  );
+  const [loading, setLoading] = useState(live);
+  const [loadFailure, setLoadFailure] = useState<ApiFailure | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    // Demo mode keeps the anchors it started with (see useState above).
+    if (!live) return;
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      try {
+        await api.bootstrapDemo();
+        const receipts = await api.listReceipts();
+        if (!cancelled) {
+          setAnchors(mapReceiptsToAnchors(receipts));
+          setLoadFailure(null);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setLoadFailure(
+            describeApiError(error, { mode: "loading", subject: "audit evidence" }),
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [api, live, reloadKey]);
+
   return (
     <section className="premium-scope space-y-8">
       <PageHeader
-        title="Trust & audit"
-        description={<>How reliable each provider is, what the risk rules caught, and the evidence kept for later (<Term id="anchored" /> records).</>}
+        title="Audit"
+        description={<>What the risk rules caught and the evidence kept for later (<Term id="anchored" /> records).</>}
         next="Look at Critical events first. Each links to the request that caused it."
-        eyebrow={<StatusBadge tone="neutral">Illustrative demo data</StatusBadge>}
+        eyebrow={
+          <StatusBadge tone={live ? "success" : "neutral"}>
+            {live ? "Live receipts · illustrative risk feed" : "Illustrative demo data"}
+          </StatusBadge>
+        }
       />
 
-      <div className="space-y-3">
-        <SectionHeading title="Provider reliability" hint="Signals Aegora weighs before a payment is allowed." />
-        {PROVIDER_RELIABILITY.length === 0 ? (
-          <EmptyState title="No provider history yet" description="Reliability appears here after a provider has been paid at least once." />
-        ) : (
-        <ul className="grid gap-4 md:grid-cols-2">
-          {PROVIDER_RELIABILITY.map((provider) => (
-            <li key={provider.providerName}>
-              <Card className="h-full !rounded-[1.4rem] sm:!p-6">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-display text-lg font-semibold tracking-tight">{provider.providerName}</h3>
-                  <div className="flex flex-wrap gap-2">
-                    <StatusBadge tone={VERIFICATION_TONE[provider.verification]}>
-                      {VERIFICATION_LABEL[provider.verification]}
-                    </StatusBadge>
-                    <StatusBadge tone={HEALTH_TONE[provider.health]}>{HEALTH_LABEL[provider.health]}</StatusBadge>
-                  </div>
-                </div>
-                <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-brand-ice" aria-hidden="true">
-                  <div
-                    className={`reveal-x h-full rounded-full ${Number.parseFloat(provider.successRate) >= 97 ? "bg-ok" : "bg-warn"}`}
-                    style={{ width: `${Math.min(100, Math.max(0, Number.parseFloat(provider.successRate) || 0))}%` }}
-                  />
-                </div>
-                <dl className="mt-3 grid grid-cols-3 gap-3 text-sm">
-                  <Metric label="Success" value={provider.successRate} />
-                  <Metric label="Median response" value={provider.medianResponse} />
-                  <Metric label="Paid requests" value={String(provider.paidRequests)} />
-                </dl>
-                <p className="mt-3 text-xs text-brand-muted">
-                  {provider.incidents === 0
-                    ? "No incidents recorded."
-                    : `${provider.incidents} incident${provider.incidents === 1 ? "" : "s"} recorded.`}{" "}
-                  Checked {formatUtc(provider.lastChecked)}.
-                </p>
-              </Card>
-            </li>
-          ))}
-        </ul>
-        )}
-      </div>
+      {loadFailure ? (
+        <Notice tone={loadFailure.tone}>
+          {loadFailure.text}{" "}
+          {loadFailure.retryable ? (
+            <Button variant="secondary" onClick={() => setReloadKey((n) => n + 1)}>
+              Retry
+            </Button>
+          ) : null}
+        </Notice>
+      ) : null}
 
       <div className="space-y-3">
         <SectionHeading
@@ -134,7 +174,12 @@ export function TrustPage() {
             </Link>
           }
         />
-        <RiskPulse />
+        {live ? (
+          <Notice tone="warning">
+            Risk-event feed is still illustrative. Receipt anchors below come from the live API.
+          </Notice>
+        ) : null}
+        <RiskPulse count={RISK_EVENTS.length} />
         {RISK_EVENTS.length === 0 ? (
           <EmptyState title="No risk events" description="Nothing unusual has been caught. Duplicates, bursts and odd amounts will be listed here." />
         ) : (
@@ -183,18 +228,27 @@ export function TrustPage() {
       <div className="space-y-3">
         <SectionHeading
           title="On-chain evidence"
-          hint="Compact hashes anchored on Base Sepolia. Sensitive payloads stay off-chain."
+          hint={
+            live
+              ? "Receipt hashes from settle. inprocess: marks are local, not chain transactions."
+              : "Compact hashes anchored on Base Sepolia. Sensitive payloads stay off-chain."
+          }
         />
         <Notice>
           An anchored hash shows that a record existed and has not been changed since it was anchored.
           It is not proof that a payment settled, and it does not by itself stop a wallet from
           spending, so enforcement stays with Aegora&apos;s payment path.
         </Notice>
-        {EVIDENCE_ANCHORS.length === 0 ? (
-          <EmptyState title="No on-chain evidence yet" description="Policy and receipt fingerprints appear here once they are anchored." />
+        {loading ? (
+          <EmptyState title="Loading evidence" description="Fetching settlement receipts." />
+        ) : anchors.length === 0 ? (
+          <EmptyState
+            title="No receipt evidence yet"
+            description="Settle an ALLOW (or approved REVIEW) payment to create a receipt hash."
+          />
         ) : (
         <ul className="grid gap-3.5">
-          {EVIDENCE_ANCHORS.map((anchor) => (
+          {anchors.map((anchor) => (
             <li key={anchor.id}>
               <Card className="!rounded-[1.4rem] !p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -204,9 +258,19 @@ export function TrustPage() {
                   <span className="text-xs text-brand-muted">{formatUtc(anchor.anchoredAt)}</span>
                 </div>
                 <p className="mt-1.5 text-xs text-brand-muted">
-                  Hash <code className="font-mono">{shortHash(anchor.hash)}</code> · chain tx{" "}
+                  Hash <code className="font-mono">{shortHash(anchor.hash)}</code> · anchor{" "}
                   <code className="font-mono">{shortHash(anchor.chainTx)}</code> · {anchor.network}
                 </p>
+                {live ? (
+                  <p className="mt-1.5 text-xs">
+                    <Link
+                      href={`/transactions`}
+                      className="font-semibold text-brand-indigo underline underline-offset-2"
+                    >
+                      Open payments ledger
+                    </Link>
+                  </p>
+                ) : null}
               </Card>
             </li>
           ))}
@@ -214,14 +278,5 @@ export function TrustPage() {
         )}
       </div>
     </section>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-xs text-brand-muted">{label}</dt>
-      <dd className="mt-0.5 font-semibold tabular-nums">{value}</dd>
-    </div>
   );
 }

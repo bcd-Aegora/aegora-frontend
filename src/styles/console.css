@@ -9,8 +9,9 @@
   --console-line: #cfd6ec;
   --console-line-soft: #e3e7f5;
   --console-surface: #ffffff;
-  --console-pearl: linear-gradient(160deg, #ffffff 0%, #f8faff 42%, #eef3ff 100%);
-  --console-pearl-strong: linear-gradient(155deg, #ffffff 0%, #f5f8ff 48%, #ebeffe 100%);
+  /* Cards are flat white; the shadow, not a tint gradient, separates them from the wash. */
+  --console-pearl: #ffffff;
+  --console-pearl-strong: #ffffff;
   --role-accent: var(--brand-indigo);
   --role-accent-hover: var(--brand-indigo-hover);
   position: relative;
@@ -123,7 +124,7 @@
   padding: 0;
   border-radius: 999px;
   border: 1px solid #d5dcf0;
-  background: linear-gradient(160deg, #ffffff, #f2f5ff);
+  background: #f6f8ff;
   color: var(--brand-indigo);
   cursor: pointer;
   box-shadow:
@@ -251,7 +252,7 @@
   padding: 0.4rem;
   border-radius: 14px;
   border: 1px solid #192b781a;
-  background: linear-gradient(160deg, #ffffff, #f6f8ff);
+  background: #f9fbff;
   box-shadow:
     inset 0 1px 0 #fff,
     0 10px 22px -18px #192b7833;
@@ -278,9 +279,7 @@
   height: 2.25rem;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--role-accent) 22%, #192b781a);
-  background:
-    radial-gradient(circle at 30% 20%, #ffffff, transparent 65%),
-    linear-gradient(145deg, color-mix(in srgb, var(--role-accent) 16%, #fff), color-mix(in srgb, var(--role-accent) 6%, #fff));
+  background: color-mix(in srgb, var(--role-accent) 10%, #fff);
   color: var(--role-accent);
   font-size: 0.66rem;
   font-weight: 750;
@@ -413,7 +412,7 @@
   transform: translateY(-50%);
   padding: 0.38rem 0.7rem;
   border-radius: 10px;
-  background: linear-gradient(160deg, #1d2f82, #14235f);
+  background: #1a2a74;
   color: #f4f6ff;
   font-size: 0.75rem;
   font-weight: 600;
@@ -450,7 +449,7 @@
 .console-backdrop .console-network-chip {
   border-radius: 999px;
   padding: 0.3rem 0.7rem;
-  background: linear-gradient(145deg, #ffffff, #f3f6ff);
+  background: #f7f9ff;
   color: var(--brand-indigo);
   font-size: 0.75rem;
   font-weight: 650;
@@ -466,7 +465,7 @@
   z-index: 30;
   box-sizing: border-box;
   border-bottom: 1px solid #dfe5f4;
-  background: linear-gradient(180deg, #fffffff5, #f7f9ffe8);
+  background: #fafbffee;
   backdrop-filter: blur(22px) saturate(1.4);
   -webkit-backdrop-filter: blur(22px) saturate(1.4);
   box-shadow: 0 10px 28px -24px #192b7833;
@@ -542,11 +541,11 @@
   border-color: #ffffffd0;
   border-radius: 22px;
   background: var(--console-pearl);
+  /* Resting surfaces sit close to the page. Only featured, attention and danger cast a deep shadow, so lift means "look here". */
   box-shadow:
     inset 0 1px 0 #fffffff2,
-    inset 0 -1px 0 #ffffff40,
-    0 1px 2px #192b780c,
-    0 22px 48px -26px #192b7855;
+    0 1px 2px #192b7814,
+    0 6px 16px -10px #192b7833;
 }
 
 .console-backdrop .glass-strong {
@@ -559,16 +558,14 @@
 }
 
 .console-backdrop .glass-thin {
-  background: linear-gradient(165deg, #ffffffea, #f4f7ffd4);
-  box-shadow:
-    inset 0 1px 0 #ffffffd9,
-    0 12px 28px -20px #192b7840;
+  background: #f4f7fd;
+  box-shadow: none;
 }
 
 .console-backdrop .glass-float {
   backdrop-filter: blur(22px) saturate(1.5);
   -webkit-backdrop-filter: blur(22px) saturate(1.5);
-  background: linear-gradient(145deg, #ffffffd8, #f3f6ffc2);
+  background: #f8faffe0;
 }
 
 /* No outlined edges anywhere in the console: depth comes from fill and soft shadow. */
@@ -581,7 +578,7 @@
 }
 
 .console-backdrop .ui-card--muted {
-  background: linear-gradient(165deg, #f5f7fc, #eef2f9);
+  background: #f1f4fa;
 }
 
 .console-backdrop .ui-card--featured {
@@ -592,14 +589,14 @@
 }
 
 .console-backdrop .ui-card--attention {
-  background: linear-gradient(165deg, #fffdf4, #fff7dc);
+  background: #fffbe8;
   box-shadow:
     inset 0 1px 0 #ffffffd9,
     0 22px 48px -22px #c48a1255;
 }
 
 .console-backdrop .ui-card--danger {
-  background: linear-gradient(165deg, #fffafa, #ffeeeb);
+  background: #fff4f2;
   box-shadow:
     inset 0 1px 0 #ffffffd9,
     0 22px 48px -22px #d93f4552;
@@ -671,7 +668,7 @@
 }
 
 .console-backdrop .console-nav-link--rail:hover:not(.console-nav-active) {
-  background: linear-gradient(100deg, #ffffffe6, #ffffff8c);
+  background: #ffffffb3;
   box-shadow: 0 8px 18px -16px #192b7828;
 }
 
@@ -827,45 +824,6 @@
     transform 180ms var(--ease);
 }
 
-.console-backdrop .ui-button--primary {
-  background: linear-gradient(180deg, #3550c4 0%, #192b78 100%);
-  border: 1px solid #192b78;
-  box-shadow:
-    inset 0 1px 0 #ffffff40,
-    0 10px 22px -10px #192b7875;
-}
-
-.console-backdrop .ui-button--primary:hover {
-  filter: brightness(1.07);
-  box-shadow:
-    inset 0 1px 0 #ffffff40,
-    0 14px 28px -10px #192b7888;
-}
-
-.console-backdrop .ui-button--approve {
-  background: linear-gradient(180deg, #24acd0 0%, #157a96 100%);
-  box-shadow:
-    inset 0 1px 0 #ffffff40,
-    0 10px 22px -10px #157a9680;
-}
-
-.console-backdrop .ui-button--dangerSolid {
-  background: linear-gradient(180deg, #c43345 0%, #8c1f2b 100%);
-}
-
-.console-backdrop .ui-button--secondary {
-  border-color: transparent;
-  background: linear-gradient(180deg, #ffffff, #f7f9ff);
-  box-shadow:
-    inset 0 1px 0 #fffffff2,
-    0 8px 18px -14px #192b7840;
-}
-
-.console-backdrop .ui-button--secondary:hover {
-  background: linear-gradient(180deg, #ffffff, #eef2ff);
-  border-color: transparent;
-}
-
 .console-backdrop .ui-field {
   border-radius: 14px;
 }
@@ -888,7 +846,7 @@
   min-height: 24px;
   padding: 3px 10px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #ece5ff, #e5efff);
+  background: #e9eaff;
   color: var(--brand-indigo);
   font-size: 0.62rem;
   font-weight: 750;
@@ -900,9 +858,7 @@
 .console-backdrop .ui-empty {
   border-radius: 24px;
   border: 1px dashed #c2cae4;
-  background:
-    radial-gradient(24rem 14rem at 50% 0%, #ffffffcc, transparent 70%),
-    linear-gradient(165deg, #ffffffea, #f2f5ffd4);
+  background: #f8faff;
   padding: 3rem 1.5rem;
   box-shadow: inset 0 1px 0 #ffffffd9;
 }
@@ -995,7 +951,7 @@
 }
 
 .console-backdrop thead {
-  background: linear-gradient(180deg, #f5f7fc, #eef2f9);
+  background: #f3f6fb;
   position: sticky;
   top: 0;
   z-index: 1;
@@ -1158,25 +1114,6 @@
   background: #e9eefb;
 }
 
-.premium-hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  color: #fff;
-  background:
-    radial-gradient(120% 140% at 100% 0%, #3a4fc4 0%, transparent 55%),
-    radial-gradient(90% 120% at 0% 100%, #5b3fb0 0%, transparent 60%),
-    linear-gradient(160deg, var(--ink-deep) 0%, var(--ink-deep-2) 100%);
-  box-shadow: var(--shadow-raise-ink);
-}
-.premium-hero::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(180deg, #ffffff14 0%, transparent 38%);
-  pointer-events: none;
-}
 .premium-row {
   transition: transform 0.25s var(--ease);
 }
@@ -1190,17 +1127,6 @@
   .premium-row:hover {
     transform: translateY(-1px);
   }
-}
-
-/* Facts and text inside the dark hero read as light-on-ink. */
-.premium-hero dt {
-  color: #ffffffb8;
-}
-.premium-hero dd {
-  color: #fff;
-}
-.premium-hero .hero-note {
-  color: #ffffffb3;
 }
 
 /*

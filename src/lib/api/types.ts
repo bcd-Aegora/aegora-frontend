@@ -33,4 +33,13 @@ export type ApiSettlePayment = Schemas["SettlePaymentDto"];
 export type ApiTransaction = Schemas["TransactionResponseDto"];
 export type TransactionStatus = ApiTransaction["status"];
 
+export type ApiProvider = Schemas["ProviderResponseDto"];
+export type ApiPaidService = Schemas["PaidServiceResponseDto"];
+export type ProviderStatus = ApiProvider["status"];
+export type ServiceStatus = ApiPaidService["status"];
+
+export type ApiReceipt = Schemas["ReceiptResponseDto"];
+export type ApiAuditTimeline = Schemas["AuditTimelineResponseDto"];
+export type ApiIncident = Schemas["IncidentResponseDto"];
+
 export type ApiErrorBody = Schemas["ApiErrorResponseDto"];

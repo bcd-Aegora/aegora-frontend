@@ -12,7 +12,7 @@ export type ActivityPoint = {
 };
 
 const FILL: Record<Decision, string> = {
-  ALLOW: "bg-[linear-gradient(180deg,#5cc6e0_0%,#1a8fb0_100%)]",
+  ALLOW: "bg-[linear-gradient(180deg,#4bb59f_0%,#127562_100%)]",
   REVIEW: "bg-[linear-gradient(180deg,#f3c658_0%,#c48a12_100%)]",
   BLOCK: "bg-[linear-gradient(180deg,#f0787c_0%,#d93f45_100%)]",
 };

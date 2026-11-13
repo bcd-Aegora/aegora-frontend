@@ -30,6 +30,8 @@ export type ReasonCode =
   | "MONTHLY_BUDGET_EXCEEDED"
   | "VELOCITY_LIMIT_EXCEEDED"
   | "DUPLICATE_REQUEST"
+  | "REPEATED_FAILURES"
+  | "INCIDENT_ACTIVE"
   | "APPROVAL_REQUIRED"
   | "ALLOW_WITHIN_POLICY";
 
@@ -45,7 +47,12 @@ export const REASON_COPY: Record<ReasonCode, string> = {
   DAILY_BUDGET_EXCEEDED: "The agent's daily budget would be exceeded.",
   MONTHLY_BUDGET_EXCEEDED: "The agent's monthly budget would be exceeded.",
   VELOCITY_LIMIT_EXCEEDED: "Too many requests in a short window.",
-  DUPLICATE_REQUEST: "An identical request was already paid. Retries must not pay twice.",
+  DUPLICATE_REQUEST:
+    "An identical payment intent was already submitted. Replay with the same idempotency key; a new key is treated as duplicate/replay.",
+  REPEATED_FAILURES:
+    "Too many failed settlements recently. Payments are blocked until the failure rate cools down.",
+  INCIDENT_ACTIVE:
+    "An operational incident is active for this agent or workspace. Payments are blocked until it is cleared.",
   APPROVAL_REQUIRED: "The amount is above the approval threshold.",
   ALLOW_WITHIN_POLICY: "Every rule in the policy passed.",
 };
