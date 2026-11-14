@@ -61,7 +61,7 @@ Three steps ticking from real data, each linking to where to do it: an agent exi
 
 ### Agents page
 
-Gets the per-agent "settled today" bar that left Home. The calculation moves to a shared helper `spentTodayByAgent` (+ test, extracted from Home), and the Agents page loads the ledger for it. If the ledger fails to load, the bars are replaced by a "Couldn't load today's spend" note on that page; agents still list.
+No change in this slice. Agent cards already show today's budget use through `AgentSpend` (demo) and the agent detail page (live), and the live list deliberately defers to the detail page rather than fetching the ledger. Removing "Your agents" from Home therefore loses only a duplicate; adding a ledger fetch to the Agents list is left to a later slice. (This replaces the earlier idea of moving the bars, which assumed they did not exist there.)
 
 ## 5. Visual rules applied locally
 
@@ -76,7 +76,7 @@ Home components use: 12px panels, 8px controls, 1px borders, no frosted glass, s
 | No agents | Checklist leads; attention and chart omitted |
 | Policies failed | Warning line; no "Nothing needs you" claim |
 | Demo mode | "Sample data, no funds sent" label kept |
-| Role | Links only to pages the role can open (nav permissions); UX only |
+| Role | The route passes `role`; attention and checklist links appear only for pages the role can open (`can(role, ...)`), UX only |
 
 ## 7. Units
 
@@ -86,16 +86,14 @@ Home components use: 12px panels, 8px controls, 1px borders, no frosted glass, s
 | `transactions/decisionLine.ts` (+ test) | `buildDecisionLine(tx)` |
 | `dashboard/buildAttention.ts` (+ test) | Attention items incl. expiry and 80% budget |
 | `dashboard/firstRunSteps.ts` (+ test) | Checklist state |
-| `agents/spentTodayByAgent.ts` (+ test) | Shared spend helper |
 | `dashboard/OverviewPage.tsx` | Compose; fetch; shrink |
-| `agents/AgentsPage.tsx` | Settled-today bar |
 | `transactions/RecentRequests.tsx` | Rows with decision lines |
 
 ## 8. Testing
 
-- Unit: `buildDecisionLine` for every outcome (SETTLED with and without receipt, AWAITING_APPROVAL, APPROVED_SETTLING, REJECTED, EXPIRED, REFUSED/BLOCK); `buildAttention` (each source, expiry boundary at exactly 7 days, 80% boundary, expired policy, missing expiry, zero budget); `firstRunSteps`; `spentTodayByAgent` (agentId vs name match, asset filter).
+- Unit: `buildDecisionLine` for every outcome (SETTLED with and without receipt, AWAITING_APPROVAL, APPROVED_SETTLING, REJECTED, EXPIRED, REFUSED/BLOCK); `buildAttention` (each source, expiry boundary at exactly 7 days, 80% boundary, expired policy, missing expiry, zero budget); `firstRunSteps`; the 80% rule matching by agentId or name and filtering by asset and network.
 - Existing suite, typecheck, lint, build.
-- Browser, live: Home order; decision lines on rows; checklist on an empty workspace; attention with a paused agent; policies-failed warning (simulate by a failing call); Agents page bars. Demo mode renders. Layouts at 360, 390, 768 and 1024px with no new horizontal page scroll (the known `term-tip` overflow is pre-existing). `FigureStrip` looks right on Approvals, Policies and Services.
+- Browser, live: Home order; decision lines on rows; checklist on an empty workspace; attention with a paused agent; policies-failed warning (simulate by a failing call); Demo mode renders. Layouts at 360, 390, 768 and 1024px with no new horizontal page scroll (the known `term-tip` overflow is pre-existing). `FigureStrip` looks right on Approvals, Policies and Services.
 
 ## 9. Out of scope
 
