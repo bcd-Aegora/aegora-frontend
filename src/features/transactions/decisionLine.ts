@@ -17,7 +17,7 @@ const NO_FUNDS = "No funds moved";
  * cannot confirm is "unknown", never "done". Display only: the backend decided the payment.
  */
 export function buildDecisionLine(tx: Transaction): DecisionLineStep[] {
-  const steps: DecisionLineStep[] = [
+  return [
     { id: "request", label: "Request", state: "done" },
     { id: "policy", label: `Policy v${tx.policyVersion}`, state: "done" },
     { id: "decision", label: DECISION_LABEL[tx.decision], state: "done" },
@@ -25,7 +25,6 @@ export function buildDecisionLine(tx: Transaction): DecisionLineStep[] {
     settlementStep(tx),
     receiptStep(tx),
   ];
-  return steps;
 }
 
 function approvalStep(tx: Transaction): DecisionLineStep {

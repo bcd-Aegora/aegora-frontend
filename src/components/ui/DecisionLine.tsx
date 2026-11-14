@@ -32,7 +32,7 @@ export function DecisionLine({ steps, label = "How far this request got" }: { st
           <span className={step.state === "skipped" || step.state === "unknown" ? "text-brand-muted" : "text-ink"}>
             {step.label}
             {step.note ? <span className="text-brand-muted"> · {step.note}</span> : null}
-            <span className="sr-only"> ({WORD[step.state]})</span>
+            {step.note ? null : <span className="sr-only"> ({WORD[step.state]})</span>}
           </span>
         </li>
       ))}
