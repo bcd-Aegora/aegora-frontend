@@ -613,8 +613,8 @@ export function firstRunSteps(input: {
     { id: "policy", label: "Set a spending rule for it", href: "/policies", state: policyState },
     {
       id: "request",
-      label: "Send a test payment request and see it in Payments",
-      href: "/developers",
+      label: "Send a test payment request from your agent and see it in Payments",
+      href: "/transactions",
       state: requestCount > 0 ? "done" : "todo",
     },
   ];
@@ -716,7 +716,7 @@ Demo data: `policies: INITIAL_POLICIES`, `policyFailures: 0`, `now: new Date(`${
 
 - [ ] **Step 3: Compute.** Remove the hero/budget-bar, spend-by-agent, `spendTrail`, `degraded` inline attention building. Keep `today`, `settled`, `settledTotals`, `points`, `chartAsset`, `asOf`. Build attention with `buildAttention({ now, day, agents, pendingCount: pending.length, agentIncidents: incidents.filter(i => i.status === "ACTIVE" && i.agentId !== null).map(i => ({ id: i.id, agentId: i.agentId as string, summary: i.summary })), degradedProviders: [...new Set(services.filter(s => s.health !== "HEALTHY" || s.apiStatus === "PAUSED").map(s => s.providerName))], transactions, policies })`. Compute `agentsWithActivePolicy = policyFailures > 0 ? null : policies.filter(p => p.versions.some(v => v.status === "ACTIVE")).length` and `steps = firstRunSteps({ agentCount: agents.length, agentsWithActivePolicy, requestCount: transactions.length })`.
 
-- [ ] **Step 4: Render** (single column, `space-y-8`), using `can(role, perm)` from `@/lib/auth/permissions` for `canLink` and for attention links (`/approvals` needs `APPROVALS_READ`, `/agents*` `AGENTS_READ`, `/policies` `POLICIES_READ`, `/services*` `PROVIDERS_READ`, `/developers` `PREFLIGHT_RUN`; otherwise render the CTA as plain text-less: omit the link and show the sentence only):
+- [ ] **Step 4: Render** (single column, `space-y-8`), using `can(role, perm)` from `@/lib/auth/permissions` for `canLink` and for attention links (`/approvals` needs `APPROVALS_READ`, `/agents*` `AGENTS_READ`, `/policies` `POLICIES_READ`, `/services*` `PROVIDERS_READ`, `/transactions` `PAYMENTS_READ`; otherwise render the CTA as plain text-less: omit the link and show the sentence only):
   1. `PageHeader title="Overview" description="What needs you, and what your agents asked to pay today."` (no `next`).
   2. A muted line: `As of {asOf} UTC (latest request) · Live workspace data | Sample data, no funds sent`.
   3. Needs attention: when `attention.length > 0`, a `section` with heading "Needs attention" and a `{n} open` badge; panel `rounded-xl border border-ink/10 bg-white shadow-[0_1px_2px_#192b7814]`, rows `flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5`, text `text-sm`, CTA as a `Link` styled `inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold text-brand-indigo underline underline-offset-2` with no arrow glyph. Each row has a small "!" mark plus the sr-only word "Needs attention".
