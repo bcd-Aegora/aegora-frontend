@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Card, DecisionBadge, StatusBadge } from "@/components/ui";
+import { Card, DecisionBadge, DecisionLine, StatusBadge } from "@/components/ui";
 import type { Decision } from "@/lib/domain/decision";
 import { formatAmount, formatUtc } from "@/lib/format";
+import { buildDecisionLine } from "./decisionLine";
 import { OUTCOME_LABEL, OUTCOME_TONE } from "./outcome";
 import type { Transaction } from "./types";
 
@@ -55,6 +56,9 @@ export function RequestRow(
             <span className="hidden 2xl:inline-flex">
               <StatusBadge tone={OUTCOME_TONE[tx.outcome]}>{OUTCOME_LABEL[tx.outcome]}</StatusBadge>
             </span>
+          </div>
+          <div className="basis-full pl-12">
+            <DecisionLine steps={buildDecisionLine(tx)} />
           </div>
         </Link>
       </li>
