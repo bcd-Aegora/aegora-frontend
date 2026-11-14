@@ -28,7 +28,7 @@ export function mapCatalogToServices(
       health: "HEALTHY",
       successRate: formatSuccessRate(row.settledCount, row.failedCount),
       allowed: row.status === "ACTIVE",
-      coveredByPolicy: true,
+      // Policy coverage is per agent and decided by the backend; the catalog does not claim it.
       externalKey: row.externalKey,
       payTo: row.payTo,
       apiStatus: row.status,

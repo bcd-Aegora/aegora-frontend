@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { Button, Monogram, ROW_INTERACTIVE, ROW_SURFACE, StatusBadge } from "@/components/ui";
 import { formatAmount } from "@/lib/format";
 import { HEALTH_LABEL, HEALTH_TONE, VERIFICATION_LABEL, VERIFICATION_TONE } from "./statusStyles";
+import { isUncovered } from "./serviceListing";
 import type { Service } from "./types";
 
 /** Six columns on desktop; on mobile the row stacks and the price and network move under the name. */
@@ -17,7 +18,7 @@ type Props = {
 export function ServiceRow({ service, onOpen }: Props) {
   /* The action button is the focus target, so a drawer that closes can return focus to it. */
   const actionRef = useRef<HTMLButtonElement>(null);
-  const uncovered = service.allowed && !service.coveredByPolicy;
+  const uncovered = isUncovered(service);
 
   return (
     <li
