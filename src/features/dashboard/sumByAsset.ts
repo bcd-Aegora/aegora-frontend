@@ -12,8 +12,11 @@ export function sumByAsset(items: readonly { amount: string; asset: string }[]):
   return [...totals.entries()];
 }
 
-/** "12.50 USDC", or "12.50 USDC + 3.00 DAI" when several assets are present. */
-export function formatTotals(totals: readonly [string, number][], fallbackAsset: string): string {
-  if (totals.length === 0) return `0.00 ${fallbackAsset}`;
+/**
+ * "12.50 USDC", or "12.50 USDC + 3.00 DAI" when several assets are present. With nothing summed it
+ * reports zero in `fallbackAsset` (an asset the workspace really uses), or "—" when there is none.
+ */
+export function formatTotals(totals: readonly [string, number][], fallbackAsset: string | null): string {
+  if (totals.length === 0) return fallbackAsset ? `0.00 ${fallbackAsset}` : "—";
   return totals.map(([asset, total]) => `${total.toFixed(2)} ${asset}`).join(" + ");
 }

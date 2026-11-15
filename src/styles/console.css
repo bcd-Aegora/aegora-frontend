@@ -883,55 +883,6 @@
   letter-spacing: 0.05em;
 }
 
-.console-backdrop .console-overview-hero {
-  position: relative;
-  overflow: hidden;
-  border: 1px solid transparent;
-  border-radius: 28px;
-  background:
-    linear-gradient(155deg, #ffffff 0%, #f6f9ff 48%, #eef2ff 100%) padding-box,
-    linear-gradient(135deg, #7fdff5cc, #cab2f6cc 48%, #9eb4f8cc) border-box;
-  box-shadow:
-    inset 0 1px 0 #fffffff5,
-    0 4px 10px #192b7810,
-    0 34px 70px -28px #192b7870;
-}
-
-.console-backdrop .console-overview-hero::before {
-  content: "";
-  position: absolute;
-  inset: auto -10% -35% 35%;
-  height: 70%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, #cab2f633, transparent 72%);
-  pointer-events: none;
-}
-
-.console-backdrop .console-overview-hero::after {
-  content: "";
-  position: absolute;
-  width: 9rem;
-  height: 9rem;
-  right: 8%;
-  top: -2.5rem;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 35% 30%, #ffffffee, transparent 28%),
-    radial-gradient(circle at 50% 50%, #a4e8f688, #cab2f655 55%, transparent 70%);
-  filter: blur(0.5px);
-  opacity: 0.85;
-  pointer-events: none;
-}
-
-.console-backdrop .console-overview-summary {
-  border-top: 1px solid var(--console-line-soft);
-  padding-top: 1.5rem;
-}
-
-.console-backdrop .console-overview .rise {
-  animation: none;
-}
-
 .console-backdrop .console-main {
   position: relative;
 }
@@ -984,13 +935,6 @@
   outline-offset: 3px;
 }
 
-@media (min-width: 1280px) {
-  .console-backdrop .console-overview-summary {
-    border-top: 0;
-    padding-top: 0;
-  }
-}
-
 @media (max-width: 639px) {
   .console-backdrop .ui-stat {
     padding: 1rem;
@@ -998,19 +942,6 @@
 
   .console-backdrop .ui-stat svg {
     max-width: 3rem;
-  }
-
-  .console-backdrop .console-overview-hero {
-    border-radius: 22px;
-    padding: 1.15rem;
-  }
-
-  .console-backdrop .console-overview-hero::after {
-    width: 5.5rem;
-    height: 5.5rem;
-    right: 4%;
-    top: -1.5rem;
-    opacity: 0.55;
   }
 
   .console-backdrop :is(th, td) {
@@ -1032,48 +963,6 @@
 
   .console-backdrop .console-topbar {
     background: #ffffff;
-  }
-}
-
-/* ---------- Overview polish ---------- */
-
-/* A calm pulse on the status dot while payments wait. Static under reduced motion. */
-@keyframes overview-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 #c48a1259; }
-  50% { box-shadow: 0 0 0 5px #c48a1200; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .console-backdrop .overview-pulse {
-    animation: overview-pulse 2.2s var(--ease) infinite;
-  }
-}
-
-/* Whole attention row is the link; the pill is its visual button. */
-.console-backdrop .attention-row {
-  transition: background-color 0.2s var(--ease);
-}
-.console-backdrop .attention-row:hover {
-  background: #fff8dd99;
-}
-
-/* KPI strip: numbers get a quiet lift on hover so each tile reads as a target. */
-.console-backdrop .console-overview .ui-stat {
-  transition: background-color 0.2s var(--ease);
-}
-.console-backdrop .console-overview a.ui-stat:hover {
-  background: #ffffffb3;
-}
-
-/* How it works: a hairline joins the three steps on wide screens. */
-@media (min-width: 768px) {
-  .console-backdrop .how-step:not(:last-child)::after {
-    content: "";
-    position: absolute;
-    top: 2.2rem;
-    right: -0.75rem;
-    width: 0.75rem;
-    height: 1px;
-    background: linear-gradient(90deg, #b3c6fb, #cab2f6);
   }
 }
 
@@ -1171,8 +1060,7 @@
 .console-backdrop .console-topbar {
   box-shadow: 0 14px 30px -24px #192b7840;
 }
-.console-backdrop .console-rail-footer,
-.console-backdrop .console-overview-summary {
+.console-backdrop .console-rail-footer {
   border-top-color: transparent;
 }
 .console-backdrop .ui-stat,

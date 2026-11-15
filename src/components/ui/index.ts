@@ -3,6 +3,7 @@ export { Card, SectionHeading } from "./Card";
 export { CheckboxField } from "./CheckboxField";
 export { CountUp } from "./CountUp";
 export { DecisionBadge } from "./DecisionBadge";
+export { DecisionLine } from "./DecisionLine";
 export { EmptyState } from "./EmptyState";
 export { Drawer } from "./Drawer";
 export { Facts } from "./Facts";
