@@ -31,7 +31,7 @@
 - Consumes: `PolicyRules` from `./types` (`dailyBudget, perTxMax, approvalThreshold, asset, network, providerRule, categories, velocityLimit, expiresAt`, all strings; `expiresAt` is an ISO string or `""`).
 - Produces: `describePolicy(rules: PolicyRules): string`; `formatPolicyDate(iso: string): string | null` (UTC, `31 Dec 2026`, `null` when empty or unparseable), reused by Task 2.
 
-- [ ] **Step 1: Write the failing test** `describePolicy.test.ts`
+- [x] **Step 1: Write the failing test** `describePolicy.test.ts`
 
 ```ts
 import assert from "node:assert/strict";
@@ -85,9 +85,9 @@ test("formatPolicyDate is UTC day-month-year, or null", () => {
 });
 ```
 
-- [ ] **Step 2: Run to verify it fails.** `npx tsx --test src/features/policies/describePolicy.test.ts` — expect FAIL (module not found).
+- [x] **Step 2: Run to verify it fails.** `npx tsx --test src/features/policies/describePolicy.test.ts` — expect FAIL (module not found).
 
-- [ ] **Step 3: Implement** `describePolicy.ts`
+- [x] **Step 3: Implement** `describePolicy.ts`
 
 ```ts
 import type { PolicyRules } from "./types";
@@ -129,7 +129,7 @@ export function describePolicy(rules: PolicyRules): string {
 }
 ```
 
-- [ ] **Step 4: Run test; expect PASS.** Then `npx tsc --noEmit 2>&1 | grep "^src"` (no output) and `npx eslint src/features/policies`.
+- [x] **Step 4: Run test; expect PASS.** Then `npx tsc --noEmit 2>&1 | grep "^src"` (no output) and `npx eslint src/features/policies`.
 
 - [ ] **Step 5: Commit.** Restore tsbuildinfo/next-env, then
 `git add src/features/policies/describePolicy*.ts && git commit -m "feat(policies): describe a policy's rules in plain language"`
@@ -145,7 +145,7 @@ export function describePolicy(rules: PolicyRules): string {
 - Consumes: `PolicyVersion`, `PolicyRules` from `./types`; `formatPolicyDate` from `./describePolicy`.
 - Produces: `type RuleChange = { key: keyof PolicyRules; label: string; before: string; after: string }`; `diffPolicyVersions(older: PolicyVersion, newer: PolicyVersion): RuleChange[]`.
 
-- [ ] **Step 1: Write the failing test** `diffPolicyVersions.test.ts`
+- [x] **Step 1: Write the failing test** `diffPolicyVersions.test.ts`
 
 ```ts
 import assert from "node:assert/strict";
@@ -215,9 +215,9 @@ test("changing the asset is its own change, and money uses each version's own as
 });
 ```
 
-- [ ] **Step 2: Run to verify it fails.** `npx tsx --test src/features/policies/diffPolicyVersions.test.ts`
+- [x] **Step 2: Run to verify it fails.** `npx tsx --test src/features/policies/diffPolicyVersions.test.ts`
 
-- [ ] **Step 3: Implement** `diffPolicyVersions.ts`
+- [x] **Step 3: Implement** `diffPolicyVersions.ts`
 
 ```ts
 import { formatPolicyDate } from "./describePolicy";
@@ -257,7 +257,7 @@ export function diffPolicyVersions(older: PolicyVersion, newer: PolicyVersion): 
 }
 ```
 
-- [ ] **Step 4: Run test; expect PASS.** `npx tsc --noEmit 2>&1 | grep "^src"` (none), `npx eslint src/features/policies`.
+- [x] **Step 4: Run test; expect PASS.** `npx tsc --noEmit 2>&1 | grep "^src"` (none), `npx eslint src/features/policies`.
 
 - [ ] **Step 5: Commit.** Restore tsbuildinfo/next-env, then
 `git add src/features/policies/diffPolicyVersions*.ts && git commit -m "feat(policies): diff two policy versions field by field"`
@@ -274,7 +274,7 @@ export function diffPolicyVersions(older: PolicyVersion, newer: PolicyVersion): 
 - Consumes: `diffPolicyVersions`, `describePolicy`, `PolicyVersion`.
 - Produces: `PolicyChanges({ older, newer }: { older: PolicyVersion | undefined; newer: PolicyVersion })`.
 
-- [ ] **Step 1: Component** `PolicyChanges.tsx`
+- [x] **Step 1: Component** `PolicyChanges.tsx`
 
 ```tsx
 import { diffPolicyVersions } from "./diffPolicyVersions";
@@ -309,7 +309,7 @@ export function PolicyChanges({ older, newer }: { older: PolicyVersion | undefin
 }
 ```
 
-- [ ] **Step 2: Edit `PolicyCard.tsx`.** Add imports `import { describePolicy } from "./describePolicy";` and `import { PolicyChanges } from "./PolicyChanges";`. Directly after the `Facts` block for `!isFirst` (the `<div className="mt-4"><Facts .../></div>` block) add:
+- [x] **Step 2: Edit `PolicyCard.tsx`.** Add imports `import { describePolicy } from "./describePolicy";` and `import { PolicyChanges } from "./PolicyChanges";`. Directly after the `Facts` block for `!isFirst` (the `<div className="mt-4"><Facts .../></div>` block) add:
 
 ```tsx
 {!isFirst ? (
@@ -323,7 +323,7 @@ export function PolicyChanges({ older, newer }: { older: PolicyVersion | undefin
 ```
 In the version-history `older.map(...)`, change the callback signature to `(version, index) =>` and, after the existing `<p className="mt-1 text-xs ...">` line inside each `<li>`, add `<div className="mt-2"><PolicyChanges older={older[index + 1]} newer={version} /></div>`. Change nothing else (editing form, hash line, notices stay).
 
-- [ ] **Step 3: Verify.** `npx tsc --noEmit 2>&1 | grep "^src"` (none), `npx eslint src/features/policies`, `npm test` (all pass). Confirm `PolicyDrawer` and `PoliciesPage` still compile unchanged.
+- [x] **Step 3: Verify.** `npx tsc --noEmit 2>&1 | grep "^src"` (none), `npx eslint src/features/policies`, `npm test` (all pass). Confirm `PolicyDrawer` and `PoliciesPage` still compile unchanged.
 
 - [ ] **Step 4: Commit.** Restore tsbuildinfo/next-env, then
 `git add src/features/policies && git commit -m "feat(policies): show a plain-language summary and version changes in the policy drawer"`
