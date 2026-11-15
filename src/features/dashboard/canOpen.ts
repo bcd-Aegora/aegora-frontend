@@ -8,6 +8,7 @@ function permissionFor(href: string): WorkspacePermission | null {
   if (path === "/policies") return P.POLICIES_READ;
   if (path === "/services" || path.startsWith("/services/")) return P.PROVIDERS_READ;
   if (path === "/transactions") return P.PAYMENTS_READ;
+  if (path === "/developers") return P.PREFLIGHT_RUN;
   return null;
 }
 
