@@ -71,3 +71,8 @@ test("decision label names the decision in words", () => {
   assert.equal(buildDecisionLine(tx({ decision: "REVIEW" }))[2].label, "Held for review");
   assert.equal(buildDecisionLine(tx({ decision: "BLOCK" }))[2].label, "Blocked");
 });
+
+test("a row with no recorded policy version shows the policy step as unknown, not v0", () => {
+  const policy = buildDecisionLine(tx({ policyVersion: 0 }))[1];
+  assert.deepEqual([policy.label, policy.state, policy.note], ["Policy", "unknown", "Not recorded"]);
+});

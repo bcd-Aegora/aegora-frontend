@@ -19,12 +19,19 @@ const NO_FUNDS = "No funds moved";
 export function buildDecisionLine(tx: Transaction): DecisionLineStep[] {
   return [
     { id: "request", label: "Request", state: "done" },
-    { id: "policy", label: `Policy v${tx.policyVersion}`, state: "done" },
+    policyStep(tx),
     { id: "decision", label: DECISION_LABEL[tx.decision], state: "done" },
     approvalStep(tx),
     settlementStep(tx),
     receiptStep(tx),
   ];
+}
+
+/** The mapper turns a missing policy version into 0, so 0 means the ledger did not record one. */
+function policyStep(tx: Transaction): DecisionLineStep {
+  const id = "policy" as const;
+  if (tx.policyVersion > 0) return { id, label: `Policy v${tx.policyVersion}`, state: "done" };
+  return { id, label: "Policy", state: "unknown", note: "Not recorded" };
 }
 
 function approvalStep(tx: Transaction): DecisionLineStep {
