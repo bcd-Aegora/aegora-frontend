@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { ApiClient } from "@/lib/api/client";
 import { mapApiApproval } from "./mapApiApproval";
-import { replaceApprovals, setApprovalsFailed } from "./approvalsStore";
+import { replaceApprovals, resetApprovals, setApprovalsFailed } from "./approvalsStore";
 
 /**
  * Loads the workspace approval queue once per console session so Overview,
@@ -14,6 +14,7 @@ export function ApprovalsSync({ workspaceId }: { workspaceId: string }) {
     const api = new ApiClient({ workspaceId });
     if (!api.isConfigured()) return;
     let cancelled = false;
+    resetApprovals();
     (async () => {
       try {
         await api.bootstrapDemo();
