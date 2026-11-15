@@ -156,7 +156,12 @@ export function OverviewPage({
       decision: tx.decision,
       label: `${tx.agentName} to ${tx.providerName}`,
     }));
-  const chartAsset = today[0]?.asset ?? "USDC";
+  const chartAsset = today[0]?.asset ?? "";
+  // Zero is only worded in an asset the workspace has actually used; with no ledger rows, "—".
+  const latestRow = transactions.reduce<Transaction | null>(
+    (best, tx) => (!best || tx.requestedAt > best.requestedAt ? tx : best),
+    null,
+  );
   const latest = points[points.length - 1]?.at;
   const asOf = latest
     ? new Date(latest).toLocaleString("en-US", {
@@ -290,15 +295,15 @@ export function OverviewPage({
 
       {policyFailures > 0 ? (
         <Notice tone="warning">
-          Couldn&apos;t check budgets and expiry for {policyFailures} agent{policyFailures === 1 ? "" : "s"}. Other
-          items above are still accurate.
+          Couldn&apos;t check budgets and expiry for {policyFailures} agent{policyFailures === 1 ? "" : "s"}.{" "}
+          {attention.length > 0 ? "Other items above are still accurate." : "Other checks loaded."}
         </Notice>
       ) : null}
 
       <FigureStrip
         items={[
           { label: "Active agents", value: activeAgents },
-          { label: "Spent today", value: formatTotals(settledTotals, chartAsset) },
+          { label: "Spent today", value: formatTotals(settledTotals, latestRow?.asset ?? null) },
           { label: "Waiting for approval", value: approvalsKnown ? approvals.pending.length : "—" },
           { label: "Requests today", value: today.length },
         ]}

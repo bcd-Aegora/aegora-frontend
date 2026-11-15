@@ -72,7 +72,9 @@ export function buildAttention(input: AttentionInput): AttentionItem[] {
     });
   }
 
+  const revoked = new Set(agents.filter((a) => a.status === "REVOKED").map((a) => a.id));
   for (const policy of policies) {
+    if (revoked.has(policy.agentId)) continue;
     const active = policy.versions.find((v) => v.status === "ACTIVE");
     if (!active) continue;
     const rules = active.rules;

@@ -133,3 +133,15 @@ test("budget: an exact 80% built from float sums is still flagged and reads 80%"
   assert.equal(items.length, 1);
   assert.match(items[0].text, /settled 80% of/);
 });
+
+test("revoked agents get no expiry or budget items", () => {
+  const rules = { dailyBudget: "1.00", asset: "USDC", network: "eip155:84532", expiresAt: "2026-11-01T00:00:00Z" };
+  const items = buildAttention(
+    input({
+      agents: [{ ...agent, status: "REVOKED" }],
+      policies: [policyWith(rules)],
+      transactions: [settled("0.9", { asset: "USDC", network: "eip155:84532" })],
+    }),
+  );
+  assert.deepEqual(items, []);
+});

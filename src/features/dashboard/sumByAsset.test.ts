@@ -14,4 +14,5 @@ test("never adds different assets together", () => {
 
 test("an empty list reads as zero in the fallback asset", () => {
   assert.equal(formatTotals(sumByAsset([]), "USDC"), "0.00 USDC");
+  assert.equal(formatTotals(sumByAsset([]), null), "—");
 });
