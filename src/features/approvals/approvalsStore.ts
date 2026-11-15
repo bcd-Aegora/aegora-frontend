@@ -10,16 +10,19 @@ import type { ApprovalRequest } from "./types";
  * on the queue within one session. When the API is configured, ApprovalsPage
  * replaces this state with live rows after bootstrap.
  */
-let state: readonly ApprovalRequest[] = INITIAL_APPROVALS;
-
 export type ApprovalsLoad = "idle" | "ready" | "failed";
+
+const LIVE = new ApiClient({ workspaceId: "ws_demo" }).isConfigured();
+
+/** Live mode starts empty: the sample rows are demo data and must never stand in for the real queue. */
+let state: readonly ApprovalRequest[] = LIVE ? [] : INITIAL_APPROVALS;
 
 /**
  * Whether `state` is real. Demo mode has nothing to fetch, so the mock rows are the data. In live
  * mode the rows stay as they were for existing consumers, but nothing is known until a load lands.
  * isConfigured() reads a build-time env var, so server and client agree.
  */
-let load: ApprovalsLoad = new ApiClient({ workspaceId: "ws_demo" }).isConfigured() ? "idle" : "ready";
+let load: ApprovalsLoad = LIVE ? "idle" : "ready";
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -36,6 +39,14 @@ function subscribe(listener: () => void) {
 export function replaceApprovals(next: readonly ApprovalRequest[]) {
   state = next;
   load = "ready";
+  emit();
+}
+
+/** Forget what was loaded (workspace change or a fresh sync). Live only: demo rows are always valid. */
+export function resetApprovals() {
+  if (!LIVE) return;
+  state = [];
+  load = "idle";
   emit();
 }
 
@@ -73,12 +84,24 @@ export function upsertApproval(row: ApprovalRequest) {
   emit();
 }
 
+const NONE: readonly ApprovalRequest[] = [];
+
+/** Rows people may see: nothing until the queue is known, so unknown never shows stale or sample rows. */
+export function visibleRows(rows: readonly ApprovalRequest[], status: ApprovalsLoad): readonly ApprovalRequest[] {
+  return status === "ready" ? rows : NONE;
+}
+
+function useLoadStatus(): ApprovalsLoad {
+  return useSyncExternalStore(subscribe, () => load, () => SERVER_LOAD);
+}
+
 export function useApprovals(): readonly ApprovalRequest[] {
-  return useSyncExternalStore(
+  const rows = useSyncExternalStore(
     subscribe,
     () => state,
-    () => INITIAL_APPROVALS,
+    () => NONE,
   );
+  return visibleRows(rows, useLoadStatus());
 }
 
 export function usePendingApprovals(): readonly ApprovalRequest[] {
@@ -102,6 +125,5 @@ export function pendingFrom(rows: readonly ApprovalRequest[], status: ApprovalsL
 /** Pending approvals plus whether they are known. Not ready means "unknown", never "none". */
 export function usePendingApprovalsState(): PendingApprovalsState {
   const rows = useApprovals();
-  const status = useSyncExternalStore(subscribe, () => load, () => SERVER_LOAD);
-  return pendingFrom(rows, status);
+  return pendingFrom(rows, useLoadStatus());
 }
