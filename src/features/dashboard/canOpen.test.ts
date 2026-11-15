@@ -20,3 +20,9 @@ test("a query string does not change the route permission", () => {
 test("unknown routes are not linked", () => {
   assert.equal(canOpen("owner", "/somewhere-else"), false);
 });
+
+test("Developers is linked only to roles that can run preflight", () => {
+  assert.equal(canOpen("developer", "/developers"), true);
+  assert.equal(canOpen("owner", "/developers"), true);
+  assert.equal(canOpen("reviewer", "/developers"), false);
+});

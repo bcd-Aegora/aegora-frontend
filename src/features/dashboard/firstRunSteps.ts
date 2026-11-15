@@ -19,7 +19,7 @@ export function firstRunSteps(input: {
     {
       id: "request",
       label: "Send a test payment request from your agent and see it in Payments",
-      href: "/transactions",
+      href: "/developers",
       state: requestCount > 0 ? "done" : "todo",
     },
   ];
