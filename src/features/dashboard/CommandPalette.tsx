@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation";
 import { usePendingApprovals } from "@/features/approvals/approvalsStore";
 import { can, WorkspacePermissions } from "@/lib/auth/permissions";
+import { searchGlossary } from "@/lib/domain/searchGlossary";
 import type { SessionRole } from "@/lib/auth/types";
 import { NavIcon } from "./NavIcon";
 import { visibleNav, type NavIconName } from "./nav";
@@ -17,6 +18,10 @@ type Command = {
   keywords: string;
   attention?: boolean;
 };
+
+type Result =
+  | { kind: "page"; id: string; command: Command }
+  | { kind: "glossary"; id: string; term: string; meaning: string };
 
 /** Extra words people might type, so "limits" finds Policies and "ledger" finds Transactions. */
 const KEYWORDS: Record<string, string> = {
@@ -66,10 +71,16 @@ export function CommandPalette({ role }: { role: SessionRole }) {
     ];
   }, [waiting, role]);
 
-  const results = useMemo(() => {
+  const results = useMemo<Result[]>(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return commands;
-    return commands.filter((c) => `${c.label} ${c.hint} ${c.keywords}`.toLowerCase().includes(q));
+    const pages = (q
+      ? commands.filter((c) => `${c.label} ${c.hint} ${c.keywords}`.toLowerCase().includes(q))
+      : commands
+    ).map((command): Result => ({ kind: "page", id: command.id, command }));
+    const terms = searchGlossary(query).map(
+      (hit): Result => ({ kind: "glossary", id: `glossary:${hit.id}`, term: hit.term, meaning: hit.meaning }),
+    );
+    return [...pages, ...terms];
   }, [commands, query]);
 
   const selected = Math.min(index, Math.max(results.length - 1, 0));
@@ -92,10 +103,10 @@ export function CommandPalette({ role }: { role: SessionRole }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [openPalette]);
 
-  const go = (command: Command | undefined) => {
-    if (!command) return;
+  const go = (result: Result | undefined) => {
+    if (!result) return;
     dialog.current?.close();
-    router.push(command.href);
+    if (result.kind === "page") router.push(result.command.href);
   };
 
   return (
@@ -139,7 +150,7 @@ export function CommandPalette({ role }: { role: SessionRole }) {
             aria-expanded="true"
             aria-controls={listId}
             aria-activedescendant={results.length > 0 ? `${listId}-${selected}` : undefined}
-            aria-label="Search pages and actions"
+            aria-label="Search pages and glossary"
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
@@ -165,34 +176,66 @@ export function CommandPalette({ role }: { role: SessionRole }) {
 
         {results.length === 0 ? (
           <p className="px-4 py-8 text-center text-sm text-brand-muted">
-            Nothing matches “{query}”. Try Approvals, Agents or Policies.
+            Nothing matches “{query}”. Try Approvals, Agents, Policies or a word like “policy”.
           </p>
         ) : (
           <ul id={listId} role="listbox" aria-label="Results" className="max-h-80 overflow-y-auto p-2">
-            {results.map((command, i) => (
-              <li
-                key={command.id}
-                id={`${listId}-${i}`}
-                role="option"
-                aria-selected={i === selected}
-                onClick={() => go(command)}
-                onMouseMove={() => setIndex(i)}
-                className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm ${
-                  i === selected ? "bg-brand-lilac-soft text-brand-indigo" : "text-ink"
-                }`}
-              >
-                <span className={command.attention ? "text-warn-ink" : "text-brand-indigo"}>
-                  <NavIcon name={command.icon} />
-                </span>
-                <span className={command.attention ? "font-semibold" : ""}>{command.label}</span>
-                <span className="ml-auto text-xs text-brand-muted">{command.hint}</span>
-              </li>
-            ))}
+            {results.map((result, i) => {
+              const active = i === selected;
+              const base = `flex cursor-pointer gap-3 rounded-lg px-3 text-sm ${
+                active ? "bg-brand-lilac-soft text-brand-indigo" : "text-ink"
+              }`;
+              if (result.kind === "glossary") {
+                return (
+                  <li
+                    key={result.id}
+                    id={`${listId}-${i}`}
+                    role="option"
+                    aria-selected={active}
+                    onClick={() => go(result)}
+                    onMouseMove={() => setIndex(i)}
+                    className={`${base} items-start py-2.5`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand-ice text-xs font-bold text-brand-indigo"
+                    >
+                      ?
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block">
+                        {result.term}
+                        <span className="ml-2 text-xs text-brand-muted">Glossary</span>
+                      </span>
+                      <span className="block text-xs text-brand-muted">{result.meaning}</span>
+                    </span>
+                  </li>
+                );
+              }
+              const command = result.command;
+              return (
+                <li
+                  key={result.id}
+                  id={`${listId}-${i}`}
+                  role="option"
+                  aria-selected={active}
+                  onClick={() => go(result)}
+                  onMouseMove={() => setIndex(i)}
+                  className={`${base} min-h-11 items-center`}
+                >
+                  <span className={command.attention ? "text-warn-ink" : "text-brand-indigo"}>
+                    <NavIcon name={command.icon} />
+                  </span>
+                  <span className={command.attention ? "font-semibold" : ""}>{command.label}</span>
+                  <span className="ml-auto text-xs text-brand-muted">{command.hint}</span>
+                </li>
+              );
+            })}
           </ul>
         )}
 
         <p className="border-t border-ink/5 bg-brand-pearl px-4 py-2 text-xs text-brand-muted">
-          Up and down to move, Enter to open, Esc to close.
+          Up and down to move, Enter to open a page or close a glossary entry, Esc to close.
         </p>
       </dialog>
     </>
