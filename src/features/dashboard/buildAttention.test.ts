@@ -145,3 +145,23 @@ test("revoked agents get no expiry or budget items", () => {
   );
   assert.deepEqual(items, []);
 });
+
+test("every item names its subject so links can be told apart", () => {
+  const items = buildAttention(
+    input({ pendingCount: 1, agents: [{ ...agent, status: "PAUSED" }], degradedProviders: ["Lumen Reports"] }),
+  );
+  assert.deepEqual(
+    items.map((i) => i.subject),
+    ["approvals", "Atlas", "Lumen Reports"],
+  );
+});
+
+test("copy: paused matches the agent page wording and the budget window says UTC", () => {
+  const paused = buildAttention(input({ agents: [{ ...agent, status: "PAUSED" }] }))[0];
+  assert.match(paused.text, /refused until it is resumed/);
+  const rules = { dailyBudget: "10.00", asset: "USDC", network: "eip155:84532" };
+  const budget = buildAttention(
+    input({ policies: [policyWith(rules)], transactions: [settled("9.00", { asset: "USDC", network: "eip155:84532" })] }),
+  )[0];
+  assert.match(budget.text, /daily budget today \(UTC\)\./);
+});

@@ -257,11 +257,11 @@ export function OverviewPage({
                 >
                   !
                 </span>
-                <span className="sr-only">Needs attention</span>
                 <p className="min-w-0 flex-1 basis-64 text-sm leading-snug">{item.text}</p>
                 {canLink(item.href) ? (
                   <Link
                     href={item.href}
+                    aria-label={`${item.cta}: ${item.subject}`}
                     className="inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold text-brand-indigo underline underline-offset-2"
                   >
                     {item.cta}

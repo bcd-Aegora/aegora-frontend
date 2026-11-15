@@ -4,7 +4,14 @@ import type { AgentPolicy } from "@/features/policies/types";
 import type { Transaction } from "@/features/transactions/types";
 import { toNumber } from "@/lib/format";
 
-export type AttentionItem = { id: string; text: string; href: string; cta: string };
+export type AttentionItem = {
+  id: string;
+  text: string;
+  href: string;
+  cta: string;
+  /** Short subject (agent or provider name) so a link can be named apart from its siblings. */
+  subject: string;
+};
 
 export type AttentionInput = {
   now: Date;
@@ -40,6 +47,7 @@ export function buildAttention(input: AttentionInput): AttentionItem[] {
       text: `${name} is frozen: ${asSentence(incident.summary)} Its new payment requests are blocked.`,
       href: `/agents/${incident.agentId}`,
       cta: "Open agent",
+      subject: name,
     });
   }
 
@@ -49,6 +57,7 @@ export function buildAttention(input: AttentionInput): AttentionItem[] {
       text: `${pendingCount} payment${pendingCount === 1 ? " is" : "s are"} waiting for a decision. Nothing settles until someone reviews.`,
       href: "/approvals",
       cta: "Review now",
+      subject: "approvals",
     });
   }
 
@@ -56,9 +65,10 @@ export function buildAttention(input: AttentionInput): AttentionItem[] {
     if (agent.status === "PAUSED") {
       items.push({
         id: `paused-${agent.id}`,
-        text: `${agent.name} is paused. Its payment requests fail closed.`,
+        text: `${agent.name} is paused. Its new payment requests are refused until it is resumed.`,
         href: "/agents",
         cta: "Open agents",
+        subject: agent.name,
       });
     }
   }
@@ -69,6 +79,7 @@ export function buildAttention(input: AttentionInput): AttentionItem[] {
       text: `${name} needs attention. Payments may be paused or fail.`,
       href: `/services?q=${encodeURIComponent(name)}`,
       cta: "Review in catalog",
+      subject: name,
     });
   }
 
@@ -90,6 +101,7 @@ export function buildAttention(input: AttentionInput): AttentionItem[] {
             : `${policy.agentName}'s spending rules (v${active.version}) expire on ${when}. Review them before then.`,
         href: "/policies",
         cta: "Open spending rules",
+        subject: policy.agentName,
       });
     }
 
@@ -109,9 +121,10 @@ export function buildAttention(input: AttentionInput): AttentionItem[] {
       if (spent / budget >= BUDGET_WARN_RATIO - EPS) {
         items.push({
           id: `budget-${policy.agentId}`,
-          text: `${policy.agentName} has settled ${Math.floor((spent / budget) * 100 + EPS)}% of its ${rules.dailyBudget} ${rules.asset} daily budget today.`,
+          text: `${policy.agentName} has settled ${Math.floor((spent / budget) * 100 + EPS)}% of its ${rules.dailyBudget} ${rules.asset} daily budget today (UTC).`,
           href: `/agents/${policy.agentId}`,
           cta: "Open agent",
+          subject: policy.agentName,
         });
       }
     }
