@@ -122,3 +122,14 @@ test("spend matches an agent by id, or by name when the row has no id", () => {
   const row = settled("9.00", { asset: "USDC", network: "eip155:84532", agentId: undefined, agentName: "Atlas" });
   assert.equal(buildAttention(input({ policies: [policyWith(rules)], transactions: [row] })).length, 1);
 });
+
+test("budget: an exact 80% built from float sums is still flagged and reads 80%", () => {
+  const rules = { dailyBudget: "1.00", asset: "USDC", network: "eip155:84532" };
+  const ok = { asset: "USDC", network: "eip155:84532" };
+  assert.notEqual(0.1 + 0.7, 0.8);
+  const items = buildAttention(
+    input({ policies: [policyWith(rules)], transactions: [settled("0.1", ok), settled("0.7", ok)] }),
+  );
+  assert.equal(items.length, 1);
+  assert.match(items[0].text, /settled 80% of/);
+});

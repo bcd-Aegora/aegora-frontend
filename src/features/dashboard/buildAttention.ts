@@ -22,6 +22,8 @@ export type AttentionInput = {
 export const BUDGET_WARN_RATIO = 0.8;
 export const EXPIRY_WARN_DAYS = 7;
 const DAY_MS = 86_400_000;
+/** Absorbs float error from summing decimal amounts (0.1 + 0.7 is 0.7999...). */
+const EPS = 1e-9;
 
 /**
  * What needs a person. Display-only thresholds: the backend decides every payment, so the copy
@@ -102,10 +104,10 @@ export function buildAttention(input: AttentionInput): AttentionItem[] {
             (tx.agentId ? tx.agentId === policy.agentId : tx.agentName === (agent?.name ?? policy.agentName)),
         )
         .reduce((sum, tx) => sum + toNumber(tx.amount), 0);
-      if (spent / budget >= BUDGET_WARN_RATIO) {
+      if (spent / budget >= BUDGET_WARN_RATIO - EPS) {
         items.push({
           id: `budget-${policy.agentId}`,
-          text: `${policy.agentName} has settled ${Math.floor((spent / budget) * 100)}% of its ${rules.dailyBudget} ${rules.asset} daily budget today.`,
+          text: `${policy.agentName} has settled ${Math.floor((spent / budget) * 100 + EPS)}% of its ${rules.dailyBudget} ${rules.asset} daily budget today.`,
           href: `/agents/${policy.agentId}`,
           cta: "Open agent",
         });
