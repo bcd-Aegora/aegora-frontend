@@ -26,7 +26,7 @@ Steps in order: Request, Policy vN, Decision, Approval, Settlement, Receipt. Eac
 | Request | always done |
 | Policy vN | done, label `Policy v{policyVersion}` |
 | Decision | done, label shows ALLOW, REVIEW or BLOCK |
-| Approval | ALLOW: skipped ("Not needed"); REVIEW: `approvedBy` set done, AWAITING_APPROVAL pending, REJECTED failed, EXPIRED failed; BLOCK: skipped |
+| Approval | ALLOW: skipped ("Not needed"); REVIEW: decided from the outcome (SETTLED or APPROVED_SETTLING done, AWAITING_APPROVAL pending, REJECTED failed, EXPIRED failed), not from `approvedBy`, which live rows may not carry; BLOCK: skipped |
 | Settlement | SETTLED done; APPROVED_SETTLING pending; AWAITING_APPROVAL pending; REFUSED, REJECTED, EXPIRED skipped |
 | Receipt | `receiptHash` present done; SETTLED without hash unknown; otherwise skipped |
 
