@@ -22,3 +22,7 @@ test("an unloaded policy count is unknown and never completes the checklist", ()
 test("with no agents the policy step is todo even if the count could not load", () => {
   assert.equal(firstRunSteps({ agentCount: 0, agentsWithActivePolicy: null, requestCount: 0 })[1].state, "todo");
 });
+
+test("agents without any active policy leave the policy step open", () => {
+  assert.equal(firstRunSteps({ agentCount: 2, agentsWithActivePolicy: 0, requestCount: 0 })[1].state, "todo");
+});

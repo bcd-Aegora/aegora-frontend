@@ -35,7 +35,11 @@ export function FirstRunChecklist({
             ) : (
               <span className={step.state === "done" ? "text-brand-muted" : ""}>{step.label}</span>
             )}
-            <span className="sr-only"> ({WORD[step.state]})</span>
+            {step.state === "unknown" ? (
+              <span className="text-xs text-brand-muted">{WORD.unknown}</span>
+            ) : (
+              <span className="sr-only"> ({WORD[step.state]})</span>
+            )}
           </li>
         ))}
       </ol>

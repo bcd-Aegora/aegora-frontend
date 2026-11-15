@@ -57,7 +57,7 @@ The builder is a pure function `buildAttention(input)` in `src/features/dashboar
 
 ### First-run checklist
 
-Three steps ticking from real data, each linking to where to do it: an agent exists (`/agents`); an agent has an active policy (`/policies`); a payment request exists in the ledger (`/developers`, then Payments). The spec's fourth step ("see it in Payments") cannot be distinguished from the third by data, so it is merged. Hidden when all are done. Pure `firstRunSteps(input)` (+ test). AERI may appear only here (spec §6.2 rule 7); otherwise none.
+Three steps ticking from real data, each linking to where to do it: an agent exists (`/agents`); an agent has an active policy (`/policies`); a payment request exists in the ledger (`/transactions`; the Developers page is not on `main` yet, so the step links to Payments). The spec's fourth step ("see it in Payments") cannot be distinguished from the third by data, so it is merged. Hidden when all are done. Pure `firstRunSteps(input)` (+ test). AERI may appear only here (spec §6.2 rule 7); otherwise none.
 
 ### Agents page
 
