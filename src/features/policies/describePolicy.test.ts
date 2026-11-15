@@ -47,3 +47,7 @@ test("formatPolicyDate is UTC day-month-year, or null", () => {
   assert.equal(formatPolicyDate(""), null);
   assert.equal(formatPolicyDate("nope"), null);
 });
+
+test("September is always the three-letter month", () => {
+  assert.equal(formatPolicyDate("2026-09-05T00:00:00Z"), "5 Sep 2026");
+});

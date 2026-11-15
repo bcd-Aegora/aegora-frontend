@@ -113,6 +113,7 @@ export function PolicyCard({
             {!isFirst ? (
               <div className="mt-4 space-y-4">
                 <p className="text-sm leading-relaxed">
+                  <span className="font-semibold">Current rules: </span>
                   {describePolicy(current.rules)}{" "}
                   <span className="text-brand-muted">
                     The backend decides each payment.

@@ -63,3 +63,12 @@ test("changing the asset is its own change, and money uses each version's own as
   const perTx = changes.find((c) => c.key === "perTxMax");
   assert.deepEqual(perTx && [perTx.before, perTx.after], ["10.00 USDC", "10.00 DAI"]);
 });
+
+test("the same expiry day with a different time still shows as a change", () => {
+  const changes = diffPolicyVersions(
+    version(1, { expiresAt: "2026-12-31T10:00:00.000Z" }),
+    version(2, { expiresAt: "2026-12-31T23:59:00.000Z" }),
+  );
+  assert.equal(changes.length, 1);
+  assert.deepEqual([changes[0].before, changes[0].after], ["31 Dec 2026 10:00 UTC", "31 Dec 2026 23:59 UTC"]);
+});

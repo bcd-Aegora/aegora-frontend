@@ -11,7 +11,8 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
 export function formatPolicyDate(iso: string): string | null {
   if (!iso) return null;
   const time = Date.parse(iso);
-  return Number.isNaN(time) ? null : dateFormat.format(new Date(time));
+  // Newer ICU writes "Sept"; keep the three-letter month so the copy is the same everywhere.
+  return Number.isNaN(time) ? null : dateFormat.format(new Date(time)).replace("Sept", "Sep");
 }
 
 /**

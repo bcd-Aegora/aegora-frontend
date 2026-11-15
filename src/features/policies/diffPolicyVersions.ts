@@ -23,12 +23,22 @@ function show(rules: PolicyRules, key: keyof PolicyRules): string {
   return rules[key];
 }
 
+function timeOf(iso: string): string {
+  const time = Date.parse(iso);
+  return Number.isNaN(time) ? iso : `${new Date(time).toISOString().slice(11, 16)} UTC`;
+}
+
 /** Which rule fields differ between two versions. Metadata (note, publisher, hash) is not compared. Display only. */
 export function diffPolicyVersions(older: PolicyVersion, newer: PolicyVersion): RuleChange[] {
   const changes: RuleChange[] = [];
   for (const { key, label } of FIELDS) {
-    const before = show(older.rules, key);
-    const after = show(newer.rules, key);
+    let before = show(older.rules, key);
+    let after = show(newer.rules, key);
+    if (key === "expiresAt" && before === after && older.rules.expiresAt !== newer.rules.expiresAt) {
+      // Same day, different time: show the time so the change is not reported as "note only".
+      before = `${before} ${timeOf(older.rules.expiresAt)}`;
+      after = `${after} ${timeOf(newer.rules.expiresAt)}`;
+    }
     if (before !== after) changes.push({ key, label, before, after });
   }
   return changes;
