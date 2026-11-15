@@ -21,6 +21,7 @@ export function ApprovalsSync({ workspaceId }: { workspaceId: string }) {
         if (!cancelled) replaceApprovals(rows.map(mapApiApproval));
       } catch {
         // Overview / Approvals pages still surface their own load errors.
+        if (!cancelled) setApprovalsFailed();
       }
     })();
     return () => {
