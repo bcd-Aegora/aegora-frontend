@@ -1,7 +1,9 @@
 import type { FormEvent, ReactNode } from "react";
 import { Button, Card, Facts, Field, Notice, StatusBadge, type StatusTone } from "@/components/ui";
 import { formatUtc, shortHash } from "@/lib/format";
+import { describePolicy } from "./describePolicy";
 import { LimitScale } from "./LimitScale";
+import { PolicyChanges } from "./PolicyChanges";
 import { ruleFacts, type Draft, type DraftErrors } from "./policyDraft";
 import type { AgentPolicy, PolicyVersion } from "./types";
 
@@ -109,6 +111,19 @@ export function PolicyCard({
             ) : null}
 
             {!isFirst ? (
+              <div className="mt-4 space-y-4">
+                <p className="text-sm leading-relaxed">
+                  <span className="font-semibold">Current rules: </span>
+                  {describePolicy(current.rules)}{" "}
+                  <span className="text-brand-muted">
+                    The backend decides each payment.
+                  </span>
+                </p>
+                <PolicyChanges older={older[0]} newer={current} />
+              </div>
+            ) : null}
+
+            {!isFirst ? (
               <p className="mt-4 text-xs text-brand-muted">
                 Policy hash <code className="font-mono">{shortHash(current.hash)}</code>
                 {current.anchored
@@ -185,7 +200,7 @@ export function PolicyCard({
                   </span>
                 </summary>
                 <ul className="grid gap-3 border-t border-ink/5 p-3">
-                  {older.map((version) => (
+                  {older.map((version, index) => (
                     <li key={version.version} className="rounded-lg bg-brand-pearl/60 p-3">
                       <p className="text-sm font-semibold">
                         v{version.version}{" "}
@@ -197,6 +212,9 @@ export function PolicyCard({
                         Daily {version.rules.dailyBudget} · per-tx {version.rules.perTxMax} ·
                         review above {version.rules.approvalThreshold} {version.rules.asset}
                       </p>
+                      <div className="mt-2">
+                        <PolicyChanges older={older[index + 1]} newer={version} />
+                      </div>
                     </li>
                   ))}
                 </ul>
