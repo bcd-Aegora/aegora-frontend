@@ -209,6 +209,16 @@ export function OverviewPage({
   const checking = !incidentsReady && !incidentsFailed;
   const activeAgents = agents.filter((a) => a.status === "ACTIVE").length;
 
+  // A new workspace sees the checklist and nothing else: no zeros, no empty chart.
+  if (agents.length === 0) {
+    return (
+      <div className="space-y-8">
+        <PageHeader title="Overview" description="What needs you, and what your agents asked to pay today." />
+        <FirstRunChecklist steps={steps} canLink={canLink} />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8">
       <PageHeader title="Overview" description="What needs you, and what your agents asked to pay today." />
