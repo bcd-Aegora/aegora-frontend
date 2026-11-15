@@ -54,6 +54,7 @@ export function ServicesPage({
   const [registering, setRegistering] = useState(false);
   const [registerBusy, setRegisterBusy] = useState(false);
   const [registerError, setRegisterError] = useState<string | null>(null);
+  const [registerErrorTone, setRegisterErrorTone] = useState<"warning" | "danger">("warning");
   const [query, setQuery] = useState<ListingQuery>(() => parseQuery(searchParams));
   const [openId, setOpenId] = useState<string | null>(() => parseOpenService(searchParams));
   const [feedback, setFeedback] = useState<DrawerFeedback>(null);
@@ -106,10 +107,11 @@ export function ServicesPage({
       setRegistering(false);
       setFeedback({
         tone: "success",
-        text: `${draft.name} registered${draft.verified ? " as verified" : ""}. Add a service before agents can pay it.`,
+        text: `${draft.name} registered${draft.verified ? " as self-declared verified" : ""}. Add a service before agents can pay it.`,
       });
     } catch (error) {
       const failure = describeApiError(error, { mode: "saving", subject: "provider" });
+      setRegisterErrorTone(failure.tone);
       setRegisterError(failure.text);
     } finally {
       setRegisterBusy(false);
@@ -132,10 +134,11 @@ export function ServicesPage({
       setRegistering(false);
       setFeedback({
         tone: "success",
-        text: `${draft.name} added to the catalog. Agents can propose payments when the service is active and policy allows it.`,
+        text: `${draft.name} added to the catalog as Active. Agents can request payments to it now; each payment is still checked against Spending rules. You can pause it from the catalog.`,
       });
     } catch (error) {
       const failure = describeApiError(error, { mode: "saving", subject: "service" });
+      setRegisterErrorTone(failure.tone);
       setRegisterError(failure.text);
     } finally {
       setRegisterBusy(false);
@@ -293,9 +296,11 @@ export function ServicesPage({
       {live && canWrite ? (
         registering ? (
           <RegisterCatalogPanel
-            providers={providers.map((p) => ({ id: p.id, name: p.name }))}
+            providers={providers.map((p) => ({ id: p.id, name: p.name, verified: p.verified }))}
             busy={registerBusy}
             error={registerError}
+            errorTone={registerErrorTone}
+            onDismissError={() => setRegisterError(null)}
             onCreateProvider={createProvider}
             onCreateService={createService}
             onCancel={() => {
@@ -364,7 +369,14 @@ export function ServicesPage({
           }
           action={
             live && canWrite && !registering ? (
-              <Button variant="secondary" onClick={() => setRegistering(true)}>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setFeedback(null);
+                  setRegisterError(null);
+                  setRegistering(true);
+                }}
+              >
                 Register provider or service
               </Button>
             ) : undefined

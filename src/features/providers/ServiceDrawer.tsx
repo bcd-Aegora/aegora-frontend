@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Button, Drawer, Monogram, Notice, StatusBadge } from "@/components/ui";
+import { Button, ButtonLink, Drawer, Monogram, Notice, StatusBadge } from "@/components/ui";
 import { formatAmount } from "@/lib/format";
 import { ProviderReliabilityBlock } from "./ProviderReliabilityBlock";
 import { hasHistory } from "./reliability";
@@ -132,6 +132,13 @@ export function ServiceDrawer({ service, feedback, busy = false, onToggle, onClo
               <span className="font-mono text-xs break-all">{service.endpoint}</span>
             </Detail>
           </dl>
+
+          <ButtonLink
+            variant="secondary"
+            href={`/transactions?q=${encodeURIComponent(service.providerName)}`}
+          >
+            Search payments for {service.providerName}
+          </ButtonLink>
         </div>
 
         <footer
