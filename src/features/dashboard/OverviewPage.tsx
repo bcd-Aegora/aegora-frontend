@@ -188,9 +188,13 @@ export function OverviewPage({
     policies,
   });
 
-  const agentsWithActivePolicy =
-    policyFailures > 0 ? null : policies.filter((p) => p.versions.some((v) => v.status === "ACTIVE")).length;
-  const steps = firstRunSteps({ agentCount: agents.length, agentsWithActivePolicy, requestCount: transactions.length });
+  const agentsWithActivePolicy = policies.filter((p) => p.versions.some((v) => v.status === "ACTIVE")).length;
+  const steps = firstRunSteps({
+    agentCount: agents.length,
+    agentsWithActivePolicy,
+    policyLoadFailures: policyFailures,
+    requestCount: transactions.length,
+  });
   const canLink = (href: string) => canOpen(role, href);
   // A role without approvals:read cannot review the queue, so the queue is not part of "what needs you".
   const approvalsApplicable = canLink("/approvals");
