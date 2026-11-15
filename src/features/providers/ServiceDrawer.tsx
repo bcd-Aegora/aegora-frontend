@@ -2,10 +2,9 @@
 
 import { useState, type ReactNode } from "react";
 import { Button, ButtonLink, Drawer, Monogram, Notice, StatusBadge } from "@/components/ui";
-import { formatAmount } from "@/lib/format";
 import { ProviderReliabilityBlock } from "./ProviderReliabilityBlock";
 import { hasHistory } from "./reliability";
-import { isRisky, isUncovered } from "./serviceListing";
+import { hasPrice, isRisky, isUncovered, priceLabel } from "./serviceListing";
 import { HEALTH_LABEL, HEALTH_TONE, VERIFICATION_LABEL, VERIFICATION_TONE } from "./statusStyles";
 import type { Service } from "./types";
 
@@ -88,9 +87,11 @@ export function ServiceDrawer({ service, feedback, busy = false, onToggle, onClo
 
             <div className="rounded-xl bg-white p-5 shadow-[0_1px_2px_#192b7814]">
               <p className="font-display text-4xl font-bold tracking-tight text-brand-indigo tabular-nums">
-                {formatAmount(service.price, service.asset)}
+                {priceLabel(service)}
               </p>
-              <p className="mt-1 text-sm text-brand-muted">per call on {service.network}</p>
+              <p className="mt-1 text-sm text-brand-muted">
+                {hasPrice(service) ? `per call on ${service.network}` : `Price not listed, on ${service.network}`}
+              </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <StatusBadge tone={service.allowed ? "success" : "neutral"}>
                   {service.allowed ? "Allowed" : "Not allowed"}
@@ -153,7 +154,7 @@ export function ServiceDrawer({ service, feedback, busy = false, onToggle, onClo
           {confirming ? (
             <div role="group" aria-label={`Confirm allowing ${service.providerName}`} className="space-y-3 rounded-2xl bg-warn-soft p-4 text-sm text-warn-ink">
               <p className="font-semibold">
-                Allow {service.providerName} · {service.name} at {formatAmount(service.price, service.asset)} on {service.network}?
+                Allow {service.providerName} · {service.name} {hasPrice(service) ? `at ${priceLabel(service)}` : "(price not listed)"} on {service.network}?
               </p>
               <p>
                 {service.verification !== "VERIFIED" ? "This provider is not verified. " : ""}

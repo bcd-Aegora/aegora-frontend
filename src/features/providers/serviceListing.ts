@@ -1,4 +1,4 @@
-import { toNumber } from "@/lib/format";
+import { formatAmount, toNumber } from "@/lib/format";
 import type { Service } from "./types";
 
 export type AllowedFilter = "ALL" | "ALLOWED" | "NOT_ALLOWED";
@@ -50,6 +50,13 @@ export function catalogView(state: {
   if (state.total === 0) return state.failed ? "failed" : "empty";
   return state.visible === 0 ? "no-match" : "list";
 }
+
+/** The live catalog has no price yet and sends "—". Only a value with digits is a real price. */
+export const hasPrice = (service: Service): boolean => /\d/.test(service.price);
+
+/** "0.10 USDC" for a real price, a bare "—" when unknown: never "— USDC", which reads like an amount. */
+export const priceLabel = (service: Service): string =>
+  hasPrice(service) ? formatAmount(service.price, service.asset) : "—";
 
 /** Allowing or paying this service is riskier than usual: unverified identity or a service that is not healthy. */
 export const isRisky = (service: Service): boolean =>
