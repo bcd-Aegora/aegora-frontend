@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { mapCatalogToServices } from "./mapCatalog";
 import { INITIAL_SERVICES } from "./mockProviders";
 import {
   DEFAULT_QUERY,
   catalogView,
   categoriesOf,
   isNarrowed,
+  isUncovered,
   listServices,
   needsAttention,
   parseOpenService,
@@ -23,6 +25,23 @@ test("needsAttention flags unverified, unhealthy, and allowed-but-uncovered serv
 test("a not-allowed, uncovered but verified and healthy service is not flagged", () => {
   const service = { ...INITIAL_SERVICES[0], allowed: false, coveredByPolicy: false };
   assert.equal(needsAttention(service), false);
+});
+
+test("unknown coverage (live rows) is never treated as uncovered", () => {
+  const unknown = { ...INITIAL_SERVICES[0], allowed: true, coveredByPolicy: undefined };
+  assert.equal(isUncovered(unknown), false);
+  assert.equal(isUncovered({ ...unknown, coveredByPolicy: false }), true);
+  assert.equal(isUncovered({ ...unknown, coveredByPolicy: false, allowed: false }), false);
+});
+
+test("live catalog rows leave coverage unknown", () => {
+  const [row] = mapCatalogToServices(
+    [{ id: "p1", name: "P", verified: true } as never],
+    [{ id: "s1", providerId: "p1", name: "S", externalKey: "k", network: "eip155:1", payTo: "0x", status: "ACTIVE", settledCount: 0, failedCount: 0 } as never],
+  );
+  assert.equal(row.allowed, true);
+  assert.equal(row.coveredByPolicy, undefined);
+  assert.equal(needsAttention(row), false);
 });
 
 test("default sort puts services needing attention first", () => {

@@ -20,6 +20,7 @@ import {
   catalogView,
   categoriesOf,
   isNarrowed,
+  isUncovered,
   listServices,
   needsAttention,
   parseOpenService,
@@ -179,7 +180,7 @@ export function ServicesPage({
     NOT_ALLOWED: services.length - allowedCount,
   };
   const attentionCount = services.filter(needsAttention).length;
-  const uncovered = services.filter((s) => s.allowed && !s.coveredByPolicy).length;
+  const uncovered = services.filter(isUncovered).length;
 
   const openDrawer = (service: Service, trigger: HTMLElement) => {
     triggerRef.current = trigger;

@@ -5,7 +5,7 @@ import { Button, ButtonLink, Drawer, Monogram, Notice, StatusBadge } from "@/com
 import { formatAmount } from "@/lib/format";
 import { ProviderReliabilityBlock } from "./ProviderReliabilityBlock";
 import { hasHistory } from "./reliability";
-import { isRisky } from "./serviceListing";
+import { isRisky, isUncovered } from "./serviceListing";
 import { HEALTH_LABEL, HEALTH_TONE, VERIFICATION_LABEL, VERIFICATION_TONE } from "./statusStyles";
 import type { Service } from "./types";
 
@@ -22,7 +22,7 @@ export function attentionReasons(service: Service): string[] {
   if (service.health !== "HEALTHY") {
     reasons.push(`Service is ${HEALTH_LABEL[service.health].toLowerCase()}, so payments may fail or be slow.`);
   }
-  if (service.allowed && !service.coveredByPolicy) {
+  if (isUncovered(service)) {
     reasons.push("No active policy covers this provider or category.");
   }
   return reasons;
@@ -126,7 +126,11 @@ export function ServiceDrawer({ service, feedback, busy = false, onToggle, onClo
               )}
             </Detail>
             <Detail label="Policy coverage">
-              {service.coveredByPolicy ? "Covered by an active policy" : "Not covered by any active policy"}
+              {service.coveredByPolicy === undefined
+                ? "Decided per payment by each agent's Spending rules"
+                : service.coveredByPolicy
+                  ? "Covered by an active policy"
+                  : "Not covered by any active policy"}
             </Detail>
             <Detail label="Endpoint">
               <span className="font-mono text-xs break-all">{service.endpoint}</span>

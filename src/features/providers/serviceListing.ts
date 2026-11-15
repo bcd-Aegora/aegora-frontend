@@ -57,10 +57,13 @@ export const isRisky = (service: Service): boolean =>
 
 /**
  * Worth a person's eyes: it is risky, or agents may pay it while no active policy mentions it.
- * `coveredByPolicy` comes from the backend; the browser does not recompute policy coverage.
+ * The browser does not recompute policy coverage: only an explicit `false` counts as uncovered,
+ * and unknown (undefined) never does.
  */
-export const needsAttention = (service: Service): boolean =>
-  isRisky(service) || (service.allowed && !service.coveredByPolicy);
+export const isUncovered = (service: Service): boolean =>
+  service.allowed && service.coveredByPolicy === false;
+
+export const needsAttention = (service: Service): boolean => isRisky(service) || isUncovered(service);
 
 const byName = (a: Service, b: Service) =>
   a.name.localeCompare(b.name, "en", { sensitivity: "base" }) || a.id.localeCompare(b.id);

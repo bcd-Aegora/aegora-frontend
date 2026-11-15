@@ -15,8 +15,11 @@ export type Service = {
   /** Part of the planned service_metrics view. Illustrative. */
   successRate: string;
   allowed: boolean;
-  /** At least one active policy mentions this provider/category. */
-  coveredByPolicy: boolean;
+  /**
+   * Demo data only: at least one active policy mentions this provider/category.
+   * Undefined means unknown (live rows): coverage is decided per payment by each agent's policy.
+   */
+  coveredByPolicy?: boolean;
   /** Present when loaded from the API catalog. */
   externalKey?: string;
   payTo?: string;
