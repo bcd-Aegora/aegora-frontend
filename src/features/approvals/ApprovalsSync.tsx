@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { ApiClient } from "@/lib/api/client";
 import { mapApiApproval } from "./mapApiApproval";
-import { replaceApprovals } from "./approvalsStore";
+import { replaceApprovals, setApprovalsFailed } from "./approvalsStore";
 
 /**
  * Loads the workspace approval queue once per console session so Overview,

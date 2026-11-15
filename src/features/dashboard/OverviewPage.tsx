@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Button, FigureStrip, Notice, PageHeader, SectionHeading } from "@/components/ui";
 import { PageSkeleton } from "@/components/ui/Skeleton";
-import { usePendingApprovals } from "@/features/approvals/approvalsStore";
+import { usePendingApprovalsState } from "@/features/approvals/approvalsStore";
 import { mapApiAgent } from "@/features/agents/mapApiAgent";
 import { INITIAL_AGENTS } from "@/features/agents/mockAgents";
 import type { Agent } from "@/features/agents/types";
@@ -24,6 +24,7 @@ import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
 import type { SessionRole } from "@/lib/auth/types";
 import { toNumber } from "@/lib/format";
 import { ActivityChart, type ActivityPoint } from "./ActivityChart";
+import { canClaimAllClear } from "./allClear";
 import { buildAttention } from "./buildAttention";
 import { canOpen } from "./canOpen";
 import { FirstRunChecklist } from "./FirstRunChecklist";
@@ -51,8 +52,8 @@ export function OverviewPage({
   workspaceId?: string;
   role?: SessionRole;
 }) {
-  const pending = usePendingApprovals();
-  const { incidents } = useIncidentsSnapshot();
+  const approvals = usePendingApprovalsState();
+  const { incidents, load: incidentsLoad } = useIncidentsSnapshot();
   const api = useMemo(() => new ApiClient({ workspaceId }), [workspaceId]);
   const live = api.isConfigured();
 
@@ -172,7 +173,7 @@ export function OverviewPage({
     now,
     day,
     agents,
-    pendingCount: pending.length,
+    pendingCount: canOpen(role, "/approvals") && approvals.ready ? approvals.pending.length : 0,
     agentIncidents: incidents
       .filter((i) => i.status === "ACTIVE" && i.agentId !== null)
       .map((i) => ({ id: i.id, agentId: i.agentId as string, summary: i.summary })),
@@ -191,6 +192,21 @@ export function OverviewPage({
     policyFailures > 0 ? null : policies.filter((p) => p.versions.some((v) => v.status === "ACTIVE")).length;
   const steps = firstRunSteps({ agentCount: agents.length, agentsWithActivePolicy, requestCount: transactions.length });
   const canLink = (href: string) => canOpen(role, href);
+  // A role without approvals:read cannot review the queue, so the queue is not part of "what needs you".
+  const approvalsApplicable = canLink("/approvals");
+  const approvalsKnown = approvalsApplicable && approvals.ready;
+  const incidentsReady = incidentsLoad.status === "ready";
+  const incidentsFailed = incidentsLoad.status === "failed";
+  const approvalsFailed = approvalsApplicable && approvals.failed;
+  const allClear =
+    attention.length === 0 &&
+    canClaimAllClear({
+      incidentsReady,
+      approvalsReady: !approvalsApplicable || approvals.ready,
+      ledgerReady: true,
+      policyFailures,
+    });
+  const checking = !incidentsReady && !incidentsFailed;
   const activeAgents = agents.filter((a) => a.status === "ACTIVE").length;
 
   return (
@@ -238,8 +254,24 @@ export function OverviewPage({
         </section>
       ) : null}
 
-      {attention.length === 0 && policyFailures === 0 ? (
-        <p className="text-sm text-brand-muted">Nothing needs you right now.</p>
+      {allClear ? <p className="text-sm text-brand-muted">Nothing needs you right now.</p> : null}
+
+      {attention.length === 0 && !allClear && checking && policyFailures === 0 && !approvalsFailed ? (
+        <p className="text-sm text-brand-muted">Checking for anything that needs you…</p>
+      ) : null}
+
+      {incidentsFailed ? (
+        <Notice tone="warning">
+          Couldn&apos;t check for frozen agents, so this page can&apos;t say whether anything needs you. Reload to try
+          again.
+        </Notice>
+      ) : null}
+
+      {approvalsFailed ? (
+        <Notice tone="warning">
+          Couldn&apos;t check the approval queue, so this page can&apos;t say whether payments are waiting. Reload to
+          try again.
+        </Notice>
       ) : null}
 
       {policyFailures > 0 ? (
@@ -253,7 +285,7 @@ export function OverviewPage({
         items={[
           { label: "Active agents", value: activeAgents },
           { label: "Spent today", value: formatTotals(settledTotals, chartAsset) },
-          { label: "Waiting for approval", value: pending.length },
+          { label: "Waiting for approval", value: approvalsKnown ? approvals.pending.length : "—" },
           { label: "Requests today", value: today.length },
         ]}
       />
