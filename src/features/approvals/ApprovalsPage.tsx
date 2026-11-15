@@ -35,6 +35,7 @@ import { DecidedList } from "./DecidedList";
 import { DecisionReceipt, type Receipt } from "./DecisionReceipt";
 import { describeApprovalError, type ApprovalFailure } from "./describeApprovalError";
 import { mapApiApproval } from "./mapApiApproval";
+import { loadApprovals } from "./loadApprovals";
 import type { ApprovalRequest } from "./types";
 
 type Pending = PendingDecision | null;
@@ -80,9 +81,9 @@ export function ApprovalsPage({
       setLoading(true);
       try {
         await api.bootstrapDemo();
-        const rows = await api.listApprovals();
+        const rows = await loadApprovals(api);
         if (!cancelled) {
-          replaceApprovals(rows.map(mapApiApproval));
+          replaceApprovals(rows);
           setFeedback(null);
           setLoadFailure(null);
         }
@@ -190,7 +191,14 @@ export function ApprovalsPage({
         decision === "APPROVED"
           ? await api.approve(target.id, note.trim() || undefined)
           : await api.reject(target.id, note.trim() || undefined);
-      const mapped = mapApiApproval(updated);
+      // The decision response carries ids only, so keep the names already shown for this row.
+      const mapped = {
+        ...mapApiApproval(updated),
+        agentName: target.agentName,
+        providerName: target.providerName,
+        serviceName: target.serviceName,
+        providerVerified: target.providerVerified,
+      };
       upsertApproval(mapped);
       receiptCount.current += 1;
       setReceipt({
