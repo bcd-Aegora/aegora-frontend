@@ -20,9 +20,9 @@ With the backend running (`JWT_ISSUER` empty + `POST /v1/dev/bootstrap` done):
 - `/approvals` — approve/reject PENDING REVIEW rows
 - `/services` — live catalog + settlement success/fail counts
 - `/transactions` — live settlement ledger joined with receipts
-- `/trust` — live receipt anchors (`inprocess:` marks unless rpc anchoring is configured)
+- `/trust` — live receipt anchors (`inprocess:` local marks, or `0x…` registry txs when backend `EVIDENCE_ANCHOR_MODE=rpc`)
 
-Backend demo smoke (API up): `npm run demo:smoke` in `aegora-backend` (see `aegora-backend/docs/DEMO.md`).
+Backend demo smoke (API up): `npm run demo:smoke` in `aegora-backend`. For local Hardhat on-chain evidence: `aegora-backend/docs/HARDHAT_EVIDENCE.md` then `npm run demo:smoke:chain`.
 
 The landing page includes AERI in layered and real 3D modes, with hover reactions, scroll choreography and reduced-motion support. See [AERI behavior and verification](docs/AERI.md).
 

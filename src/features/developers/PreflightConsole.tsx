@@ -1,0 +1,332 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Button, ButtonLink, DecisionBadge, Field, Notice, SectionHeading, SelectField } from "@/components/ui";
+import { describePreflightError } from "@/features/preflight/describePreflightError";
+import { ApiClientError, type ApiClient } from "@/lib/api/client";
+import type { ApiAgent, ApiPreflightResult, ApiProvider } from "@/lib/api/types";
+import { REASON_COPY } from "@/lib/domain/decision";
+import {
+  buildPreflightRequest,
+  type PreflightBody,
+  type PreflightFieldErrors,
+  type PreflightForm,
+} from "./buildPreflightRequest";
+import type { Loaded } from "./loaded";
+import { effectiveId, isSelectable } from "./selectable";
+import { shouldRotateKey } from "./shouldRotateKey";
+
+type Result =
+  | { status: "idle" }
+  | { status: "sending"; request: PreflightBody }
+  | { status: "done"; request: PreflightBody; response: ApiPreflightResult }
+  | {
+      status: "failed";
+      request: PreflightBody;
+      message: string;
+      apiError: { status: number; code: string; message: string; correlationId: string } | null;
+      keyKept: boolean;
+    };
+
+type FormState = Omit<PreflightForm, "agentId">;
+
+const REASON_LOOKUP: Record<string, string | undefined> = REASON_COPY;
+
+function newKey(): string {
+  return `pf_${crypto.randomUUID()}`;
+}
+
+function statusSuffix(status: string): string {
+  if (status === "PAUSED") return " (paused)";
+  if (status === "REVOKED") return " (revoked)";
+  return "";
+}
+
+export function PreflightConsole({
+  api,
+  live,
+  canReadApprovals,
+  agents,
+  providers,
+  agentId,
+  onAgentChange,
+}: {
+  api: ApiClient;
+  live: boolean;
+  canReadApprovals: boolean;
+  agents: Loaded<ApiAgent>;
+  providers: Loaded<ApiProvider>;
+  agentId: string;
+  onAgentChange: (id: string) => void;
+}) {
+  const [fields, setFields] = useState<FormState>({
+    providerId: "",
+    amountBaseUnits: "50000",
+    asset: "USDC",
+    network: "eip155:84532",
+    category: "data",
+  });
+  const [errors, setErrors] = useState<PreflightFieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [key, setKey] = useState("");
+  const [sending, setSending] = useState(false);
+  const [result, setResult] = useState<Result>({ status: "idle" });
+  const inFlight = useRef(false);
+
+  // The key is random, so it is generated after mount to keep server and client markup identical.
+  useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) setKey(newKey());
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function setField<K extends keyof FormState>(name: K, value: FormState[K]) {
+    setFields((f) => ({ ...f, [name]: value }));
+  }
+
+  const noProviders = providers.status === "ready" && providers.items.length === 0;
+  const listFailed = agents.status === "failed" || providers.status === "failed";
+  const noAgents = agents.status === "ready" && agents.items.length === 0;
+  const providerId = providers.status === "ready" ? effectiveId(providers.items, fields.providerId) : "";
+  const canSend =
+    agents.status === "ready" &&
+    providers.status === "ready" &&
+    isSelectable(agents.items, agentId) &&
+    isSelectable(providers.items, providerId) &&
+    key !== "" &&
+    !sending;
+
+  async function send() {
+    if (inFlight.current) return;
+    if (key === "") {
+      setFormError("The request key is not ready yet. Try again in a moment.");
+      return;
+    }
+    const built = buildPreflightRequest({ ...fields, providerId, agentId }, key);
+    if (!built.ok) {
+      setErrors(built.errors);
+      setFormError(null);
+      return;
+    }
+    setErrors({});
+    setFormError(null);
+    inFlight.current = true;
+    setSending(true);
+    let failure: unknown = null;
+    const request = built.body;
+    setResult({ status: "sending", request });
+    try {
+      const response = await api.preflight(request);
+      setResult({ status: "done", request, response });
+    } catch (error) {
+      failure = error;
+      setResult({
+        status: "failed",
+        request,
+        message: describePreflightError(error),
+        apiError:
+          error instanceof ApiClientError
+            ? { status: error.status, code: error.code, message: error.message, correlationId: error.correlationId }
+            : null,
+        keyKept: !shouldRotateKey(error),
+      });
+    } finally {
+      inFlight.current = false;
+      setSending(false);
+      // Rotate after an answer or a definite rejection. After an uncertain failure keep the key so a retry cannot duplicate.
+      if (shouldRotateKey(failure)) setKey(newKey());
+    }
+  }
+
+  return (
+    <section aria-label="Preflight console" className="space-y-4">
+      <SectionHeading title="Preflight console" hint="Send a real request and read the raw response." />
+      {!live ? (
+        <Notice tone="info">
+          Demo mode. Connect the Aegora API to send real requests. No simulated responses are shown.
+        </Notice>
+      ) : (
+        <>
+          <Notice tone="warning">
+            Send creates a real payment request in this workspace. A REVIEW result appears in Approvals.
+          </Notice>
+          <form
+            className="glass-thin grid gap-4 rounded-xl p-4 sm:grid-cols-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void send();
+            }}
+          >
+            <SelectField
+              label="Agent to send as"
+              value={agentId}
+              onChange={(e) => onAgentChange(e.target.value)}
+              error={errors.agentId}
+              disabled={agents.status !== "ready"}
+            >
+              <option value="">Choose an agent</option>
+              {agents.status === "ready"
+                ? agents.items.map((agent) => (
+                    <option key={agent.id} value={agent.id} disabled={agent.status !== "ACTIVE"}>
+                      {agent.name} ({agent.id}){statusSuffix(agent.status)}
+                    </option>
+                  ))
+                : null}
+            </SelectField>
+            <SelectField
+              label="Provider"
+              value={providerId}
+              onChange={(e) => setField("providerId", e.target.value)}
+              error={errors.providerId}
+              disabled={providers.status !== "ready"}
+            >
+              <option value="">Choose a provider</option>
+              {providers.status === "ready"
+                ? providers.items.map((provider) => (
+                    <option key={provider.id} value={provider.id} disabled={provider.status !== "ACTIVE"}>
+                      {provider.name}
+                      {statusSuffix(provider.status)}
+                    </option>
+                  ))
+                : null}
+            </SelectField>
+            <Field
+              label="Amount (base units)"
+              hint="Base units: 50000 = 0.05 USDC at 6 decimals"
+              inputMode="numeric"
+              value={fields.amountBaseUnits}
+              onChange={(e) => setField("amountBaseUnits", e.target.value)}
+              error={errors.amountBaseUnits}
+            />
+            <Field
+              label="Asset"
+              value={fields.asset}
+              onChange={(e) => setField("asset", e.target.value)}
+              error={errors.asset}
+            />
+            <Field
+              label="Network"
+              value={fields.network}
+              onChange={(e) => setField("network", e.target.value)}
+              error={errors.network}
+            />
+            <Field
+              label="Category (optional)"
+              value={fields.category}
+              onChange={(e) => setField("category", e.target.value)}
+              error={errors.category}
+            />
+            <div className="grid gap-1.5 sm:col-span-2">
+              <Field
+                label="Idempotency key"
+                hint="Generated for you. A new key is made after every send, so each send is a new payment request."
+                value={key}
+                readOnly
+                placeholder="Generating…"
+              />
+              <div>
+                <Button variant="secondary" onClick={() => setKey(newKey())} disabled={sending}>
+                  New key
+                </Button>
+              </div>
+            </div>
+            {noAgents ? (
+              <div className="glass-thin flex flex-wrap items-center justify-between gap-3 rounded-xl p-3 text-sm sm:col-span-2">
+                <p>No agents yet.</p>
+                <ButtonLink href="/agents" variant="secondary">
+                  Create an agent
+                </ButtonLink>
+              </div>
+            ) : null}
+            {noProviders ? (
+              <p className="text-sm text-brand-muted sm:col-span-2">No providers yet. Add one in the service catalog.</p>
+            ) : null}
+            {listFailed ? (
+              <p className="text-sm text-brand-muted sm:col-span-2">
+                Send is off until the agent and provider lists load. See the message above.
+              </p>
+            ) : null}
+            {formError ? (
+              <p role="alert" className="text-sm font-semibold text-bad-ink sm:col-span-2">
+                {formError}
+              </p>
+            ) : null}
+            <div className="sm:col-span-2">
+              <Button type="submit" disabled={!canSend}>
+                {sending ? "Sending…" : "Send preflight"}
+              </Button>
+            </div>
+          </form>
+        </>
+      )}
+
+      {live && result.status !== "idle" ? (
+        <div className="grid gap-3 lg:grid-cols-2">
+          <div className="min-w-0 space-y-2">
+            <h3 className="text-sm font-semibold">Request</h3>
+            <pre className="overflow-x-auto rounded-xl border border-ink/10 bg-white p-3 text-xs">
+              <code className="font-mono">{JSON.stringify(result.request, null, 2)}</code>
+            </pre>
+          </div>
+          <div className="min-w-0 space-y-2">
+            <h3 className="text-sm font-semibold">Response</h3>
+            {result.status === "sending" ? (
+              <p role="status" className="text-sm text-brand-muted">
+                Sending…
+              </p>
+            ) : result.status === "failed" ? (
+              <div className="space-y-2">
+                <Notice tone="danger">
+                  <p>{result.message}</p>
+                  {result.apiError ? null : <p>No response was received.</p>}
+                  {result.keyKept ? (
+                    <p>Sending again reuses the same key, so it cannot create a duplicate request.</p>
+                  ) : null}
+                </Notice>
+                {result.apiError ? (
+                  <pre className="overflow-x-auto rounded-xl border border-ink/10 bg-white p-3 text-xs">
+                    <code className="font-mono">{JSON.stringify({ error: result.apiError }, null, 2)}</code>
+                  </pre>
+                ) : null}
+              </div>
+            ) : (
+              <>
+                <pre className="overflow-x-auto rounded-xl border border-ink/10 bg-white p-3 text-xs">
+                  <code className="font-mono">{JSON.stringify(result.response, null, 2)}</code>
+                </pre>
+                <div className="flex flex-wrap items-center gap-2">
+                  <DecisionBadge decision={result.response.decision} />
+                </div>
+                <ul className="list-disc space-y-1 pl-5 text-sm">
+                  {result.response.reasonCodes.map((code) => (
+                    <li key={code}>{REASON_LOOKUP[code] ?? code}</li>
+                  ))}
+                </ul>
+                {result.response.approvalId && !canReadApprovals ? (
+                  <p className="text-sm">
+                    A reviewer must decide this in Approvals. Approval id:{" "}
+                    <code className="font-mono text-xs">{result.response.approvalId}</code>
+                  </p>
+                ) : null}
+                <div className="flex flex-wrap gap-2">
+                  {result.response.approvalId && canReadApprovals ? (
+                    <ButtonLink href="/approvals" variant="secondary">
+                      Decide in Approvals
+                    </ButtonLink>
+                  ) : null}
+                  <ButtonLink href="/transactions" variant="secondary">
+                    See Payments
+                  </ButtonLink>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}

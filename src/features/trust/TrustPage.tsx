@@ -316,7 +316,7 @@ export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string })
           title="Receipt evidence"
           hint={
             live
-              ? "Receipt hashes from settle. inprocess: marks are local, not chain transactions."
+              ? "Receipt hashes from settle. References starting with inprocess: are local marks; 0x… hashes are registry txs (e.g. local Hardhat rpc mode)."
               : "Compact hashes anchored on Base Sepolia. Sensitive payloads stay off-chain."
           }
         />
@@ -347,7 +347,10 @@ export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string })
                     <span className="text-xs text-brand-muted">{formatUtc(anchor.anchoredAt)}</span>
                   </div>
                   <p className="mt-1.5 text-xs text-brand-muted">
-                    Hash <code className="font-mono">{shortHash(anchor.hash)}</code> · anchor{" "}
+                    Hash <code className="font-mono">{shortHash(anchor.hash)}</code> ·{" "}
+                    {anchor.chainTx.startsWith("inprocess:")
+                      ? "local mark"
+                      : "chain tx"}{" "}
                     <code className="font-mono">{shortHash(anchor.chainTx)}</code> · {anchor.network}
                   </p>
                   {live ? (

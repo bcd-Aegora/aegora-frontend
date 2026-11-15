@@ -22,8 +22,20 @@ describe("visibleNav", () => {
     assert.deepEqual(hrefs("admin"), DASHBOARD_NAV.map((item) => item.href));
   });
 
-  it("hides Approvals and Audit from developers", () => {
-    assert.deepEqual(hrefs("developer"), ["/overview", "/agents", "/policies", "/services", "/transactions", "/settings"]);
+  it("shows developers the build tools but not Approvals or Audit", () => {
+    assert.deepEqual(hrefs("developer"), [
+      "/overview",
+      "/agents",
+      "/policies",
+      "/services",
+      "/transactions",
+      "/developers",
+      "/settings",
+    ]);
+  });
+
+  it("hides Developers from reviewers", () => {
+    assert.ok(!hrefs("reviewer").includes("/developers"));
   });
 
   it("shows reviewers the read-only set including Approvals and Audit", () => {
@@ -41,6 +53,10 @@ describe("visibleNav", () => {
 });
 
 describe("route protection", () => {
+  it("protects the developers page", () => {
+    assert.ok(DASHBOARD_HREFS.includes("/developers"));
+  });
+
   it("still protects routes that left the nav", () => {
     assert.ok(DASHBOARD_HREFS.includes("/preflight"));
     assert.ok(DASHBOARD_HREFS.includes("/provider"));
