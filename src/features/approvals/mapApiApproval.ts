@@ -1,4 +1,4 @@
-import type { ApiApproval } from "@/lib/api/types";
+import type { ApiAgent, ApiApproval, ApiPaidService, ApiProvider } from "@/lib/api/types";
 import type { ReasonCode } from "@/lib/domain/decision";
 import { baseUnitsToDisplay } from "@/lib/money";
 import type { ApprovalRequest } from "./types";
@@ -28,15 +28,27 @@ function asReasonCodes(codes: string[]): ReasonCode[] {
   );
 }
 
+/** Lookups that turn ids into names. Optional: without them the ids are shown as before. */
+export type ApprovalNames = {
+  agents?: readonly ApiAgent[];
+  services?: readonly ApiPaidService[];
+  providers?: readonly ApiProvider[];
+};
+
 /** Map Nest approval rows into the console ApprovalRequest shape. */
-export function mapApiApproval(row: ApiApproval): ApprovalRequest {
+export function mapApiApproval(row: ApiApproval, names: ApprovalNames = {}): ApprovalRequest {
+  const agent = names.agents?.find((a) => a.id === row.agentId);
+  const service =
+    names.services?.find((s) => s.externalKey === row.providerId) ??
+    names.services?.find((s) => s.id === row.providerId);
+  const provider = names.providers?.find((p) => p.id === (service?.providerId ?? row.providerId));
   return {
     id: row.id,
     transactionId: row.paymentRequestId,
-    agentName: row.agentId,
-    providerName: row.providerId,
-    providerVerified: false,
-    serviceName: row.category ?? row.providerId,
+    agentName: agent?.name ?? row.agentId,
+    providerName: provider?.name ?? service?.name ?? row.providerId,
+    providerVerified: provider?.verified ?? false,
+    serviceName: service?.name ?? row.category ?? row.providerId,
     amount: baseUnitsToDisplay(row.amountBaseUnits),
     asset: row.asset,
     network: row.network,

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { ApiClient } from "@/lib/api/client";
-import { mapApiApproval } from "./mapApiApproval";
+import { loadApprovals } from "./loadApprovals";
 import { replaceApprovals, resetApprovals, setApprovalsFailed } from "./approvalsStore";
 
 /**
@@ -18,8 +18,8 @@ export function ApprovalsSync({ workspaceId }: { workspaceId: string }) {
     (async () => {
       try {
         await api.bootstrapDemo();
-        const rows = await api.listApprovals();
-        if (!cancelled) replaceApprovals(rows.map(mapApiApproval));
+        const rows = await loadApprovals(api);
+        if (!cancelled) replaceApprovals(rows);
       } catch {
         // Overview / Approvals pages still surface their own load errors.
         if (!cancelled) setApprovalsFailed();
