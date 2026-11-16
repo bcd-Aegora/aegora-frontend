@@ -6,12 +6,14 @@ import {
   DEFAULT_QUERY,
   catalogView,
   categoriesOf,
+  hasPrice,
   isNarrowed,
   isUncovered,
   listServices,
   needsAttention,
   parseOpenService,
   parseQuery,
+  priceLabel,
   toSearchString,
 } from "./serviceListing";
 
@@ -123,4 +125,14 @@ test("catalogView: loading wins, then no-match, then list", () => {
 
 test("catalogView: a failed reload keeps showing the services already loaded", () => {
   assert.equal(catalogView({ loading: false, failed: true, total: 6, visible: 6 }), "list");
+});
+
+test("an unknown price shows a bare dash, never a dash with an asset", () => {
+  const base = INITIAL_SERVICES[0];
+  const unknown = { ...base, price: "—", asset: "USDC" };
+  assert.equal(hasPrice(unknown), false);
+  assert.equal(priceLabel(unknown), "—");
+  const known = { ...base, price: "0.10", asset: "USDC" };
+  assert.equal(hasPrice(known), true);
+  assert.equal(priceLabel(known), "0.10 USDC");
 });

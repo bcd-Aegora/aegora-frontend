@@ -1,8 +1,7 @@
 import { useRef } from "react";
 import { Button, Monogram, ROW_INTERACTIVE, ROW_SURFACE, StatusBadge } from "@/components/ui";
-import { formatAmount } from "@/lib/format";
 import { HEALTH_LABEL, HEALTH_TONE, VERIFICATION_LABEL, VERIFICATION_TONE } from "./statusStyles";
-import { isUncovered } from "./serviceListing";
+import { hasPrice, isUncovered, priceLabel } from "./serviceListing";
 import type { Service } from "./types";
 
 /** Six columns on desktop; on mobile the row stacks and the price and network move under the name. */
@@ -40,8 +39,8 @@ export function ServiceRow({ service, onOpen }: Props) {
 
       <div className="mt-3 md:mt-0">
         <p className="font-display text-base font-bold tabular-nums">
-          <span className="sr-only">Price per call: </span>
-          {formatAmount(service.price, service.asset)}
+          <span className="sr-only">Price per call: {hasPrice(service) ? "" : "not listed "}</span>
+          {priceLabel(service)}
         </p>
         <p className="text-xs text-brand-muted md:hidden">{service.network}</p>
       </div>
