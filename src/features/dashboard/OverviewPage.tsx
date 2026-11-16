@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Button, FigureStrip, Notice, PageHeader, SectionHeading } from "@/components/ui";
+import { Button, FigureStrip, Notice, PageHeader, SectionHeading, StatusBadge } from "@/components/ui";
 import { PageSkeleton } from "@/components/ui/Skeleton";
 import { usePendingApprovalsState } from "@/features/approvals/approvalsStore";
 import { mapApiAgent } from "@/features/agents/mapApiAgent";
@@ -218,11 +218,15 @@ export function OverviewPage({
   const checking = !incidentsReady && !incidentsFailed;
   const activeAgents = agents.filter((a) => a.status === "ACTIVE").length;
 
+  const sourceBadge = (
+    <StatusBadge tone={live ? "success" : "neutral"}>{live ? "Live workspace data" : "Sample data · no funds sent"}</StatusBadge>
+  );
+
   // A new workspace sees the checklist and nothing else: no zeros, no empty chart.
   if (agents.length === 0) {
     return (
       <div className="space-y-8">
-        <PageHeader title="Overview" description="What needs you, and what your agents asked to pay today." />
+        <PageHeader title="Overview" description="What needs you, and what your agents asked to pay today." eyebrow={sourceBadge} />
         <FirstRunChecklist steps={steps} canLink={canLink} />
       </div>
     );
@@ -230,12 +234,9 @@ export function OverviewPage({
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Overview" description="What needs you, and what your agents asked to pay today." />
+      <PageHeader title="Overview" description="What needs you, and what your agents asked to pay today." eyebrow={sourceBadge} />
 
-      <p className="text-xs text-brand-muted tabular-nums">
-        {asOf ? `As of ${asOf} UTC (latest request) · ` : ""}
-        {live ? "Live workspace data" : "Sample data, no funds sent"}
-      </p>
+      {asOf ? <p className="text-xs text-brand-muted tabular-nums">As of {asOf} UTC (latest request)</p> : null}
 
       {attention.length > 0 ? (
         <section className="space-y-3">
