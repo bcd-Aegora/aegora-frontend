@@ -53,3 +53,13 @@ test("riskEventsFromLedger maps BLOCK rows and active incidents", () => {
   assert.equal(events.some((e) => e.transactionId === "tx_block"), true);
   assert.equal(events.some((e) => e.transactionId === "tx_allow"), false);
 });
+
+test("a row with no recorded decision is a warning, not an allowed payment", () => {
+  const events = riskEventsFromLedger({
+    transactions: [tx({ id: "tx_null", decision: null, reasonCodes: [] })],
+    incidents: [],
+  });
+  assert.equal(events.length, 1);
+  assert.equal(events[0].severity, "warning");
+  assert.match(events[0].summary, /decision not recorded/);
+});

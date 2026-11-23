@@ -35,3 +35,12 @@ test("matches agent, provider or id case-insensitively and combines with the dec
   assert.deepEqual(filterTransactions(txs, "ALL", "TX_2").map((t) => t.id), ["tx_2"]);
   assert.equal(filterTransactions(txs, "ALLOW", "unknown").length, 0);
 });
+
+test("rows with no recorded decision match only the UNKNOWN filter", () => {
+  const withUnknown = [
+    ...txs,
+    { ...base, id: "tx_3", agentName: "OpsBot", providerName: "DataCo", serviceName: "Feed", decision: null },
+  ] as unknown as Transaction[];
+  assert.deepEqual(filterTransactions(withUnknown, "UNKNOWN", "").map((t) => t.id), ["tx_3"]);
+  assert.ok(!filterTransactions(withUnknown, "ALLOW", "").some((t) => t.id === "tx_3"));
+});

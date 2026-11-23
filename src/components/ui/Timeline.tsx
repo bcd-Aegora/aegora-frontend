@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type TimelineState = "done" | "pending" | "skipped" | "failed";
+export type TimelineState = "done" | "pending" | "skipped" | "failed" | "unknown";
 
 export type TimelineStep = {
   id: string;
@@ -14,9 +14,10 @@ const MARK: Record<TimelineState, { dot: string; label: string }> = {
   pending: { dot: "border-transparent bg-warn-soft text-warn-ink", label: "Waiting" },
   skipped: { dot: "border-transparent bg-brand-ice text-brand-muted", label: "Not reached" },
   failed: { dot: "border-transparent bg-bad text-white", label: "Stopped" },
+  unknown: { dot: "border-transparent bg-brand-ice text-brand-muted", label: "Unknown" },
 };
 
-const GLYPH: Record<TimelineState, string> = { done: "✓", pending: "…", skipped: "–", failed: "✕" };
+const GLYPH: Record<TimelineState, string> = { done: "✓", pending: "…", skipped: "–", failed: "✕", unknown: "?" };
 
 /** Ordered evidence trail. State is a glyph + sr-only word, never color alone. */
 export function Timeline({ steps, label }: { steps: readonly TimelineStep[]; label: string }) {

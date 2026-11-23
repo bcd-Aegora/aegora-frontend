@@ -2,8 +2,10 @@ import { DECISION_META, type Decision } from "@/lib/domain/decision";
 import { formatAmount, toNumber } from "@/lib/format";
 import type { Transaction } from "./types";
 
-const ORDER: readonly Decision[] = ["ALLOW", "REVIEW", "BLOCK"];
-const BAR: Record<Decision, string> = { ALLOW: "bg-ok", REVIEW: "bg-warn", BLOCK: "bg-bad" };
+type Bucket = Decision | "UNKNOWN";
+const ORDER: readonly Bucket[] = ["ALLOW", "REVIEW", "BLOCK", "UNKNOWN"];
+const BAR: Record<Bucket, string> = { ALLOW: "bg-ok", REVIEW: "bg-warn", BLOCK: "bg-bad", UNKNOWN: "bg-brand-muted" };
+const BUCKET_LABEL = (d: Bucket) => (d === "UNKNOWN" ? "not recorded" : DECISION_META[d].label.toLowerCase());
 
 /**
  * "Where did the requested money go?" in one glance: a bar split by amount (not by count),
@@ -19,14 +21,17 @@ export function TransactionsSummary({ transactions }: { transactions: readonly T
   const money = (n: number) => formatAmount(n.toFixed(2), asset);
 
   const byDecision = Object.fromEntries(
-    ORDER.map((d) => [d, sum(transactions.filter((tx) => tx.decision === d))]),
-  ) as Record<Decision, number>;
+    ORDER.map((d) => [d, sum(transactions.filter((tx) => (tx.decision ?? "UNKNOWN") === d))]),
+  ) as Record<Bucket, number>;
   const requested = sum(transactions);
   const moved = sum(transactions.filter((tx) => tx.outcome === "SETTLED"));
   const held = sum(transactions.filter((tx) => tx.outcome === "AWAITING_APPROVAL" || tx.outcome === "APPROVED_SETTLING"));
   const stopped = sum(transactions.filter((tx) => ["REFUSED", "REJECTED", "EXPIRED"].includes(tx.outcome)));
 
-  const summary = ORDER.map((d) => `${money(byDecision[d])} ${DECISION_META[d].label.toLowerCase()}`).join(", ");
+  // The "not recorded" bucket is mentioned only when something is in it.
+  const summary = ORDER.filter((d) => d !== "UNKNOWN" || byDecision.UNKNOWN > 0)
+    .map((d) => `${money(byDecision[d])} ${BUCKET_LABEL(d)}`)
+    .join(", ");
 
   return (
     <section aria-label="Payment totals" className="glass space-y-5 rounded-[1.35rem] p-5 sm:p-6">

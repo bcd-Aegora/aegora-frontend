@@ -8,12 +8,13 @@ import { buildDecisionLine } from "./decisionLine";
 import { OUTCOME_LABEL, OUTCOME_TONE } from "./outcome";
 import type { Transaction } from "./types";
 
-const AVATAR: Record<Decision, string> = {
+const AVATAR: Record<Decision | "UNKNOWN", string> = {
   ALLOW: "bg-ok-soft text-ok-ink",
   REVIEW: "bg-warn-soft text-warn-ink",
   BLOCK: "bg-bad-soft text-bad-ink",
+  UNKNOWN: "bg-brand-ice text-brand-muted",
 };
-const GLYPH: Record<Decision, string> = { ALLOW: "✓", REVIEW: "II", BLOCK: "✕" };
+const GLYPH: Record<Decision | "UNKNOWN", string> = { ALLOW: "✓", REVIEW: "II", BLOCK: "✕", UNKNOWN: "?" };
 
 export function RequestRow(
   props:
@@ -36,9 +37,9 @@ export function RequestRow(
         >
           <span
             aria-hidden="true"
-            className={`relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-bold ring-4 ring-white/90 ${AVATAR[tx.decision]}`}
+            className={`relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-bold ring-4 ring-white/90 ${AVATAR[tx.decision ?? "UNKNOWN"]}`}
           >
-            {GLYPH[tx.decision]}
+            {GLYPH[tx.decision ?? "UNKNOWN"]}
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold break-words">
@@ -79,9 +80,9 @@ export function RequestRow(
         >
           <span
             aria-hidden="true"
-            className={`hidden h-12 w-12 place-items-center rounded-full text-base font-bold sm:grid ${AVATAR[tx.decision]}`}
+            className={`hidden h-12 w-12 place-items-center rounded-full text-base font-bold sm:grid ${AVATAR[tx.decision ?? "UNKNOWN"]}`}
           >
-            {GLYPH[tx.decision]}
+            {GLYPH[tx.decision ?? "UNKNOWN"]}
           </span>
           <span className="min-w-0">
             <span className="flex flex-wrap items-center gap-2">

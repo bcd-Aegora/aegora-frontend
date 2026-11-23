@@ -17,7 +17,9 @@ export function buildTimeline(tx: Transaction): TimelineStep[] {
   const blocked = tx.decision === "BLOCK";
   const review = tx.decision === "REVIEW";
   const paid = tx.outcome === "SETTLED";
-  const approvalState = !review
+  const approvalState = tx.decision === null
+    ? "unknown"
+    : !review
     ? "skipped"
     : tx.outcome === "AWAITING_APPROVAL"
       ? "pending"
@@ -39,8 +41,8 @@ export function buildTimeline(tx: Transaction): TimelineStep[] {
     },
     {
       id: "preflight",
-      title: `Preflight: ${DECISION_META[tx.decision].label.toUpperCase()}`,
-      state: blocked ? "failed" : "done",
+      title: tx.decision === null ? "Preflight: decision not recorded" : `Preflight: ${DECISION_META[tx.decision].label.toUpperCase()}`,
+      state: tx.decision === null ? "unknown" : blocked ? "failed" : "done",
       detail: (
         <ul className="grid gap-0.5">
           {tx.reasonCodes.map((code) => (

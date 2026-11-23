@@ -55,7 +55,7 @@ export function mapApiTransactions(input: {
       : providersById.get(row.providerId);
     const receipt = receiptsByPaymentRequest.get(row.paymentRequestId);
     const outcome = outcomeFromStatus(row.status);
-    const decision = (row.decision ?? "ALLOW") as Decision;
+    const decision: Decision | null = row.decision ?? null;
     const reasonCodes = (row.reasonCodes ?? []) as ReasonCode[];
     return {
       id: row.id,

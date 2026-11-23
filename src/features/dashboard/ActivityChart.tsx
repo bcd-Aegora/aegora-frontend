@@ -7,21 +7,25 @@ export type ActivityPoint = {
   /** ISO timestamp. */
   at: string;
   amount: number;
-  decision: Decision;
+  decision: Decision | null;
   label: string;
 };
 
-const FILL: Record<Decision, string> = {
+const FILL: Record<Decision | "UNKNOWN", string> = {
   ALLOW: "bg-[linear-gradient(180deg,#4bb59f_0%,#127562_100%)]",
   REVIEW: "bg-[linear-gradient(180deg,#f3c658_0%,#c48a12_100%)]",
   BLOCK: "bg-[linear-gradient(180deg,#f0787c_0%,#d93f45_100%)]",
+  UNKNOWN: "bg-brand-ice",
 };
 
-const GLYPH: Record<Decision, string> = {
+const GLYPH: Record<Decision | "UNKNOWN", string> = {
   ALLOW: "M3.5 8.5l3 3 6-7",
   REVIEW: "M6 4v8M10 4v8",
   BLOCK: "M4.5 4.5l7 7M11.5 4.5l-7 7",
+  UNKNOWN: "M6.2 6a1.8 1.8 0 1 1 2.6 1.6c-.6.4-.8.7-.8 1.4M8 11.5v.5",
 };
+
+const labelOf = (decision: Decision | null) => (decision ? DECISION_META[decision].label : "Decision not recorded");
 
 const hhmm = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-US", { timeZone: "UTC", hour: "2-digit", minute: "2-digit", hour12: false });
@@ -60,13 +64,13 @@ export function ActivityChart({ points, asset }: { points: readonly ActivityPoin
             <li key={p.id} className="relative flex h-full min-w-0 flex-1 items-end">
               <Link
                 href={`/transactions?tx=${p.id}`}
-                title={`${p.label} · ${p.amount.toFixed(2)} ${asset} · ${DECISION_META[p.decision].label}`}
-                aria-label={`${hhmm(p.at)} UTC, ${p.label}, ${p.amount.toFixed(2)} ${asset}, ${DECISION_META[p.decision].label}`}
+                title={`${p.label} · ${p.amount.toFixed(2)} ${asset} · ${labelOf(p.decision)}`}
+                aria-label={`${hhmm(p.at)} UTC, ${p.label}, ${p.amount.toFixed(2)} ${asset}, ${labelOf(p.decision)}`}
                 className="group block w-full"
                 style={{ height: `${Math.max((p.amount / max) * 100, 7)}%` }}
               >
                 <span
-                  className={`block h-full w-full rounded-t-xl shadow-[inset_0_1px_0_#ffffff80,0_8px_16px_-8px_#2a3a9a66] transition duration-300 ease-[var(--ease)] group-hover:-translate-y-1 group-hover:brightness-110 group-focus-visible:-translate-y-1 ${FILL[p.decision]}`}
+                  className={`block h-full w-full rounded-t-xl shadow-[inset_0_1px_0_#ffffff80,0_8px_16px_-8px_#2a3a9a66] transition duration-300 ease-[var(--ease)] group-hover:-translate-y-1 group-hover:brightness-110 group-focus-visible:-translate-y-1 ${FILL[p.decision ?? "UNKNOWN"]}`}
                 />
               </Link>
             </li>
@@ -80,7 +84,7 @@ export function ActivityChart({ points, asset }: { points: readonly ActivityPoin
           {points.map((p) => (
             <li key={p.id} className="flex flex-1 justify-center">
               <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 text-brand-muted" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d={GLYPH[p.decision]} />
+                <path d={GLYPH[p.decision ?? "UNKNOWN"]} />
               </svg>
             </li>
           ))}
