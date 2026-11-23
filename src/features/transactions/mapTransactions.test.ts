@@ -92,3 +92,26 @@ test("mapApiTransactions attaches receipt hash and inprocess anchor", () => {
   assert.equal(tx?.receiptHash, hash);
   assert.equal(tx?.anchorTx, `inprocess:${hash}`);
 });
+
+test("mapApiTransactions keeps a missing decision as null instead of defaulting to ALLOW", () => {
+  const rows = [
+    {
+      id: "tx_n",
+      agentId: "agt_1",
+      providerId: "prov_demo",
+      amountBaseUnits: "1000000",
+      asset: "USDC",
+      network: "eip155:84532",
+      status: "SETTLED",
+      settlementReference: "stub:n",
+      failureDetail: null,
+      correlationId: "cor_n",
+      paymentRequestId: "prq_n",
+      createdAt: "2026-11-11T12:00:00.000Z",
+      decision: null,
+      reasonCodes: [],
+    },
+  ] as unknown as ApiTransaction[];
+  const [mapped] = mapApiTransactions({ rows, agents: [], services: [] });
+  assert.equal(mapped.decision, null);
+});

@@ -20,11 +20,18 @@ export function buildDecisionLine(tx: Transaction): DecisionLineStep[] {
   return [
     { id: "request", label: "Request", state: "done" },
     policyStep(tx),
-    { id: "decision", label: DECISION_LABEL[tx.decision], state: "done" },
+    decisionStep(tx),
     approvalStep(tx),
     settlementStep(tx),
     receiptStep(tx),
   ];
+}
+
+/** A row with no recorded decision is "unknown": it is never shown as allowed. */
+function decisionStep(tx: Transaction): DecisionLineStep {
+  const id = "decision" as const;
+  if (tx.decision === null) return { id, label: "Decision", state: "unknown", note: "Not recorded" };
+  return { id, label: DECISION_LABEL[tx.decision], state: "done" };
 }
 
 /** The mapper turns a missing policy version into 0, so 0 means the ledger did not record one. */
@@ -36,6 +43,7 @@ function policyStep(tx: Transaction): DecisionLineStep {
 
 function approvalStep(tx: Transaction): DecisionLineStep {
   const id = "approval" as const;
+  if (tx.decision === null) return { id, label: "Approval", state: "unknown", note: "Not recorded" };
   if (tx.decision === "ALLOW") return { id, label: "Approval", state: "skipped", note: "Not needed" };
   if (tx.decision === "BLOCK") return { id, label: "Approval", state: "skipped" };
   switch (tx.outcome) {

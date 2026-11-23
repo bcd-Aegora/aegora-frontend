@@ -27,7 +27,7 @@ import { sortTransactions, TX_SORT_OPTIONS, type TxSort } from "./sortTransactio
 import { TransactionsSummary } from "./TransactionsSummary";
 import type { Transaction } from "./types";
 
-type Filter = Decision | "ALL";
+type Filter = Decision | "UNKNOWN" | "ALL";
 
 export function TransactionsPage({
   initialOpenId,
@@ -111,16 +111,17 @@ export function TransactionsPage({
     [approvals, live, rows],
   );
 
-  const options: FilterOption<Filter>[] = (["ALL", "ALLOW", "REVIEW", "BLOCK"] as const).map(
-    (value) => ({
-      value,
-      label: value === "ALL" ? "All" : value[0] + value.slice(1).toLowerCase(),
-      count:
-        value === "ALL"
-          ? transactions.length
-          : transactions.filter((tx) => tx.decision === value).length,
-    }),
-  );
+  const unrecorded = transactions.filter((tx) => tx.decision === null).length;
+  // "Not recorded" only appears when such rows exist, so it never adds noise to a clean ledger.
+  const filterValues: readonly Filter[] = unrecorded > 0 ? ["ALL", "ALLOW", "REVIEW", "BLOCK", "UNKNOWN"] : ["ALL", "ALLOW", "REVIEW", "BLOCK"];
+  const options: FilterOption<Filter>[] = filterValues.map((value) => ({
+    value,
+    label: value === "ALL" ? "All" : value === "UNKNOWN" ? "Not recorded" : value[0] + value.slice(1).toLowerCase(),
+    count:
+      value === "ALL"
+        ? transactions.length
+        : transactions.filter((tx) => (tx.decision ?? "UNKNOWN") === value).length,
+  }));
 
   const visible = useMemo(
     () => sortTransactions(filterTransactions(transactions, filter, query, outcome), sort),

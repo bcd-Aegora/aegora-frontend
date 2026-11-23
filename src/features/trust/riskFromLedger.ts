@@ -37,7 +37,7 @@ function severityFor(decision: Transaction["decision"], code?: ReasonCode): Risk
   if (decision === "BLOCK") {
     return code === "INCIDENT_ACTIVE" || code === "AGENT_INACTIVE" ? "critical" : "warning";
   }
-  if (decision === "REVIEW") return "warning";
+  if (decision === "REVIEW" || decision === null) return "warning";
   return "info";
 }
 
@@ -81,7 +81,7 @@ export function riskEventsFromLedger(input: {
       summary:
         primary && REASON_COPY[primary]
           ? `${tx.amount} ${tx.asset} to ${tx.providerName}. ${REASON_COPY[primary]}`
-          : `${tx.amount} ${tx.asset} to ${tx.providerName} · ${tx.decision}.`,
+          : `${tx.amount} ${tx.asset} to ${tx.providerName} · ${tx.decision ?? "decision not recorded"}.`,
       reasonCode: primary,
       transactionId: tx.id,
     });

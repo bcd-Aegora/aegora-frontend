@@ -23,13 +23,13 @@ export const OUTCOME_GROUP_OPTIONS: readonly { value: OutcomeGroup; label: strin
  */
 export function filterTransactions(
   transactions: readonly Transaction[],
-  decision: Decision | "ALL",
+  decision: Decision | "UNKNOWN" | "ALL",
   query: string,
   outcome: OutcomeGroup = "ALL",
 ): Transaction[] {
   const needle = query.trim().toLowerCase();
   return transactions.filter((tx) => {
-    if (decision !== "ALL" && tx.decision !== decision) return false;
+    if (decision !== "ALL" && (tx.decision ?? "UNKNOWN") !== decision) return false;
     if (outcome !== "ALL" && !OUTCOME_GROUPS[outcome].includes(tx.outcome)) return false;
     if (!needle) return true;
     return [tx.id, tx.correlationId, tx.agentName, tx.providerName, tx.serviceName, tx.network, tx.asset, tx.approvalId ?? ""]

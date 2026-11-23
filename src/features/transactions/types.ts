@@ -25,7 +25,7 @@ export type Transaction = {
   amount: string;
   asset: string;
   network: string;
-  decision: Decision;
+  decision: Decision | null;
   reasonCodes: ReasonCode[];
   policyVersion: number;
   approvalId?: string;

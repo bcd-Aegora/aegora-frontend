@@ -76,3 +76,12 @@ test("a row with no recorded policy version shows the policy step as unknown, no
   const policy = buildDecisionLine(tx({ policyVersion: 0 }))[1];
   assert.deepEqual([policy.label, policy.state, policy.note], ["Policy", "unknown", "Not recorded"]);
 });
+
+test("a row with no recorded decision is unknown, never allowed", () => {
+  const steps = buildDecisionLine(tx({ decision: null, outcome: "SETTLED", receiptHash: "0xabc" }));
+  const decision = steps.find((s) => s.id === "decision");
+  const approval = steps.find((s) => s.id === "approval");
+  assert.deepEqual([decision?.state, decision?.label, decision?.note], ["unknown", "Decision", "Not recorded"]);
+  assert.equal(approval?.state, "unknown");
+  assert.ok(!steps.some((s) => s.label === "Allowed"));
+});
