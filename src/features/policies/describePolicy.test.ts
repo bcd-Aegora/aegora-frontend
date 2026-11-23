@@ -51,3 +51,20 @@ test("formatPolicyDate is UTC day-month-year, or null", () => {
 test("September is always the three-letter month", () => {
   assert.equal(formatPolicyDate("2026-09-05T00:00:00Z"), "5 Sep 2026");
 });
+
+test("a revoked agent's summary does not promise payments", () => {
+  const text = describePolicy(rules(), "REVOKED");
+  assert.match(text, /^Revoked: this agent can no longer pay\./);
+  assert.ok(!text.startsWith("Allows payments"));
+  assert.match(text, /Its last rules allowed payments up to 20\.00 USDC each/);
+});
+
+test("a paused agent's summary says new payments are refused until resumed", () => {
+  const text = describePolicy(rules(), "PAUSED");
+  assert.match(text, /^Paused: new payments are refused until the agent is resumed\./);
+  assert.match(text, /When active, its rules allow payments up to 20\.00 USDC each/);
+});
+
+test("an active agent keeps the original opening", () => {
+  assert.equal(describePolicy(rules(), "ACTIVE"), describePolicy(rules()));
+});
