@@ -1,4 +1,4 @@
-import type { PolicyRules } from "./types";
+import type { AgentPolicy, PolicyRules } from "./types";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -19,10 +19,18 @@ export function formatPolicyDate(iso: string): string | null {
  * One paragraph saying what a policy's rules say. Display only: it never claims what the
  * backend will do beyond the stated rules.
  */
-export function describePolicy(rules: PolicyRules): string {
+export function describePolicy(rules: PolicyRules, agentStatus: AgentPolicy["agentStatus"] = "ACTIVE"): string {
   const { asset } = rules;
+  const limits = `up to ${rules.perTxMax} ${asset} each and ${rules.dailyBudget} ${asset} a day on ${rules.network}`;
+  // A paused or revoked agent is refused whatever its rules say, so the opening must not promise payments.
+  const opening =
+    agentStatus === "REVOKED"
+      ? `Revoked: this agent can no longer pay. Its last rules allowed payments ${limits}.`
+      : agentStatus === "PAUSED"
+        ? `Paused: new payments are refused until the agent is resumed. When active, its rules allow payments ${limits}.`
+        : `Allows payments ${limits}.`;
   const sentences = [
-    `Allows payments up to ${rules.perTxMax} ${asset} each and ${rules.dailyBudget} ${asset} a day on ${rules.network}.`,
+    opening,
     `${rules.providerRule}.`,
     rules.categories === "Any" ? "Any category." : `Categories: ${rules.categories}.`,
     rules.velocityLimit.startsWith("No") ? `${rules.velocityLimit}.` : `Limited to ${rules.velocityLimit}.`,
