@@ -32,6 +32,7 @@ import {
   type ListingQuery,
 } from "./serviceListing";
 import { ServiceDrawer, type DrawerFeedback } from "./ServiceDrawer";
+import { ServiceHistory } from "./ServiceHistorySection";
 import { ServiceTable } from "./ServiceTable";
 import { ServiceToolbar } from "./ServiceToolbar";
 import type { Service } from "./types";
@@ -61,6 +62,7 @@ export function ServicesPage({
   const [query, setQuery] = useState<ListingQuery>(() => parseQuery(searchParams));
   const [openId, setOpenId] = useState<string | null>(() => parseOpenService(searchParams));
   const [feedback, setFeedback] = useState<DrawerFeedback>(null);
+  const [historyVersion, setHistoryVersion] = useState(0);
   const triggerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -248,6 +250,7 @@ export function ServicesPage({
           ? `${service.providerName} · ${service.name} paused. Settle will not use it while inactive.`
           : `${service.providerName} · ${service.name} active again. Policy still decides every payment.`,
       });
+      setHistoryVersion((n) => n + 1);
     } catch (error) {
       const failure = describeApiError(error, {
         mode: "saving",
@@ -270,6 +273,7 @@ export function ServicesPage({
         current.map((item) => (item.id === service.id ? applyServiceUpdate(item, row) : item)),
       );
       setFeedback({ tone: "success", text: `${row.name} details updated. Where payments go is unchanged.` });
+      setHistoryVersion((n) => n + 1);
       return { ok: true };
     } catch (error) {
       return { ok: false, text: describeApiError(error, { mode: "saving", subject: "service" }).text };
@@ -421,6 +425,7 @@ export function ServicesPage({
           busy={busyId === openService.id}
           canEdit={live && canWrite}
           onSaveDetails={saveDetails}
+          history={live ? <ServiceHistory api={api} serviceId={openService.id} reloadKey={historyVersion} /> : undefined}
           onToggle={toggle}
           onClose={closeDrawer}
         />

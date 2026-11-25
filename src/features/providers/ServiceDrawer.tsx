@@ -46,11 +46,13 @@ type Props = {
   canEdit?: boolean;
   onToggle: (service: Service) => void | Promise<void>;
   onSaveDetails?: (service: Service, patch: ServicePatch) => Promise<SaveDetailsResult>;
+  /** Optional change-history section (live mode only). */
+  history?: ReactNode;
   onClose: () => void;
 };
 
 /** Details for one service and the allow / remove action. Mount per service (key by id) so the confirm step resets. */
-export function ServiceDrawer({ service, feedback, busy = false, canEdit = false, onToggle, onSaveDetails, onClose }: Props) {
+export function ServiceDrawer({ service, feedback, busy = false, canEdit = false, onToggle, onSaveDetails, history, onClose }: Props) {
   // Allowing a risky service needs an explicit second step that spells out the consequence.
   const [confirming, setConfirming] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -160,6 +162,8 @@ export function ServiceDrawer({ service, feedback, busy = false, canEdit = false
               </Button>
             )
           ) : null}
+
+          {history ?? null}
 
           <ButtonLink
             variant="secondary"
