@@ -280,6 +280,23 @@ export interface paths {
         patch: operations["ProvidersController_updateService"];
         trace?: never;
     };
+    "/v1/services/{serviceId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** History of a service: who registered, edited, paused or resumed it (newest first, max 100) */
+        get: operations["ProvidersController_getServiceHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/risk/incidents": {
         parameters: {
             query?: never;
@@ -700,6 +717,21 @@ export interface components {
              * @example data
              */
             category?: string | null;
+        };
+        ServiceHistoryEventDto: {
+            id: string;
+            /** @enum {string} */
+            action: "REGISTERED" | "UPDATED" | "PAUSED" | "RESUMED";
+            /** @description Subject of the user who made the change. */
+            actorSubject: string;
+            /** @description REGISTERED: { name, category }. UPDATED: { name?: {from,to}, category?: {from,to} }. PAUSED and RESUMED: null. */
+            changes: {
+                [key: string]: unknown;
+            } | null;
+            createdAt: string;
+        };
+        ServiceHistoryResponseDto: {
+            events: components["schemas"]["ServiceHistoryEventDto"][];
         };
         IncidentResponseDto: {
             id: string;
@@ -1290,6 +1322,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaidServiceResponseDto"];
+                };
+            };
+        };
+    };
+    ProvidersController_getServiceHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceHistoryResponseDto"];
                 };
             };
         };
