@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, Notice } from "@/components/ui";
 import type { ApiClient } from "@/lib/api/client";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
@@ -16,6 +16,7 @@ type State =
 export function ServiceHistory({ api, serviceId, reloadKey }: { api: ApiClient; serviceId: string; reloadKey: number }) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [retry, setRetry] = useState(0);
+  const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -36,10 +37,19 @@ export function ServiceHistory({ api, serviceId, reloadKey }: { api: ApiClient; 
 
   return (
     <section aria-labelledby={`history-${serviceId}`} className="space-y-3">
-      <h3 id={`history-${serviceId}`} className="font-display text-lg font-bold text-brand-indigo">
+      <h3
+        ref={heading}
+        tabIndex={-1}
+        id={`history-${serviceId}`}
+        className="font-display text-lg font-bold text-brand-indigo outline-none"
+      >
         History
       </h3>
-      {state.kind === "loading" ? <p className="text-sm text-brand-muted">Loading history…</p> : null}
+      {state.kind === "loading" ? (
+        <p role="status" className="text-sm text-brand-muted">
+          Loading history…
+        </p>
+      ) : null}
       {state.kind === "failed" ? (
         <Notice tone={state.failure.tone}>
           {state.failure.text}{" "}
@@ -47,6 +57,7 @@ export function ServiceHistory({ api, serviceId, reloadKey }: { api: ApiClient; 
             <Button
               variant="secondary"
               onClick={() => {
+                heading.current?.focus();
                 setState({ kind: "loading" });
                 setRetry((n) => n + 1);
               }}

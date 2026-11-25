@@ -66,3 +66,9 @@ test("formatHistoryTime formats a UTC timestamp and survives garbage", () => {
   assert.match(out, /14:02/);
   assert.equal(formatHistoryTime("not a date"), "Unknown time");
 });
+
+test("formatHistoryTime renders just after midnight as 00:xx, never 24:xx", () => {
+  const out = formatHistoryTime("2026-11-25T00:05:00.000Z", "UTC");
+  assert.match(out, /00:05/);
+  assert.doesNotMatch(out, /24:/);
+});

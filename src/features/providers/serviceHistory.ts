@@ -65,7 +65,7 @@ export function formatHistoryTime(iso: string, timeZone?: string): string {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    hour12: false,
+    hourCycle: "h23",
     ...(timeZone ? { timeZone } : {}),
   }).format(date);
 }
