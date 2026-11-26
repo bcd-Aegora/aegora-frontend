@@ -34,6 +34,49 @@ import { ServiceTable } from "./ServiceTable";
 import { ServiceToolbar } from "./ServiceToolbar";
 import type { Service } from "./types";
 
+type ProviderOption = { id: string; name: string; verified: boolean };
+
+// Existing illustrative providers are available when the API catalog is not ready.
+const DEMO_PROVIDERS: ProviderOption[] = Array.from(
+  new Map<string, ProviderOption>(DEMO_SERVICES.map((service) => [
+    service.providerName,
+    {
+      id: `demo_${service.providerName.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`,
+      name: service.providerName,
+      verified: service.verification === "VERIFIED",
+    },
+  ] as const)).values(),
+);
+
+// Local demo data is stored only in this browser, separately for each workspace.
+// The live API catalog never reads from or writes to these keys.
+const demoCatalogKey = (workspaceId: string) => `aegora.demoCatalog.v1:${workspaceId}`;
+const demoModeKey = (workspaceId: string) => `aegora.demoCatalog.mode.v1:${workspaceId}`;
+
+type SavedDemoCatalog = { providers: ProviderOption[]; services: Service[] };
+
+function readDemoCatalog(workspaceId: string): SavedDemoCatalog {
+  const fallback = (): SavedDemoCatalog => ({
+    providers: [...DEMO_PROVIDERS],
+    services: [...DEMO_SERVICES],
+  });
+  try {
+    const raw = window.localStorage.getItem(demoCatalogKey(workspaceId));
+    if (!raw) return fallback();
+    const saved: unknown = JSON.parse(raw);
+    if (!saved || typeof saved !== "object") return fallback();
+    const data = saved as Partial<SavedDemoCatalog>;
+    if (!Array.isArray(data.providers) || !Array.isArray(data.services)) return fallback();
+    // Handle malformed or manually edited browser storage without crashing the page.
+    const validProviders = data.providers.every((p) => p && typeof p.id === "string" && typeof p.name === "string" && typeof p.verified === "boolean");
+    const validServices = data.services.every((s) => s && typeof s.id === "string" && typeof s.providerName === "string" && typeof s.name === "string" && typeof s.allowed === "boolean");
+    return validProviders && validServices ? { providers: data.providers, services: data.services } : fallback();
+  } catch {
+    // Storage may be blocked by browser settings or contain invalid JSON.
+    return fallback();
+  }
+}
+
 export function ServicesPage({
   workspaceId = "ws_demo",
   role = "owner",
@@ -43,11 +86,17 @@ export function ServicesPage({
 }) {
   const searchParams = useSearchParams();
   const api = useMemo(() => new ApiClient({ workspaceId }), [workspaceId]);
-  const live = api.isConfigured();
+  const [demoCatalog, setDemoCatalog] = useState(!api.isConfigured());
+  const [storageReady, setStorageReady] = useState(false);
+  const live = api.isConfigured() && !demoCatalog;
   const canWrite = can(role, WorkspacePermissions.PROVIDERS_WRITE);
 
-  const [services, setServices] = useState<Service[]>(live ? [] : DEMO_SERVICES);
+  const [services, setServices] = useState<Service[]>(live ? [] : [...DEMO_SERVICES]);
   const [providers, setProviders] = useState<ApiProvider[]>([]);
+  const [demoProviders, setDemoProviders] = useState<ProviderOption[]>([...DEMO_PROVIDERS]);
+  const providerOptions: ProviderOption[] = live
+    ? providers.map((p) => ({ id: p.id, name: p.name, verified: p.verified }))
+    : demoProviders;
   const [loading, setLoading] = useState(live);
   const [loadFailure, setLoadFailure] = useState<ApiFailure | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -61,8 +110,48 @@ export function ServicesPage({
   const [feedback, setFeedback] = useState<DrawerFeedback>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
 
+  // Restore saved demo entries and the catalog mode after the component mounts.
+  // Keeping this inside an effect avoids accessing localStorage during server rendering.
   useEffect(() => {
-    if (!live) return;
+    const saved = readDemoCatalog(workspaceId);
+    let storedMode: string | null = null;
+    try {
+      storedMode = window.localStorage.getItem(demoModeKey(workspaceId));
+    } catch {
+      // The catalog still works with temporary React state if storage is unavailable.
+    }
+    const showDemo = !api.isConfigured() || storedMode === "demo";
+    setDemoProviders(saved.providers);
+    setDemoCatalog(showDemo);
+    setServices(showDemo ? saved.services : []);
+    setLoading(!showDemo);
+    setStorageReady(true);
+  }, [api, workspaceId]);
+
+  // Only demo changes are persisted. API-loaded data is never copied to storage.
+  useEffect(() => {
+    if (!storageReady || live) return;
+    try {
+      window.localStorage.setItem(demoCatalogKey(workspaceId), JSON.stringify({
+        providers: demoProviders,
+        services,
+      } satisfies SavedDemoCatalog));
+    } catch {
+      // Browser storage is optional: demo mode remains usable without it.
+    }
+  }, [storageReady, live, workspaceId, demoProviders, services]);
+
+  useEffect(() => {
+    if (!storageReady) return;
+    try {
+      window.localStorage.setItem(demoModeKey(workspaceId), demoCatalog ? "demo" : "live");
+    } catch {
+      // Storage can be disabled (for example in privacy-restricted browsing).
+    }
+  }, [storageReady, demoCatalog, workspaceId]);
+
+  useEffect(() => {
+    if (!storageReady || !live) return;
     let cancelled = false;
     (async () => {
       setLoading(true);
@@ -90,7 +179,29 @@ export function ServicesPage({
     return () => {
       cancelled = true;
     };
-  }, [api, live, reloadKey]);
+  }, [api, live, reloadKey, storageReady]);
+
+  const switchCatalogMode = () => {
+    if (demoCatalog) {
+      // Return to the real API, reloading provider and service rows.
+      setServices([]);
+      setLoading(true);
+      setDemoCatalog(false);
+      setReloadKey((current) => current + 1);
+    } else {
+      // Restore browser-saved demo entries instead of resetting to sample data.
+      const saved = readDemoCatalog(workspaceId);
+      setServices(saved.services);
+      setDemoProviders(saved.providers);
+      setLoading(false);
+      setDemoCatalog(true);
+    }
+    setRegistering(false);
+    setRegisterError(null);
+    setLoadFailure(null);
+    setFeedback(null);
+    setOpenId(null);
+  };
 
   const refreshCatalog = async () => {
     const [providerRows, rows] = await Promise.all([api.listProviders(), api.listServices()]);
@@ -99,7 +210,19 @@ export function ServicesPage({
   };
 
   const createProvider = async (draft: RegisterProviderDraft) => {
-    if (!live || !canWrite) return;
+    if (!canWrite) return;
+    if (!live) {
+      setDemoProviders((current) => [
+        ...current,
+        { id: `demo_${crypto.randomUUID()}`, name: draft.name, verified: draft.verified },
+      ]);
+      setRegistering(false);
+      setFeedback({
+        tone: "success",
+        text: `${draft.name} registered for this demo only. No backend record was created.`,
+      });
+      return;
+    }
     setRegisterBusy(true);
     setRegisterError(null);
     try {
@@ -120,7 +243,37 @@ export function ServicesPage({
   };
 
   const createService = async (draft: RegisterServiceDraft) => {
-    if (!live || !canWrite) return;
+    if (!canWrite) return;
+    if (!live) {
+      const provider = demoProviders.find((item) => item.id === draft.providerId);
+      if (!provider) {
+        setRegisterError("Choose an existing provider.");
+        return;
+      }
+      setServices((current) => [...current, {
+        id: `demo_service_${crypto.randomUUID()}`,
+        providerName: provider.name,
+        verification: provider.verified ? "VERIFIED" : "UNVERIFIED",
+        name: draft.name,
+        category: draft.category || "Data",
+        endpoint: draft.endpoint,
+        price: draft.price,
+        asset: "USDC",
+        network: draft.network,
+        health: "HEALTHY",
+        successRate: "—",
+        allowed: true,
+        externalKey: draft.externalKey,
+        payTo: draft.payTo,
+        apiStatus: "ACTIVE",
+      }]);
+      setRegistering(false);
+      setFeedback({
+        tone: "success",
+        text: `${draft.name} added to the demo catalog. It has not been saved to the backend.`,
+      });
+      return;
+    }
     setRegisterBusy(true);
     setRegisterError(null);
     try {
@@ -194,23 +347,29 @@ export function ServicesPage({
 
   const toggle = async (service: Service) => {
     if (!live) {
+      if (!canWrite) {
+        setFeedback({ tone: "warning", text: "Your role cannot change service access." });
+        return;
+      }
       setServices((current) =>
-        current.map((item) => (item.id === service.id ? { ...item, allowed: !item.allowed } : item)),
+        current.map((item) => item.id === service.id
+          ? { ...item, allowed: !item.allowed, apiStatus: item.allowed ? "PAUSED" : "ACTIVE" }
+          : item),
       );
       setFeedback(
         service.allowed
           ? {
               tone: "success",
-              text: `${service.providerName} · ${service.name} removed. Agents can no longer pay it. Demo only: nothing was saved.`,
+              text: `${service.providerName} · ${service.name} removed. Agents can no longer pay it. Demo only: saved in this browser, not the backend.`,
             }
           : service.verification !== "VERIFIED"
             ? {
                 tone: "warning",
-                text: `${service.providerName} is not verified. Allowing it lets agents propose payments, but policies requiring verified providers will still refuse them. Demo only.`,
+                text: `${service.providerName} is not verified. Allowing it lets agents propose payments, but policies requiring verified providers will still refuse them. Demo only: saved in this browser.`,
               }
             : {
                 tone: "success",
-                text: `${service.providerName} · ${service.name} allowed. Each payment is still checked against policy. Demo only.`,
+                text: `${service.providerName} · ${service.name} allowed. Each payment is still checked against policy. Demo only: saved in this browser.`,
               },
       );
       return;
@@ -268,10 +427,16 @@ export function ServicesPage({
         next="Allow only providers you trust. Prefer ones marked Verified."
         eyebrow={
           <StatusBadge tone={live ? "success" : "neutral"}>
-            {live ? "Live catalog · saved in workspace" : "Demo data · changes are not saved"}
+            {live ? "Live catalog · saved in workspace" : "Demo catalog · saved in this browser only"}
           </StatusBadge>
         }
       />
+
+      {api.isConfigured() ? (
+        <Button variant="secondary" onClick={switchCatalogMode}>
+          {demoCatalog ? "Return to live catalog" : "Try demo catalog (no backend)"}
+        </Button>
+      ) : null}
 
       {loadFailure ? (
         <Notice tone={loadFailure.tone}>
@@ -294,10 +459,11 @@ export function ServicesPage({
         </Notice>
       ) : null}
 
-      {live && canWrite ? (
+      {canWrite ? (
         registering ? (
           <RegisterCatalogPanel
-            providers={providers.map((p) => ({ id: p.id, name: p.name, verified: p.verified }))}
+            providers={providerOptions}
+            demoMode={!live}
             busy={registerBusy}
             error={registerError}
             errorTone={registerErrorTone}
@@ -369,7 +535,7 @@ export function ServicesPage({
               : "Providers register their services before agents can pay them."
           }
           action={
-            live && canWrite && !registering ? (
+            canWrite && !registering ? (
               <Button
                 variant="secondary"
                 onClick={() => {

@@ -99,3 +99,35 @@ export const INITIAL_APPROVALS: readonly ApprovalRequest[] = [
     status: "EXPIRED",
   },
 ];
+
+
+/** Fresh sample requests for the presentation. Nothing here calls the payment API. */
+export function createDemoApprovals(now = Date.now()): ApprovalRequest[] {
+  const at = (offsetMinutes: number) => new Date(now + offsetMinutes * 60_000).toISOString();
+  const minaRequest: ApprovalRequest = {
+    id: "demo_apr_mina_001",
+    transactionId: "demo_txn_mina_001",
+    agentName: "mina",
+    providerName: "MarketData",
+    providerVerified: true,
+    serviceName: "Stock Price API",
+    amount: "5.00",
+    asset: "USDC",
+    network: "Base Sepolia",
+    recipient: "0x00000000000000000000000000000000000000a1",
+    reasonCodes: ["APPROVAL_REQUIRED"],
+    policyVersion: 1,
+    riskFlags: [],
+    requestedAt: at(-5),
+    expiresAt: at(360),
+    status: "PENDING",
+  };
+
+  // Original pending examples expired on 4 November. Give them fresh demonstration windows.
+  const original = INITIAL_APPROVALS.map((item, i): ApprovalRequest =>
+    item.status === "PENDING"
+      ? { ...item, requestedAt: at(-15 - i * 5), expiresAt: at(360 - i * 5) }
+      : { ...item },
+  );
+  return [minaRequest, ...original];
+}

@@ -18,6 +18,7 @@ type Props = {
   submitting: boolean;
   /** UX only — backend still enforces approvals:decide. */
   canDecide?: boolean;
+  demo?: boolean;
   onNoteChange: (value: string) => void;
   onBegin: (kind: "APPROVED" | "REJECTED") => void;
   onCancel: () => void;
@@ -61,6 +62,7 @@ export function ApprovalDetail({
   noteError,
   submitting,
   canDecide = true,
+  demo = false,
   onNoteChange,
   onBegin,
   onCancel,
@@ -208,7 +210,9 @@ export function ApprovalDetail({
               </p>
               <p className="mt-1 text-sm">
                 {active.kind === "APPROVED"
-                  ? `Aegora will let the backend pay under policy v${item.policyVersion}. Your name and the time are recorded.`
+                  ? demo
+                    ? "Demo only: this records an approval in your browser. No payment is sent."
+                    : `Your approval is recorded under policy v${item.policyVersion}. Settlement is a separate step.`
                   : "The agent is told the request was rejected and no funds move. Your reason is kept in the audit trail."}
               </p>
             </div>
@@ -221,7 +225,7 @@ export function ApprovalDetail({
                   label: "Consequence",
                   value:
                     active.kind === "APPROVED"
-                      ? `Backend pays under policy v${item.policyVersion}`
+                      ? demo ? "Demo approval only; no funds move" : "Decision recorded; settlement separate"
                       : "No funds move",
                 },
               ]}
@@ -254,8 +258,8 @@ export function ApprovalDetail({
           <section aria-label="Decide" className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-3 rounded-2xl border border-transparent bg-ok-soft/50 p-4">
               <p className="flex-1 text-sm text-ok-ink">
-                <strong>If you approve:</strong> the backend pays {amount} to {item.providerName} on {item.network}{" "}
-                under policy v{item.policyVersion}.
+                <strong>If you approve:</strong> the decision is recorded under policy v{item.policyVersion}.
+                {demo ? " This is a demo; no funds move." : " Settlement happens separately."}
               </p>
               <Button
                 variant="approve"

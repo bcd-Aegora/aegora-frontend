@@ -15,6 +15,7 @@ import {
 } from "@/components/ui";
 import { useIncidentsSnapshot } from "@/features/incidents/incidentsStore";
 import { mapApiTransactions } from "@/features/transactions/mapTransactions";
+import { useF17DemoView } from "@/features/transactions/demoViewPreference";
 import type { Transaction } from "@/features/transactions/types";
 import { ApiClient } from "@/lib/api/client";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
@@ -116,22 +117,45 @@ function mapReceiptsToAnchors(receipts: readonly ApiReceipt[]): EvidenceAnchor[]
 
 export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string }) {
   const api = useMemo(() => new ApiClient({ workspaceId }), [workspaceId]);
-  const live = api.isConfigured();
+  const configured = api.isConfigured();
+  const { demo, ready: modeReady, chooseDemo } = useF17DemoView(configured);
+  const live = configured && !demo;
   const { incidents, load: incidentLoad } = useIncidentsSnapshot();
 
   const [anchors, setAnchors] = useState<EvidenceAnchor[]>(
-    live ? [] : [...EVIDENCE_ANCHORS],
+    configured ? [] : [...EVIDENCE_ANCHORS],
   );
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [agents, setAgents] = useState<{ id: string; name: string }[]>([]);
   const [policyResults, setPolicyResults] = useState<PolicyFetchResult[]>([]);
-  const [policiesLoading, setPoliciesLoading] = useState(live);
-  const [loading, setLoading] = useState(live);
+  const [policiesLoading, setPoliciesLoading] = useState(configured);
+  const [loading, setLoading] = useState(configured);
   const [loadFailure, setLoadFailure] = useState<ApiFailure | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
+  const changeMode = (nextDemo: boolean) => {
+    chooseDemo(nextDemo);
+    setAnchors(nextDemo ? [...EVIDENCE_ANCHORS] : []);
+    setTransactions([]);
+    setAgents([]);
+    setPolicyResults([]);
+    setLoadFailure(null);
+    setPoliciesLoading(!nextDemo);
+    setLoading(!nextDemo);
+  };
+
   useEffect(() => {
-    if (!live) return;
+    if (!modeReady) return;
+    if (!live) {
+      setAnchors([...EVIDENCE_ANCHORS]);
+      setTransactions([]);
+      setAgents([]);
+      setPolicyResults([]);
+      setLoadFailure(null);
+      setPoliciesLoading(false);
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
     (async () => {
       setLoading(true);
@@ -186,7 +210,7 @@ export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string })
     return () => {
       cancelled = true;
     };
-  }, [api, live, reloadKey]);
+  }, [api, live, modeReady, reloadKey]);
 
   const agentNames = useMemo(() => new Map(agents.map((a) => [a.id, a.name])), [agents]);
   const incidentRows = useMemo(() => activeIncidentRows(incidents, agentNames), [incidents, agentNames]);
@@ -218,6 +242,21 @@ export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string })
         }
       />
 
+      {configured && modeReady ? (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => changeMode(live)}>
+            {live ? "Try demo audit (no backend)" : "Return to live audit"}
+          </Button>
+        </div>
+      ) : null}
+
+      {!live ? (
+        <Notice tone="info">
+          Illustrative audit records only. Risk events, policy evidence and blockchain hash references
+          shown in this demo are fictional, not verified on-chain records.
+        </Notice>
+      ) : null}
+
       {loadFailure ? (
         <Notice tone={loadFailure.tone}>
           {loadFailure.text}{" "}
@@ -229,7 +268,14 @@ export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string })
         </Notice>
       ) : null}
 
-      <AuditIncidents rows={incidentRows} loadStatus={incidentLoad.status} />
+      {live ? (
+        <AuditIncidents rows={incidentRows} loadStatus={incidentLoad.status} />
+      ) : (
+        <div className="space-y-3">
+          <SectionHeading title="Incidents" hint="Live emergency stops and freezes are not simulated." />
+          <Notice tone="info">There are no simulated active incidents. Historical risk examples appear below.</Notice>
+        </div>
+      )}
 
       <div className="space-y-3">
         <SectionHeading
@@ -317,13 +363,13 @@ export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string })
           hint={
             live
               ? "Receipt hashes from settle. References starting with inprocess: are local marks; 0x… hashes are registry txs (e.g. local Hardhat rpc mode)."
-              : "Compact hashes anchored on Base Sepolia. Sensitive payloads stay off-chain."
+              : "Illustrative hash records only. No on-chain anchoring is performed in demo mode."
           }
         />
         <Notice>
-          An anchored hash shows that a record existed and has not been changed since it was
-          anchored. It is not proof that a payment settled, and it does not by itself stop a wallet
-          from spending, so enforcement stays with Aegora&apos;s payment path.
+          {live
+            ? "An anchored hash can provide evidence a record has not changed, but it is not proof that money settled and it does not stop wallet spending."
+            : "These example hashes are fabricated for the presentation. They do not represent actual blockchain transactions or proof of settlement."}
         </Notice>
         {loading ? (
           <EmptyState title="Loading evidence" description="Fetching settlement receipts." />

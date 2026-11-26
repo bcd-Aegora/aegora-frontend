@@ -1,6 +1,6 @@
 export type ProviderDraftErrors = { name?: string };
 export type ServiceDraftErrors = Partial<
-  Record<"providerId" | "externalKey" | "name" | "payTo" | "network" | "category", string>
+  Record<"providerId" | "externalKey" | "name" | "payTo" | "network" | "category" | "endpoint" | "price", string>
 >;
 
 const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
@@ -27,7 +27,9 @@ export function validateServiceDraft(draft: {
   payTo: string;
   network: string;
   category?: string;
-}): ServiceDraftErrors {
+  endpoint?: string;
+  price?: string;
+}, options: { requireCommerceDetails?: boolean } = {}): ServiceDraftErrors {
   const errors: ServiceDraftErrors = {};
   if (!draft.providerId.trim()) errors.providerId = "Choose a provider.";
   if (!EXTERNAL_KEY.test(draft.externalKey.trim())) {
@@ -44,6 +46,21 @@ export function validateServiceDraft(draft: {
   }
   if ((draft.category ?? "").trim().length > 64) {
     errors.category = "Keep the category to 64 characters or fewer.";
+  }
+  const endpoint = (draft.endpoint ?? "").trim();
+  if (options.requireCommerceDetails || endpoint) {
+    try {
+      const url = new URL(endpoint);
+      if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error("Bad scheme");
+    } catch {
+      errors.endpoint = "Enter a valid http:// or https:// API endpoint.";
+    }
+  }
+  const price = (draft.price ?? "").trim();
+  if (options.requireCommerceDetails || price) {
+    if (!/^(?:0|[1-9]\d*)(?:\.\d{1,6})?$/.test(price) || Number(price) <= 0) {
+      errors.price = "Enter a positive USDC amount with at most 6 decimal places.";
+    }
   }
   return errors;
 }
