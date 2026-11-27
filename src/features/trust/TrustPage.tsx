@@ -146,17 +146,20 @@ export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string })
 
   useEffect(() => {
     if (!modeReady) return;
-    if (!live) {
-      setAnchors([...EVIDENCE_ANCHORS]);
-      setTransactions([]);
-      setAgents([]);
-      setPolicyResults([]);
-      setLoadFailure(null);
-      setPoliciesLoading(false);
-      setLoading(false);
-      return;
-    }
     let cancelled = false;
+    if (!live) {
+      queueMicrotask(() => {
+        if (cancelled) return;
+        setAnchors([...EVIDENCE_ANCHORS]);
+        setTransactions([]);
+        setAgents([]);
+        setPolicyResults([]);
+        setLoadFailure(null);
+        setPoliciesLoading(false);
+        setLoading(false);
+      });
+      return () => { cancelled = true; };
+    }
     (async () => {
       setLoading(true);
       setPoliciesLoading(true);

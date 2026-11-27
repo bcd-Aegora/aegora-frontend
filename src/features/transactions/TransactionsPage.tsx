@@ -72,17 +72,20 @@ export function TransactionsPage({
 
   useEffect(() => {
     if (!modeReady) return;
+    let cancelled = false;
     if (!live) {
-      setRows([...INITIAL_TRANSACTIONS]);
-      setLoading(false);
-      setLoadFailure(null);
-      if (initialOpenId && INITIAL_TRANSACTIONS.some((t) => t.id === initialOpenId)) {
-        setOpenId(initialOpenId);
-      }
-      return;
+      queueMicrotask(() => {
+        if (cancelled) return;
+        setRows([...INITIAL_TRANSACTIONS]);
+        setLoading(false);
+        setLoadFailure(null);
+        if (initialOpenId && INITIAL_TRANSACTIONS.some((t) => t.id === initialOpenId)) {
+          setOpenId(initialOpenId);
+        }
+      });
+      return () => { cancelled = true; };
     }
 
-    let cancelled = false;
     (async () => {
       setLoading(true);
       try {

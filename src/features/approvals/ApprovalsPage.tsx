@@ -108,14 +108,20 @@ export function ApprovalsPage({
   // Hydrate demo records after mount (never during server rendering).
   // Live API rows remain untouched, even when the demo is open.
   useEffect(() => {
-    setDemoReady(false);
-    setDemoApprovals(savedDemoRows(demoKey) ?? createDemoApprovals());
-    try {
-      if (live && window.localStorage.getItem(modeKey) === "demo") setDemoMode(true);
-    } catch {
-      // Storage may be disabled; the demo still works for this page session.
-    }
-    setDemoReady(true);
+    // Read browser-only demo state after mounting, outside the synchronous effect body.
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setDemoReady(false);
+      setDemoApprovals(savedDemoRows(demoKey) ?? createDemoApprovals());
+      try {
+        if (live && window.localStorage.getItem(modeKey) === "demo") setDemoMode(true);
+      } catch {
+        // Storage may be disabled; the demo still works for this page session.
+      }
+      setDemoReady(true);
+    });
+    return () => { cancelled = true; };
   }, [demoKey, modeKey, live]);
 
   useEffect(() => {
@@ -146,10 +152,8 @@ export function ApprovalsPage({
   };
 
   useEffect(() => {
-    if (!live || !canRead || isDemo) {
-      setLoading(false);
-      return;
-    }
+    // Loading is ignored while demo mode is displayed; no synchronous reset needed.
+    if (!live || !canRead || isDemo) return;
     let cancelled = false;
     (async () => {
       setLoading(true);

@@ -10,14 +10,19 @@ export function useF17DemoView(configured: boolean) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (configured) {
-      try {
-        setDemo(window.localStorage.getItem(STORAGE_KEY) === "demo");
-      } catch {
-        // Browser storage can be disabled. The page still works without persistence.
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      if (configured) {
+        try {
+          setDemo(window.localStorage.getItem(STORAGE_KEY) === "demo");
+        } catch {
+          // Browser storage can be disabled. The page still works without persistence.
+        }
       }
-    }
-    setReady(true);
+      setReady(true);
+    });
+    return () => { cancelled = true; };
   }, [configured]);
 
   const chooseDemo = (nextDemo: boolean) => {

@@ -113,19 +113,25 @@ export function ServicesPage({
   // Restore saved demo entries and the catalog mode after the component mounts.
   // Keeping this inside an effect avoids accessing localStorage during server rendering.
   useEffect(() => {
-    const saved = readDemoCatalog(workspaceId);
-    let storedMode: string | null = null;
-    try {
-      storedMode = window.localStorage.getItem(demoModeKey(workspaceId));
-    } catch {
-      // The catalog still works with temporary React state if storage is unavailable.
-    }
-    const showDemo = !api.isConfigured() || storedMode === "demo";
-    setDemoProviders(saved.providers);
-    setDemoCatalog(showDemo);
-    setServices(showDemo ? saved.services : []);
-    setLoading(!showDemo);
-    setStorageReady(true);
+    // Restore local demo state after mounting without synchronous effect updates.
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      const saved = readDemoCatalog(workspaceId);
+      let storedMode: string | null = null;
+      try {
+        storedMode = window.localStorage.getItem(demoModeKey(workspaceId));
+      } catch {
+        // The catalog still works with temporary React state if storage is unavailable.
+      }
+      const showDemo = !api.isConfigured() || storedMode === "demo";
+      setDemoProviders(saved.providers);
+      setDemoCatalog(showDemo);
+      setServices(showDemo ? saved.services : []);
+      setLoading(!showDemo);
+      setStorageReady(true);
+    });
+    return () => { cancelled = true; };
   }, [api, workspaceId]);
 
   // Only demo changes are persisted. API-loaded data is never copied to storage.
