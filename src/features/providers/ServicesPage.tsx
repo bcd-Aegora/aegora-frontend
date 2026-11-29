@@ -597,6 +597,7 @@ export function ServicesPage({
           busy={busyId === openService.id}
           demo={!live}
           canEdit={live && canWrite}
+          canMutate={canWrite}
           onSaveDetails={saveDetails}
           history={live ? <ServiceHistory api={api} serviceId={openService.id} reloadKey={historyVersion} /> : undefined}
           onToggle={toggle}

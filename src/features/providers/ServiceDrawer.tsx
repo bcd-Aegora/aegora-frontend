@@ -49,6 +49,8 @@ type Props = {
   demo?: boolean;
   /** Live mode and a role with providers:write. UX only; the backend decides. */
   canEdit?: boolean;
+  /** Role with providers:write — show pause/resume/allow footer. UX only; the backend decides. */
+  canMutate?: boolean;
   onToggle: (service: Service) => void | Promise<void>;
   onSaveDetails?: (service: Service, patch: ServicePatch) => Promise<SaveDetailsResult>;
   /** Optional change-history section (live mode only). */
@@ -63,6 +65,7 @@ export function ServiceDrawer({
   busy = false,
   demo = false,
   canEdit = false,
+  canMutate = false,
   onToggle,
   onSaveDetails,
   history,
@@ -208,62 +211,64 @@ export function ServiceDrawer({
           </ButtonLink>
         </div>
 
-        <footer
-          className={`bg-brand-pearl/90 px-5 py-4 sm:px-8 ${
-            confirming ? "" : "sticky bottom-0 shadow-[0_-14px_28px_-18px_#192b784d] backdrop-blur-md"
-          }`}
-        >
-          {confirming ? (
-            <div
-              role="group"
-              aria-label={`Confirm ${confirming.toLowerCase()} for ${service.providerName}`}
-              className="space-y-3 rounded-2xl bg-warn-soft p-4 text-sm text-warn-ink"
-            >
-              <p className="font-semibold">{getConfirmIntro({ demo, action: confirming })}</p>
-              <p>
-                {service.providerName} · {service.name}
-                {hasPrice(service) ? ` at ${priceLabel(service)}` : ""} on {service.network}.
-              </p>
-              <p>{getConsequenceCopy({ demo, action: confirming })}</p>
-              {confirming === "RISKY_ALLOW" ? (
+        {canMutate ? (
+          <footer
+            className={`bg-brand-pearl/90 px-5 py-4 sm:px-8 ${
+              confirming ? "" : "sticky bottom-0 shadow-[0_-14px_28px_-18px_#192b784d] backdrop-blur-md"
+            }`}
+          >
+            {confirming ? (
+              <div
+                role="group"
+                aria-label={`Confirm ${confirming.toLowerCase()} for ${service.providerName}`}
+                className="space-y-3 rounded-2xl bg-warn-soft p-4 text-sm text-warn-ink"
+              >
+                <p className="font-semibold">{getConfirmIntro({ demo, action: confirming })}</p>
                 <p>
-                  {service.verification !== "VERIFIED" ? "This provider is not verified. " : ""}
-                  {service.health !== "HEALTHY" ? `Its service is ${HEALTH_LABEL[service.health].toLowerCase()}. ` : ""}
+                  {service.providerName} · {service.name}
+                  {hasPrice(service) ? ` at ${priceLabel(service)}` : ""} on {service.network}.
                 </p>
-              ) : null}
-              <div className="flex flex-wrap gap-2">
-                <Button onClick={act} disabled={busy}>
-                  {busy
-                    ? "Saving…"
-                    : confirming === "PAUSE"
-                      ? "Pause service"
-                      : confirming === "RESUME"
-                        ? "Resume service"
-                        : "Allow anyway"}
-                </Button>
-                <Button variant="secondary" onClick={() => setConfirming(null)} disabled={busy}>
-                  Cancel
-                </Button>
+                <p>{getConsequenceCopy({ demo, action: confirming })}</p>
+                {confirming === "RISKY_ALLOW" ? (
+                  <p>
+                    {service.verification !== "VERIFIED" ? "This provider is not verified. " : ""}
+                    {service.health !== "HEALTHY" ? `Its service is ${HEALTH_LABEL[service.health].toLowerCase()}. ` : ""}
+                  </p>
+                ) : null}
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={act} disabled={busy}>
+                    {busy
+                      ? "Saving…"
+                      : confirming === "PAUSE"
+                        ? "Pause service"
+                        : confirming === "RESUME"
+                          ? "Resume service"
+                          : "Allow anyway"}
+                  </Button>
+                  <Button variant="secondary" onClick={() => setConfirming(null)} disabled={busy}>
+                    Cancel
+                  </Button>
+                </div>
               </div>
-            </div>
-          ) : (
-            <Button
-              variant={service.allowed ? "danger" : "primary"}
-              className="w-full"
-              onClick={act}
-              disabled={busy}
-              aria-label={`${service.allowed ? "Pause" : risky ? "Review and allow" : "Resume"} ${service.providerName} ${service.name}`}
-            >
-              {busy
-                ? "Saving…"
-                : service.allowed
-                  ? "Pause service"
-                  : risky
-                    ? "Review and allow…"
-                    : "Resume service"}
-            </Button>
-          )}
-        </footer>
+            ) : (
+              <Button
+                variant={service.allowed ? "danger" : "primary"}
+                className="w-full"
+                onClick={act}
+                disabled={busy}
+                aria-label={`${service.allowed ? "Pause" : risky ? "Review and allow" : "Resume"} ${service.providerName} ${service.name}`}
+              >
+                {busy
+                  ? "Saving…"
+                  : service.allowed
+                    ? "Pause service"
+                    : risky
+                      ? "Review and allow…"
+                      : "Resume service"}
+              </Button>
+            )}
+          </footer>
+        ) : null}
       </div>
     </Drawer>
   );
