@@ -38,6 +38,7 @@ import { mapApiApproval } from "./mapApiApproval";
 import { loadApprovals } from "./loadApprovals";
 import { createDemoApprovals } from "./mockApprovals";
 import type { ApprovalRequest } from "./types";
+import type { ApprovalViewPreset } from "./viewPresets";
 
 type Pending = PendingDecision | null;
 type Feedback = { tone: "success" | "info" | "warning" | "danger"; text: string } | null;
@@ -97,6 +98,7 @@ export function ApprovalsPage({
   const [noteError, setNoteError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
+  const [activePreset, setActivePreset] = useState<ApprovalViewPreset | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const receiptCount = useRef(0);
   // A failed load must never look like an empty queue: a reviewer would think nothing needs them.
@@ -434,10 +436,14 @@ export function ApprovalsPage({
               <ApprovalToolbar
                 query={query}
                 onChange={(patch) => setQuery((current) => ({ ...current, ...patch }))}
+                onReplace={setQuery}
                 counts={counts}
-                narrowed={isNarrowed(query)}
-                onClear={() => setQuery((current) => ({ ...current, search: "", risk: "ALL" }))}
+                shown={visible.length}
+                narrowed={isNarrowed(query) || query.sort !== "DEFAULT"}
+                onClear={() => setQuery(DEFAULT_QUERY)}
                 canDecide={canDecide}
+                activePreset={activePreset}
+                onPreset={setActivePreset}
               />
             }
             activeId={activeId}

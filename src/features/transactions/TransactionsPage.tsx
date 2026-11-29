@@ -6,6 +6,7 @@ import {
   EmptyState,
   Field,
   FilterChips,
+  FilterResultStrip,
   MenuSelect,
   Notice,
   PageHeader,
@@ -302,25 +303,25 @@ export function TransactionsPage({
             />
           </div>
         </div>
-        {filtered ? (
-          <div className="flex flex-wrap items-center gap-3 text-sm text-brand-muted">
-            <span aria-hidden="true">
-              Showing {visible.length} of {transactions.length}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setFilter("ALL");
-                setQuery("");
-                setOutcome("ALL");
-                setActivePreset(null);
-              }}
-              className="font-semibold text-brand-indigo underline-offset-4 hover:underline"
-            >
-              Clear search and filters
-            </button>
-          </div>
-        ) : null}
+        <FilterResultStrip
+          shown={visible.length}
+          total={transactions.length}
+          chips={[
+            ...(query.trim() ? [{ id: "search", label: `Search: ${query.trim()}` }] : []),
+            ...(filter !== "ALL" ? [{ id: "decision", label: filter }] : []),
+            ...(outcome !== "ALL" ? [{ id: "outcome", label: outcome }] : []),
+            ...(activePreset
+              ? [{ id: "preset", label: TX_VIEW_PRESET_LABELS[activePreset] }]
+              : []),
+          ]}
+          onClear={() => {
+            setFilter("ALL");
+            setQuery("");
+            setOutcome("ALL");
+            setSort("NEWEST");
+            setActivePreset(null);
+          }}
+        />
       </div>
       <p className="sr-only" role="status" aria-live="polite">
         {visible.length} of {transactions.length} payments shown

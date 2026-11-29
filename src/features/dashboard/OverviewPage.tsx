@@ -29,6 +29,7 @@ import { buildAttention } from "./buildAttention";
 import { canOpen } from "./canOpen";
 import { FirstRunChecklist } from "./FirstRunChecklist";
 import { firstRunComplete, firstRunSteps } from "./firstRunSteps";
+import { countDecisions, formatDecisionMix } from "./countDecisions";
 import { formatTotals, sumByAsset } from "./sumByAsset";
 
 function utcDay(iso = new Date().toISOString()): string {
@@ -144,6 +145,7 @@ export function OverviewPage({
 
   const { agents, transactions, services, policies, policyFailures, day, now } = data;
   const today = transactions.filter((tx) => tx.requestedAt.startsWith(day));
+  const decisionToday = countDecisions(today);
   const settled = today.filter((tx) => tx.outcome === "SETTLED");
   const settledTotals = sumByAsset(settled);
 
@@ -306,7 +308,10 @@ export function OverviewPage({
           { label: "Active agents", value: activeAgents },
           { label: "Spent today", value: formatTotals(settledTotals, latestRow?.asset ?? null) },
           { label: "Waiting for approval", value: approvalsKnown ? approvals.pending.length : "—" },
-          { label: "Requests today", value: today.length },
+          {
+            label: `Decisions today (${decisionToday.total})`,
+            value: formatDecisionMix(decisionToday),
+          },
         ]}
       />
 

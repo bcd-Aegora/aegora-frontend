@@ -30,6 +30,8 @@ export type ReasonCode =
   | "MONTHLY_BUDGET_EXCEEDED"
   | "VELOCITY_LIMIT_EXCEEDED"
   | "DUPLICATE_REQUEST"
+  | "MATERIAL_AMOUNT_CHANGE"
+  | "MATERIAL_RECIPIENT_CHANGE"
   | "REPEATED_FAILURES"
   | "INCIDENT_ACTIVE"
   | "APPROVAL_REQUIRED"
@@ -49,6 +51,10 @@ export const REASON_COPY: Record<ReasonCode, string> = {
   VELOCITY_LIMIT_EXCEEDED: "Too many requests in a short window.",
   DUPLICATE_REQUEST:
     "An identical payment intent was already submitted. Replay with the same idempotency key; a new key is treated as duplicate/replay.",
+  MATERIAL_AMOUNT_CHANGE:
+    "The amount changed by 20% or more versus a related request to the same provider in the last 24 hours. A person must review.",
+  MATERIAL_RECIPIENT_CHANGE:
+    "The payment destination (payTo) changed versus a related request to the same provider in the last 24 hours. The payment is refused.",
   REPEATED_FAILURES:
     "Too many failed settlements recently. Payments are blocked until the failure rate cools down.",
   INCIDENT_ACTIVE:

@@ -17,6 +17,8 @@ export const REASON_FIX: Record<ReasonCode, string> = {
   MONTHLY_BUDGET_EXCEEDED: "Wait for the monthly window to reset, or raise the monthly budget in the policy.",
   VELOCITY_LIMIT_EXCEEDED: "Space requests out, or raise the request-rate limit in the policy.",
   DUPLICATE_REQUEST: "Reuse the original result for this idempotency key. Send a new key only for a genuinely new payment.",
+  MATERIAL_AMOUNT_CHANGE: "Confirm the new amount with a reviewer in Approvals, or send an amount within 20% of the related prior request.",
+  MATERIAL_RECIPIENT_CHANGE: "Restore the previous catalog payTo for this provider, or treat this as a new provider intentionally after review of the catalog change.",
   REPEATED_FAILURES: "Fix the settlement failures, then retry once the failure rate has cooled down.",
   INCIDENT_ACTIVE: "An owner or admin must clear the incident (the incident banner at the top of the console).",
   APPROVAL_REQUIRED: "Wait for a reviewer to decide in Approvals. Do not retry with a new key.",

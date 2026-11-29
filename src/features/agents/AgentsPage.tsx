@@ -235,6 +235,9 @@ export function AgentsPage({
         name: trimmed,
         status: "ACTIVE",
         walletLabel: "Test wallet · bounded",
+        walletAddress: null,
+        walletProvider: "hardhat",
+        walletCustody: "TEST_BOUNDED",
         network: "Base Sepolia",
         updatedAt: new Date().toISOString(),
       };
@@ -254,6 +257,8 @@ export function AgentsPage({
       const created = await api.createAgent({
         name: trimmed,
         walletLabel: "Test wallet · bounded",
+        walletProvider: "hardhat",
+        walletCustody: "TEST_BOUNDED",
         network: "Base Sepolia",
       });
       const mapped = mapApiAgent(created);

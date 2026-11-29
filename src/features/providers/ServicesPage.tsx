@@ -370,16 +370,16 @@ export function ServicesPage({
         service.allowed
           ? {
               tone: "success",
-              text: `${service.providerName} · ${service.name} removed. Agents can no longer pay it. Demo only: saved in this browser, not the backend.`,
+              text: `${service.providerName} · ${service.name} paused. Settle will not use it while inactive. Demo only: saved in this browser, not the backend.`,
             }
-          : service.verification !== "VERIFIED"
+          : service.verification !== "VERIFIED" || service.health !== "HEALTHY"
             ? {
                 tone: "warning",
-                text: `${service.providerName} is not verified. Allowing it lets agents propose payments, but policies requiring verified providers will still refuse them. Demo only: saved in this browser.`,
+                text: `${service.providerName} · ${service.name} active again, but verification or health still needs attention. Demo only: saved in this browser.`,
               }
             : {
                 tone: "success",
-                text: `${service.providerName} · ${service.name} allowed. Each payment is still checked against policy. Demo only: saved in this browser.`,
+                text: `${service.providerName} · ${service.name} active again. Each payment is still checked against Spending rules. Demo only: saved in this browser.`,
               },
       );
       return;
@@ -521,7 +521,7 @@ export function ServicesPage({
         <FigureStrip
           items={[
             { label: "Services", value: services.length },
-            { label: "Allowed", value: allowedCount },
+            { label: "Active", value: allowedCount },
             { label: "Verified", value: services.filter((s) => s.verification === "VERIFIED").length },
             { label: "Need attention", value: attentionCount },
           ]}
@@ -535,6 +535,7 @@ export function ServicesPage({
           categories={categories}
           counts={counts}
           attentionCount={attentionCount}
+          uncoveredCount={uncovered}
           narrowed={narrowed}
           onClear={clearFilters}
         />
@@ -595,7 +596,9 @@ export function ServicesPage({
           service={openService}
           feedback={feedback}
           busy={busyId === openService.id}
+          demo={!live}
           canEdit={live && canWrite}
+          canMutate={canWrite}
           onSaveDetails={saveDetails}
           history={live ? <ServiceHistory api={api} serviceId={openService.id} reloadKey={historyVersion} /> : undefined}
           onToggle={toggle}

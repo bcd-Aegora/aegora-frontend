@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Button,
   CategoryIcon,
   ClearFilters,
   FilterChips,
@@ -10,7 +11,15 @@ import {
   ToggleChip,
   Toolbar,
 } from "@/components/ui";
+import {
+  applyCatalogPreset,
+  CATALOG_VIEW_PRESET_LABELS,
+  matchesCatalogPreset,
+  type CatalogViewPreset,
+} from "./catalogPresets";
 import { ALL_CATEGORIES, SORT_OPTIONS, type AllowedFilter, type ListingQuery } from "./serviceListing";
+
+const PRESETS: CatalogViewPreset[] = ["NEEDS_ATTENTION", "PAUSED", "UNCOVERED"];
 
 type Props = {
   query: ListingQuery;
@@ -19,23 +28,46 @@ type Props = {
   /** Counts across ALL services, so each chip shows what it would reveal. */
   counts: Record<AllowedFilter, number>;
   attentionCount: number;
+  uncoveredCount: number;
   narrowed: boolean;
   onClear: () => void;
 };
 
 const ALLOWED_LABEL: Record<AllowedFilter, string> = {
   ALL: "All",
-  ALLOWED: "Allowed",
-  NOT_ALLOWED: "Not allowed",
+  ALLOWED: "Active",
+  NOT_ALLOWED: "Paused",
 };
 
 /** Search, filters, category and sort for the catalog. Controlled: the page owns the state. */
-export function ServiceToolbar({ query, onChange, categories, counts, attentionCount, narrowed, onClear }: Props) {
+export function ServiceToolbar({
+  query,
+  onChange,
+  categories,
+  counts,
+  attentionCount,
+  uncoveredCount,
+  narrowed,
+  onClear,
+}: Props) {
   return (
     <Toolbar>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Catalog presets">
+        {PRESETS.map((preset) => (
+          <Button
+            key={preset}
+            variant="secondary"
+            aria-pressed={matchesCatalogPreset(preset, query)}
+            className={matchesCatalogPreset(preset, query) ? "ring-2 ring-brand-indigo/30" : undefined}
+            onClick={() => onChange(applyCatalogPreset(preset))}
+          >
+            {CATALOG_VIEW_PRESET_LABELS[preset]}
+          </Button>
+        ))}
+      </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <FilterChips
-          label="Filter services by whether agents may pay them"
+          label="Filter services by Active or Paused status"
           value={query.allowed}
           onChange={(allowed) => onChange({ allowed })}
           options={(Object.keys(ALLOWED_LABEL) as AllowedFilter[]).map((key) => ({
@@ -46,6 +78,9 @@ export function ServiceToolbar({ query, onChange, categories, counts, attentionC
         />
         <ToggleChip pressed={query.attention} onClick={() => onChange({ attention: !query.attention })}>
           Needs attention ({attentionCount})
+        </ToggleChip>
+        <ToggleChip pressed={query.uncovered} onClick={() => onChange({ uncovered: !query.uncovered })}>
+          Uncovered ({uncoveredCount})
         </ToggleChip>
         {narrowed ? <ClearFilters onClick={onClear} /> : null}
       </div>
