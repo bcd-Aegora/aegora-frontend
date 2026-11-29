@@ -20,6 +20,7 @@ export type ListingQuery = {
   allowed: AllowedFilter;
   category: string;
   attention: boolean;
+  uncovered: boolean;
   sort: SortKey;
 };
 
@@ -28,6 +29,7 @@ export const DEFAULT_QUERY: ListingQuery = {
   allowed: "ALL",
   category: ALL_CATEGORIES,
   attention: false,
+  uncovered: false,
   sort: "attention",
 };
 
@@ -107,6 +109,7 @@ export function listServices(services: readonly Service[], query: ListingQuery):
         (query.allowed === "ALL" || (query.allowed === "ALLOWED" ? service.allowed : !service.allowed)) &&
         (query.category === ALL_CATEGORIES || service.category === query.category) &&
         (!query.attention || needsAttention(service)) &&
+        (!query.uncovered || isUncovered(service)) &&
         matchesSearch(service, query.search),
     )
     .sort(compare[query.sort]);
@@ -118,6 +121,7 @@ export function isNarrowed(query: ListingQuery): boolean {
     query.allowed !== "ALL" ||
     query.category !== ALL_CATEGORIES ||
     query.attention ||
+    query.uncovered ||
     query.search.trim() !== ""
   );
 }
@@ -133,6 +137,7 @@ export function parseQuery(params: ParamReader): ListingQuery {
     allowed: ALLOWED_FILTERS.includes(allowed as AllowedFilter) ? (allowed as AllowedFilter) : DEFAULT_QUERY.allowed,
     category: params.get("category") || DEFAULT_QUERY.category,
     attention: params.get("attention") === "1",
+    uncovered: params.get("uncovered") === "1",
     sort: SORTS.includes(sort as SortKey) ? (sort as SortKey) : DEFAULT_QUERY.sort,
   };
 }
@@ -149,6 +154,7 @@ export function toSearchString(query: ListingQuery, openServiceId: string | null
   if (query.allowed !== DEFAULT_QUERY.allowed) out.set("show", query.allowed);
   if (query.category !== DEFAULT_QUERY.category) out.set("category", query.category);
   if (query.attention) out.set("attention", "1");
+  if (query.uncovered) out.set("uncovered", "1");
   if (query.sort !== DEFAULT_QUERY.sort) out.set("sort", query.sort);
   if (openServiceId) out.set("service", openServiceId);
   return out.toString();

@@ -104,7 +104,14 @@ test("the open service id is carried in the URL", () => {
 });
 
 test("URL round-trips non-default values and ignores junk", () => {
-  const query = { search: "acme", allowed: "ALLOWED" as const, category: "Data", attention: true, sort: "price-desc" as const };
+  const query = {
+    search: "acme",
+    allowed: "ALLOWED" as const,
+    category: "Data",
+    attention: true,
+    uncovered: false,
+    sort: "price-desc" as const,
+  };
   assert.deepEqual(parseQuery(new URLSearchParams(toSearchString(query))), query);
   assert.equal(toSearchString(DEFAULT_QUERY), "");
   assert.deepEqual(parseQuery(new URLSearchParams("show=EVIL&sort=nope")), DEFAULT_QUERY);
@@ -135,4 +142,16 @@ test("an unknown price shows a bare dash, never a dash with an asset", () => {
   const known = { ...base, price: "0.10", asset: "USDC" };
   assert.equal(hasPrice(known), true);
   assert.equal(priceLabel(known), "0.10 USDC");
+});
+
+test("uncovered filter keeps only explicit uncovered active services", () => {
+  const uncovered = listServices(INITIAL_SERVICES, { ...DEFAULT_QUERY, uncovered: true });
+  assert.ok(uncovered.every((s) => s.allowed && s.coveredByPolicy === false));
+});
+
+test("uncovered narrows and serializes to the URL", () => {
+  const query = { ...DEFAULT_QUERY, uncovered: true };
+  assert.equal(isNarrowed(query), true);
+  assert.equal(toSearchString(query), "uncovered=1");
+  assert.equal(parseQuery({ get: (n) => (n === "uncovered" ? "1" : null) }).uncovered, true);
 });
