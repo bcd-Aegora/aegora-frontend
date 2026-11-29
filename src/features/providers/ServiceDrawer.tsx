@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Button, ButtonLink, Drawer, Monogram, Notice, StatusBadge } from "@/components/ui";
+import { Button, ButtonLink, Drawer, Monogram, Notice, StatePanel, StatusBadge } from "@/components/ui";
+import { getConfirmIntro, getConsequenceCopy } from "./consequenceCopy";
+import { lifecycleDescription, lifecycleLabel, lifecycleStateKind } from "./lifecycleStatus";
 import { ProviderReliabilityBlock } from "./ProviderReliabilityBlock";
 import { ServiceEditForm, type SaveDetailsResult } from "./ServiceEditForm";
 import type { ServicePatch } from "./servicePatch";
@@ -38,10 +40,13 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+type ConfirmKind = "PAUSE" | "RESUME" | "RISKY_ALLOW" | null;
+
 type Props = {
   service: Service;
   feedback: DrawerFeedback;
   busy?: boolean;
+  demo?: boolean;
   /** Live mode and a role with providers:write. UX only; the backend decides. */
   canEdit?: boolean;
   onToggle: (service: Service) => void | Promise<void>;
@@ -51,20 +56,47 @@ type Props = {
   onClose: () => void;
 };
 
-/** Details for one service and the allow / remove action. Mount per service (key by id) so the confirm step resets. */
-export function ServiceDrawer({ service, feedback, busy = false, canEdit = false, onToggle, onSaveDetails, history, onClose }: Props) {
-  // Allowing a risky service needs an explicit second step that spells out the consequence.
-  const [confirming, setConfirming] = useState(false);
+/** Details for one service and the pause / resume / allow action. Mount per service (key by id) so the confirm step resets. */
+export function ServiceDrawer({
+  service,
+  feedback,
+  busy = false,
+  demo = false,
+  canEdit = false,
+  onToggle,
+  onSaveDetails,
+  history,
+  onClose,
+}: Props) {
+  const [confirming, setConfirming] = useState<ConfirmKind>(null);
   const [editing, setEditing] = useState(false);
   const reasons = attentionReasons(service);
   const risky = isRisky(service);
 
   const act = () => {
-    if (!service.allowed && risky && !confirming) {
-      setConfirming(true);
+    if (service.allowed) {
+      if (confirming !== "PAUSE") {
+        setConfirming("PAUSE");
+        return;
+      }
+      setConfirming(null);
+      onToggle(service);
       return;
     }
-    setConfirming(false);
+    if (risky) {
+      if (confirming !== "RISKY_ALLOW") {
+        setConfirming("RISKY_ALLOW");
+        return;
+      }
+      setConfirming(null);
+      onToggle(service);
+      return;
+    }
+    if (confirming !== "RESUME") {
+      setConfirming("RESUME");
+      return;
+    }
+    setConfirming(null);
     onToggle(service);
   };
 
@@ -108,13 +140,16 @@ export function ServiceDrawer({ service, feedback, busy = false, canEdit = false
                 {hasPrice(service) ? `per call on ${service.network}` : `Price not listed, on ${service.network}`}
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <StatusBadge tone={service.allowed ? "success" : "neutral"}>
-                  {service.allowed ? "Allowed" : "Not allowed"}
-                </StatusBadge>
                 <StatusBadge tone={VERIFICATION_TONE[service.verification]}>{VERIFICATION_LABEL[service.verification]}</StatusBadge>
                 <StatusBadge tone={HEALTH_TONE[service.health]}>{HEALTH_LABEL[service.health]}</StatusBadge>
               </div>
             </div>
+
+            <StatePanel
+              kind={lifecycleStateKind(service)}
+              title={lifecycleLabel(service)}
+              description={lifecycleDescription(service)}
+            />
           </header>
 
           {reasons.length > 0 ? (
@@ -179,20 +214,34 @@ export function ServiceDrawer({ service, feedback, busy = false, canEdit = false
           }`}
         >
           {confirming ? (
-            <div role="group" aria-label={`Confirm allowing ${service.providerName}`} className="space-y-3 rounded-2xl bg-warn-soft p-4 text-sm text-warn-ink">
-              <p className="font-semibold">
-                Allow {service.providerName} · {service.name} {hasPrice(service) ? `at ${priceLabel(service)}` : "(price not listed)"} on {service.network}?
-              </p>
+            <div
+              role="group"
+              aria-label={`Confirm ${confirming.toLowerCase()} for ${service.providerName}`}
+              className="space-y-3 rounded-2xl bg-warn-soft p-4 text-sm text-warn-ink"
+            >
+              <p className="font-semibold">{getConfirmIntro({ demo, action: confirming })}</p>
               <p>
-                {service.verification !== "VERIFIED" ? "This provider is not verified. " : ""}
-                {service.health !== "HEALTHY" ? `Its service is ${HEALTH_LABEL[service.health].toLowerCase()}. ` : ""}
-                Agents will be able to propose payments to it. Policies that require verified providers will still refuse them, and every payment is checked against policy first.
+                {service.providerName} · {service.name}
+                {hasPrice(service) ? ` at ${priceLabel(service)}` : ""} on {service.network}.
               </p>
+              <p>{getConsequenceCopy({ demo, action: confirming })}</p>
+              {confirming === "RISKY_ALLOW" ? (
+                <p>
+                  {service.verification !== "VERIFIED" ? "This provider is not verified. " : ""}
+                  {service.health !== "HEALTHY" ? `Its service is ${HEALTH_LABEL[service.health].toLowerCase()}. ` : ""}
+                </p>
+              ) : null}
               <div className="flex flex-wrap gap-2">
                 <Button onClick={act} disabled={busy}>
-                  {busy ? "Saving…" : "Allow anyway"}
+                  {busy
+                    ? "Saving…"
+                    : confirming === "PAUSE"
+                      ? "Pause service"
+                      : confirming === "RESUME"
+                        ? "Resume service"
+                        : "Allow anyway"}
                 </Button>
-                <Button variant="secondary" onClick={() => setConfirming(false)} disabled={busy}>
+                <Button variant="secondary" onClick={() => setConfirming(null)} disabled={busy}>
                   Cancel
                 </Button>
               </div>
@@ -203,15 +252,15 @@ export function ServiceDrawer({ service, feedback, busy = false, canEdit = false
               className="w-full"
               onClick={act}
               disabled={busy}
-              aria-label={`${service.allowed ? "Remove" : "Allow"} ${service.providerName} ${service.name}`}
+              aria-label={`${service.allowed ? "Pause" : risky ? "Review and allow" : "Resume"} ${service.providerName} ${service.name}`}
             >
               {busy
                 ? "Saving…"
                 : service.allowed
-                  ? "Remove from workspace"
+                  ? "Pause service"
                   : risky
                     ? "Review and allow…"
-                    : "Allow in workspace"}
+                    : "Resume service"}
             </Button>
           )}
         </footer>
