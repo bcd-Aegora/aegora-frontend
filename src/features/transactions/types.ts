@@ -38,3 +38,5 @@ export type Transaction = {
   receiptHash?: string;
   anchorTx?: string;
 };
+
+export type { JourneyAction, JourneyStage } from "./journeyState";
