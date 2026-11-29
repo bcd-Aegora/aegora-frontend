@@ -521,7 +521,7 @@ export function ServicesPage({
         <FigureStrip
           items={[
             { label: "Services", value: services.length },
-            { label: "Allowed", value: allowedCount },
+            { label: "Active", value: allowedCount },
             { label: "Verified", value: services.filter((s) => s.verification === "VERIFIED").length },
             { label: "Need attention", value: attentionCount },
           ]}
