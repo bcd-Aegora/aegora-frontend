@@ -46,12 +46,14 @@ describe("summarizeActivity", () => {
       tx({ id: "4", outcome: "APPROVED_SETTLING", amount: "3.00" }),
       tx({ id: "5", outcome: "REFUSED", amount: "40.00" }),
       tx({ id: "6", outcome: "EXPIRED", amount: "4.00" }),
+      tx({ id: "7", outcome: "UNKNOWN_SETTLEMENT", amount: "5.00" }),
     ];
     assert.deepEqual(summarizeActivity(rows, "2026-11-04"), {
-      total: 6,
+      total: 7,
       settled: 2,
       waiting: 2,
       stopped: 2,
+      unknown: 1,
       settledOnDay: 2.5,
     });
   });
@@ -61,6 +63,7 @@ describe("summarizeActivity", () => {
       total: 0,
       settled: 0,
       stopped: 0,
+      unknown: 0,
       waiting: 0,
       settledOnDay: 0,
     });

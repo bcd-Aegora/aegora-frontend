@@ -301,7 +301,10 @@ export function AgentDetailPage({
         <Stat
           label="Waiting on a reviewer"
           value={activity.waiting}
-          hint={activity.stopped > 0 ? `${activity.stopped} stopped without moving funds` : "Nothing stopped"}
+          hint={[
+            activity.stopped > 0 ? `${activity.stopped} stopped without moving funds` : "Nothing stopped",
+            activity.unknown > 0 ? `${activity.unknown} with settlement unconfirmed` : null,
+          ].filter(Boolean).join(" · ")}
           href={activity.waiting > 0 ? "/approvals" : undefined}
           attention={activity.waiting > 0}
         />

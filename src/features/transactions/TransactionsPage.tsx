@@ -22,22 +22,16 @@ import type { Decision } from "@/lib/domain/decision";
 import { filterTransactions, OUTCOME_GROUP_OPTIONS, type OutcomeGroup } from "./filterTransactions";
 import { mapApiTransactions } from "./mapTransactions";
 import { INITIAL_TRANSACTIONS } from "./mockTransactions";
-import { getJourneyStage, getPrimaryAction } from "./journeyState";
+import { getJourneyStage, UNKNOWN_SETTLEMENT_NOTICE } from "./journeyState";
 import { withApproval } from "./outcome";
 import { PaymentDrawer } from "./PaymentDrawer";
 import { RequestRow } from "./RequestRow";
 import { sortTransactions, TX_SORT_OPTIONS, type TxSort } from "./sortTransactions";
 import { TransactionsSummary } from "./TransactionsSummary";
 import type { Transaction } from "./types";
-import { applyTxPreset, type TxViewPreset } from "./viewPresets";
+import { applyTxPreset, TX_VIEW_PRESET_LABELS, type TxViewPreset } from "./viewPresets";
 
 type Filter = Decision | "UNKNOWN" | "ALL";
-
-const TX_VIEW_PRESET_LABELS: Record<TxViewPreset, string> = {
-  NEEDS_ACTION: "Needs action",
-  EXPIRING_SOON: "Expiring soon",
-  HIGH_RISK: "High risk",
-};
 
 export function TransactionsPage({
   initialOpenId,
@@ -179,9 +173,7 @@ export function TransactionsPage({
   );
   const openTx = transactions.find((t) => t.id === openId) ?? null;
   const filtered = filter !== "ALL" || query.trim() !== "" || outcome !== "ALL";
-  const hasUnknownSettlement = visible.some(
-    (tx) => getPrimaryAction(getJourneyStage(tx)) === "RETRY_SETTLEMENT",
-  );
+  const hasUnknownSettlement = visible.some((tx) => getJourneyStage(tx) === "UNKNOWN_SETTLEMENT");
   const linkMissing =
     modeReady && Boolean(initialOpenId) &&
     !loading &&
@@ -248,15 +240,11 @@ export function TransactionsPage({
 
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" onClick={() => selectPreset("NEEDS_ACTION")}>
-            Needs action
-          </Button>
-          <Button variant="secondary" onClick={() => selectPreset("EXPIRING_SOON")}>
-            Expiring soon
-          </Button>
-          <Button variant="secondary" onClick={() => selectPreset("HIGH_RISK")}>
-            High risk
-          </Button>
+          {(Object.keys(TX_VIEW_PRESET_LABELS) as TxViewPreset[]).map((preset) => (
+            <Button key={preset} variant="secondary" onClick={() => selectPreset(preset)}>
+              {TX_VIEW_PRESET_LABELS[preset]}
+            </Button>
+          ))}
         </div>
         {activePreset ? (
           <div className="flex flex-wrap items-center gap-3 text-sm text-brand-muted">
@@ -341,8 +329,8 @@ export function TransactionsPage({
       {!loading && !loadFailure && hasUnknownSettlement ? (
         <StatePanel
           kind="unknown_settlement"
-          title="Settlement status is unknown"
-          description="We could not confirm final settlement yet. Check receipt evidence and retry only if needed."
+          title={UNKNOWN_SETTLEMENT_NOTICE.title}
+          description={UNKNOWN_SETTLEMENT_NOTICE.description}
         />
       ) : null}
 

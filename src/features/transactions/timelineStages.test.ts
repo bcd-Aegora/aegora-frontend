@@ -1,6 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { groupTimelineByStage } from "./timelineStages";
+import { groupTimelineByStage, TIMELINE_STAGE_LABELS } from "./timelineStages";
+
+test("stage headings are human labels and do not claim an anchor for a plain receipt", () => {
+  assert.deepEqual(Object.values(TIMELINE_STAGE_LABELS), [
+    "Requested",
+    "Reviewed",
+    "Settled",
+    "Receipt and evidence",
+  ]);
+  assert.doesNotMatch(TIMELINE_STAGE_LABELS.ANCHORED, /anchored/i);
+});
 
 test("groups review event under REVIEWED stage", () => {
   const groups = groupTimelineByStage([

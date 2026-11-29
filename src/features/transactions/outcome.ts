@@ -27,7 +27,7 @@ export const OUTCOME_MONEY: Record<TxOutcome, string> = {
   SETTLED: "Funds moved.",
   AWAITING_APPROVAL: "No funds moved. Waiting for a reviewer.",
   APPROVED_SETTLING: "Approved. The backend now performs the payment.",
-  UNKNOWN_SETTLEMENT: "Settlement could not be confirmed. Check evidence before retrying.",
+  UNKNOWN_SETTLEMENT: "Settlement could not be confirmed. Funds may or may not have moved; check evidence before anyone resends.",
   REFUSED: "No funds moved.",
   REJECTED: "No funds moved. A reviewer rejected it.",
   EXPIRED: "No funds moved. The approval window closed.",

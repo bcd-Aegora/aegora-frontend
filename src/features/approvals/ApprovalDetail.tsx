@@ -2,7 +2,7 @@ import type { FormEvent, ReactNode } from "react";
 import { Button, DecisionBadge, Field } from "@/components/ui";
 import { REASON_COPY } from "@/lib/domain/decision";
 import { formatAmount, formatUtc } from "@/lib/format";
-import { getConsequenceCopy } from "./consequenceCopy";
+import { getConfirmIntro, getConsequenceCopy } from "./consequenceCopy";
 import { ExpiryCountdown } from "./ExpiryCountdown";
 import { requestWindow } from "./requestWindow";
 import { whyLine } from "./whyLine";
@@ -210,11 +210,7 @@ export function ApprovalDetail({
                   : `Reject ${amount} to ${item.providerName}?`}
               </p>
               <p className="mt-1 text-sm">
-                {active.kind === "APPROVED"
-                  ? demo
-                    ? "Demo only: this records an approval in your browser. No payment is sent."
-                    : `Your approval is recorded under policy v${item.policyVersion}. Settlement is a separate step.`
-                  : "The agent is told the request was rejected and no funds move. Your reason is kept in the audit trail."}
+                {getConfirmIntro({ demo, policyVersion: item.policyVersion, decision: active.kind })}
               </p>
             </div>
             <Ledger

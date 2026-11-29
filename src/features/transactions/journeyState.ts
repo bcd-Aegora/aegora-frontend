@@ -13,7 +13,6 @@ export type JourneyStage =
 export type JourneyAction =
   | "REQUEST_APPROVAL"
   | "APPROVE_OR_REJECT"
-  | "RETRY_SETTLEMENT"
   | "VIEW_EVIDENCE"
   | "NONE";
 
@@ -24,8 +23,16 @@ const PRIMARY_ACTION: Record<JourneyStage, JourneyAction> = {
   SETTLING: "VIEW_EVIDENCE",
   SETTLED: "VIEW_EVIDENCE",
   FAILED: "NONE",
-  UNKNOWN_SETTLEMENT: "RETRY_SETTLEMENT",
+  // The UI has no retry control; an unknown settlement is reconciled from evidence, never blindly resent.
+  UNKNOWN_SETTLEMENT: "VIEW_EVIDENCE",
 };
+
+/** Banner copy for rows whose settlement is unconfirmed. Names the next action; offers no retry. */
+export const UNKNOWN_SETTLEMENT_NOTICE = {
+  title: "Settlement status is unknown",
+  description:
+    "We could not confirm whether these payments settled, so funds may or may not have moved. Open the payment and review its receipt and on-chain evidence. Do not resend until a reconciliation confirms the outcome, and ask a workspace admin if the evidence is missing.",
+} as const;
 
 /** Maps a ledger row outcome to the shared journey stage vocabulary. */
 export function getJourneyStage(tx: Transaction): JourneyStage {

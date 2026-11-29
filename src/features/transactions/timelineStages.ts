@@ -2,6 +2,17 @@ import type { TimelineItem } from "./mapAuditTimeline";
 
 export type TimelineStage = "REQUESTED" | "REVIEWED" | "SETTLED" | "ANCHORED";
 
+/**
+ * Human headings. The ANCHORED bucket also holds plain receipts, so its heading must not claim
+ * an on-chain anchor that may not exist.
+ */
+export const TIMELINE_STAGE_LABELS: Record<TimelineStage, string> = {
+  REQUESTED: "Requested",
+  REVIEWED: "Reviewed",
+  SETTLED: "Settled",
+  ANCHORED: "Receipt and evidence",
+};
+
 const STAGES: readonly TimelineStage[] = ["REQUESTED", "REVIEWED", "SETTLED", "ANCHORED"];
 
 function toStage(item: TimelineItem): TimelineStage {

@@ -20,7 +20,7 @@ import { mapAuditTimeline, type TimelineItem } from "./mapAuditTimeline";
 import { OUTCOME_LABEL, OUTCOME_MONEY, OUTCOME_TONE } from "./outcome";
 import { drawerFacts, type PaymentEvidence } from "./paymentDrawerModel";
 import { buildTimeline } from "./timeline";
-import { groupTimelineByStage } from "./timelineStages";
+import { groupTimelineByStage, TIMELINE_STAGE_LABELS } from "./timelineStages";
 import type { Transaction } from "./types";
 
 type Loaded =
@@ -176,10 +176,12 @@ export function PaymentDrawer({
               ) : null}
               <div className="grid gap-5">
                 {groups.map((group) => (
-                  <section key={group.stage} aria-label={group.stage}>
-                    <h3 className="mb-2 text-xs font-semibold tracking-wide text-brand-muted">{group.stage}</h3>
+                  <section key={group.stage} aria-label={TIMELINE_STAGE_LABELS[group.stage]}>
+                    <h3 className="mb-2 text-xs font-semibold tracking-wide text-brand-muted">
+                      {TIMELINE_STAGE_LABELS[group.stage]}
+                    </h3>
                     <Timeline
-                      label={`${group.stage} audit timeline for ${tx.id}`}
+                      label={`${TIMELINE_STAGE_LABELS[group.stage]} audit timeline for ${tx.id}`}
                       steps={group.items.map(toTimelineStep)}
                     />
                   </section>

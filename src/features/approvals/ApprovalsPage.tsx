@@ -13,6 +13,7 @@ import {
   Card,
   Notice,
   PageHeader,
+  PermissionDenied,
   StatePanel,
   StatusBadge,
   Term,
@@ -353,11 +354,12 @@ export function ApprovalsPage({
 
   if (!canRead) {
     return (
-      <StatePanel
-        kind="permission"
-        title="Approvals are not available for this role"
-        description="Your current demo role cannot view the approval queue. Switch to Owner, Finance admin, or Reviewer."
-      />
+      <PermissionDenied title="Approvals are not available for this role">
+        <p>
+          Your current demo role cannot view the approval queue. Switch to Owner, Finance admin, or
+          Reviewer.
+        </p>
+      </PermissionDenied>
     );
   }
 

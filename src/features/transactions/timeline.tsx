@@ -92,7 +92,7 @@ export function buildTimeline(tx: Transaction): TimelineStep[] {
       ) : tx.outcome === "APPROVED_SETTLING" ? (
         "Approved. Waiting for the backend to submit the payment."
       ) : tx.outcome === "UNKNOWN_SETTLEMENT" ? (
-        "The backend could not confirm whether settlement completed. Check receipt evidence before retrying."
+        "The backend could not confirm whether settlement completed. Check receipt evidence before anyone resends."
       ) : (
         "No payment was made."
       ),

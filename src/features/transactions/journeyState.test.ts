@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getJourneyStage, getPrimaryAction, type JourneyStage } from "./journeyState";
+import { getJourneyStage, getPrimaryAction, UNKNOWN_SETTLEMENT_NOTICE, type JourneyStage } from "./journeyState";
 import { INITIAL_TRANSACTIONS } from "./mockTransactions";
 import type { Transaction, TxOutcome } from "./types";
 
@@ -45,10 +45,10 @@ test("maps ledger outcomes to journey stages", () => {
   }
 });
 
-test("unknown settlement triggers the retry-settlement panel action", () => {
+test("unknown settlement points to evidence, not a retry the UI cannot perform", () => {
   const stage = getJourneyStage(tx({ outcome: "UNKNOWN_SETTLEMENT" }));
   assert.equal(stage, "UNKNOWN_SETTLEMENT");
-  assert.equal(getPrimaryAction(stage), "RETRY_SETTLEMENT");
+  assert.equal(getPrimaryAction(stage), "VIEW_EVIDENCE");
 });
 
 test("maps primary actions for each journey stage", () => {
@@ -59,11 +59,18 @@ test("maps primary actions for each journey stage", () => {
     SETTLING: "VIEW_EVIDENCE",
     SETTLED: "VIEW_EVIDENCE",
     FAILED: "NONE",
-    UNKNOWN_SETTLEMENT: "RETRY_SETTLEMENT",
+    UNKNOWN_SETTLEMENT: "VIEW_EVIDENCE",
   };
   for (const [stage, action] of Object.entries(expected)) {
     assert.equal(getPrimaryAction(stage as JourneyStage), action, stage);
   }
+});
+
+test("unknown settlement notice gives a next action and never suggests a retry", () => {
+  const text = UNKNOWN_SETTLEMENT_NOTICE.description;
+  assert.doesNotMatch(text, /retry/i);
+  assert.match(text, /receipt/i);
+  assert.match(text, /do not resend/i);
 });
 
 test("mock ledger rows avoid UNKNOWN_SETTLEMENT", () => {
