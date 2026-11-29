@@ -3,6 +3,7 @@
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { Button, Field, Notice } from "@/components/ui";
 import { formatNetwork } from "./networkName";
+import { getRegisterServiceConsequence } from "./consequenceCopy";
 import {
   validateProviderDraft,
   validateServiceDraft,
@@ -206,11 +207,11 @@ export function RegisterCatalogPanel({
             </>
           )}
           <p className="text-sm text-brand-muted">
-            {demoMode
-              ? "Demo only: this registration is temporary and will disappear when the page is refreshed. No payment or backend registration occurs."
-              : tab === "provider"
-                ? "Agents pay a provider through its services. Spending rules still decide every payment."
-                : "Aegora saves this service as Active, so it shows as Allowed in the catalog and agents can request payments to it right away. Each payment is still checked against the agent's Spending rules, and is blocked unless the provider is marked verified. You can pause it from the catalog."}
+            {tab === "provider"
+              ? demoMode
+                ? "Demo only: this registration is temporary and will disappear when the page is refreshed. No payment or backend registration occurs."
+                : "Agents pay a provider through its services. Spending rules still decide every payment."
+              : getRegisterServiceConsequence(demoMode)}
           </p>
           <div className="flex flex-wrap gap-3">
             <Button onClick={() => void confirm()} disabled={busy}>

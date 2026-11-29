@@ -67,7 +67,8 @@ export function ServiceEditForm({ service, onSave, onCancel }: Props) {
         </div>
       </dl>
       <p className="text-sm text-brand-muted">
-        To change the pay-to address, pause this service and register a new one.
+        To change the pay-to address, pause this service and register a new one. Editing here cannot move where
+        payments settle.
       </p>
       <div className="flex flex-wrap gap-3">
         <Button type="submit" disabled={saving}>

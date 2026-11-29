@@ -370,16 +370,16 @@ export function ServicesPage({
         service.allowed
           ? {
               tone: "success",
-              text: `${service.providerName} · ${service.name} removed. Agents can no longer pay it. Demo only: saved in this browser, not the backend.`,
+              text: `${service.providerName} · ${service.name} paused. Settle will not use it while inactive. Demo only: saved in this browser, not the backend.`,
             }
-          : service.verification !== "VERIFIED"
+          : service.verification !== "VERIFIED" || service.health !== "HEALTHY"
             ? {
                 tone: "warning",
-                text: `${service.providerName} is not verified. Allowing it lets agents propose payments, but policies requiring verified providers will still refuse them. Demo only: saved in this browser.`,
+                text: `${service.providerName} · ${service.name} active again, but verification or health still needs attention. Demo only: saved in this browser.`,
               }
             : {
                 tone: "success",
-                text: `${service.providerName} · ${service.name} allowed. Each payment is still checked against policy. Demo only: saved in this browser.`,
+                text: `${service.providerName} · ${service.name} active again. Each payment is still checked against policy. Demo only: saved in this browser.`,
               },
       );
       return;
