@@ -25,7 +25,11 @@ export function TransactionsSummary({ transactions }: { transactions: readonly T
   ) as Record<Bucket, number>;
   const requested = sum(transactions);
   const moved = sum(transactions.filter((tx) => tx.outcome === "SETTLED"));
-  const held = sum(transactions.filter((tx) => tx.outcome === "AWAITING_APPROVAL" || tx.outcome === "APPROVED_SETTLING"));
+  const held = sum(transactions.filter((tx) =>
+    tx.outcome === "AWAITING_APPROVAL" ||
+    tx.outcome === "APPROVED_SETTLING" ||
+    tx.outcome === "UNKNOWN_SETTLEMENT"
+  ));
   const stopped = sum(transactions.filter((tx) => ["REFUSED", "REJECTED", "EXPIRED"].includes(tx.outcome)));
 
   // The "not recorded" bucket is mentioned only when something is in it.
@@ -66,7 +70,7 @@ export function TransactionsSummary({ transactions }: { transactions: readonly T
       <dl className="grid gap-4 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-ink/5">
         {[
           { label: "Funds moved", value: moved, tone: "bg-ok", note: "Settled payments" },
-          { label: "On hold", value: held, tone: "bg-warn", note: "Waiting or settling" },
+          { label: "On hold", value: held, tone: "bg-warn", note: "Waiting, settling or unknown" },
           { label: "Stopped", value: stopped, tone: "bg-bad", note: "Refused, rejected or expired" },
         ].map((item) => (
           <div key={item.label} className="sm:px-5 sm:first:pl-0">

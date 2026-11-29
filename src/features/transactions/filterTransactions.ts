@@ -6,7 +6,7 @@ export type OutcomeGroup = "ALL" | "MOVED" | "HELD" | "STOPPED";
 
 export const OUTCOME_GROUPS: Record<Exclude<OutcomeGroup, "ALL">, readonly TxOutcome[]> = {
   MOVED: ["SETTLED"],
-  HELD: ["AWAITING_APPROVAL", "APPROVED_SETTLING"],
+  HELD: ["AWAITING_APPROVAL", "APPROVED_SETTLING", "UNKNOWN_SETTLEMENT"],
   STOPPED: ["REFUSED", "REJECTED", "EXPIRED"],
 };
 

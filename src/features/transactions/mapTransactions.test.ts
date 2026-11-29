@@ -115,3 +115,20 @@ test("mapApiTransactions keeps a missing decision as null instead of defaulting 
   const [mapped] = mapApiTransactions({ rows, agents: [], services: [] });
   assert.equal(mapped.decision, null);
 });
+
+test("mapApiTransactions preserves UNCERTAIN as an unknown settlement outcome", () => {
+  const rows = [{
+    id: "tx_uncertain",
+    agentId: "agt_1",
+    providerId: "prov_demo",
+    amountBaseUnits: "1000000",
+    asset: "USDC",
+    network: "eip155:84532",
+    status: "UNCERTAIN",
+    paymentRequestId: "prq_uncertain",
+    createdAt: "2026-11-12T12:00:00.000Z",
+  }] as unknown as ApiTransaction[];
+
+  const [mapped] = mapApiTransactions({ rows, agents: [], services: [] });
+  assert.equal(mapped.outcome, "UNKNOWN_SETTLEMENT");
+});

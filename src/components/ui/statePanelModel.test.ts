@@ -10,6 +10,7 @@ test("maps journey state kinds to notice tones", () => {
   assert.equal(toStateTone("success"), "success");
   assert.equal(toStateTone("validation"), "danger");
   assert.equal(toStateTone("permission"), "danger");
+  assert.equal(toStateTone("warning"), "warning");
   assert.equal(toStateTone("dependency"), "danger");
   assert.equal(toStateTone("empty"), "neutral");
   assert.equal(toStateTone("loading"), "info");

@@ -35,6 +35,7 @@ test("maps ledger outcomes to journey stages", () => {
   const cases: { outcome: TxOutcome; stage: JourneyStage }[] = [
     { outcome: "AWAITING_APPROVAL", stage: "AWAITING_APPROVAL" },
     { outcome: "APPROVED_SETTLING", stage: "SETTLING" },
+    { outcome: "UNKNOWN_SETTLEMENT", stage: "UNKNOWN_SETTLEMENT" },
     { outcome: "REFUSED", stage: "FAILED" },
     { outcome: "REJECTED", stage: "FAILED" },
     { outcome: "EXPIRED", stage: "FAILED" },
@@ -42,6 +43,12 @@ test("maps ledger outcomes to journey stages", () => {
   for (const { outcome, stage } of cases) {
     assert.equal(getJourneyStage(tx({ outcome })), stage, outcome);
   }
+});
+
+test("unknown settlement triggers the retry-settlement panel action", () => {
+  const stage = getJourneyStage(tx({ outcome: "UNKNOWN_SETTLEMENT" }));
+  assert.equal(stage, "UNKNOWN_SETTLEMENT");
+  assert.equal(getPrimaryAction(stage), "RETRY_SETTLEMENT");
 });
 
 test("maps primary actions for each journey stage", () => {

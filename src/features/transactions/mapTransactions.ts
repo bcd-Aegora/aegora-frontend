@@ -21,7 +21,7 @@ function outcomeFromStatus(status: ApiTransaction["status"]): TxOutcome {
     case "FAILED":
       return "REFUSED";
     case "UNCERTAIN":
-      return "APPROVED_SETTLING";
+      return "UNKNOWN_SETTLEMENT";
     case "CREATED":
     case "SUBMITTED":
       return "APPROVED_SETTLING";

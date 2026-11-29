@@ -393,10 +393,16 @@ export function ApprovalsPage({
         {feedback ? <Notice tone={feedback.tone}>{feedback.text}</Notice> : null}
         {queueFailure && !queueLoading ? (
           <StatePanel
-            kind={queueFailure.retryable ? "dependency" : "permission"}
-            title={queueFailure.retryable ? "Approval queue unavailable" : "Approval access is restricted"}
+            kind={queueFailure.kind}
+            title={
+              queueFailure.kind === "dependency"
+                ? "Approval queue unavailable"
+                : queueFailure.kind === "permission"
+                  ? "Approval access is restricted"
+                  : "Approval queue needs attention"
+            }
             description={queueFailure.text}
-            action={queueFailure.retryable ? (
+            action={queueFailure.kind === "dependency" && queueFailure.retryable ? (
               <Button variant="secondary" className="mt-2" onClick={() => setReloadKey((key) => key + 1)}>
                 Try again
               </Button>

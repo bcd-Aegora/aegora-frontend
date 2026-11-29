@@ -33,6 +33,7 @@ export function getJourneyStage(tx: Transaction): JourneyStage {
   if (tx.outcome === "REFUSED" || tx.outcome === "REJECTED" || tx.outcome === "EXPIRED") return "FAILED";
   if (tx.outcome === "APPROVED_SETTLING") return "SETTLING";
   if (tx.outcome === "AWAITING_APPROVAL") return "AWAITING_APPROVAL";
+  if (tx.outcome === "UNKNOWN_SETTLEMENT") return "UNKNOWN_SETTLEMENT";
   return "UNKNOWN_SETTLEMENT";
 }
 

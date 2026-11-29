@@ -4,6 +4,7 @@ export type TxOutcome =
   | "SETTLED"
   | "AWAITING_APPROVAL"
   | "APPROVED_SETTLING"
+  | "UNKNOWN_SETTLEMENT"
   | "REFUSED"
   | "REJECTED"
   | "EXPIRED";
