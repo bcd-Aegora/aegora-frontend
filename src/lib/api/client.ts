@@ -10,6 +10,7 @@ import type {
   ApiPreflightResult,
   ApiProvider,
   ApiReceipt,
+  ApiServiceHistoryEvent,
   ApiTransaction,
   ApprovalStatus,
 } from "./types";
@@ -189,6 +190,15 @@ export class ApiClient {
     patch: { name?: string; category?: string | null },
   ): Promise<ApiPaidService> {
     return this.request("PATCH", `/v1/services/${encodeURIComponent(serviceId)}`, patch);
+  }
+
+  /** Newest first, at most 100 events. */
+  async getServiceHistory(serviceId: string): Promise<ApiServiceHistoryEvent[]> {
+    const body = await this.request<{ events: ApiServiceHistoryEvent[] }>(
+      "GET",
+      `/v1/services/${encodeURIComponent(serviceId)}/history`,
+    );
+    return body.events;
   }
 
   async settlePayment(paymentRequestId: string): Promise<ApiTransaction> {

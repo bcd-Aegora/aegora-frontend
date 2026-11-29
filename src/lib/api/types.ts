@@ -35,6 +35,7 @@ export type TransactionStatus = ApiTransaction["status"];
 
 export type ApiProvider = Schemas["ProviderResponseDto"];
 export type ApiPaidService = Schemas["PaidServiceResponseDto"];
+export type ApiServiceHistoryEvent = Schemas["ServiceHistoryEventDto"];
 export type ProviderStatus = ApiProvider["status"];
 export type ServiceStatus = ApiPaidService["status"];
 
