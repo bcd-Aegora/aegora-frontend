@@ -27,8 +27,15 @@ import { RequestRow } from "./RequestRow";
 import { sortTransactions, TX_SORT_OPTIONS, type TxSort } from "./sortTransactions";
 import { TransactionsSummary } from "./TransactionsSummary";
 import type { Transaction } from "./types";
+import { applyTxPreset, type TxViewPreset } from "./viewPresets";
 
 type Filter = Decision | "UNKNOWN" | "ALL";
+
+const TX_VIEW_PRESET_LABELS: Record<TxViewPreset, string> = {
+  NEEDS_ACTION: "Needs action",
+  EXPIRING_SOON: "Expiring soon",
+  HIGH_RISK: "High risk",
+};
 
 export function TransactionsPage({
   initialOpenId,
@@ -54,6 +61,7 @@ export function TransactionsPage({
   const [query, setQuery] = useState(initialQuery ?? "");
   const [outcome, setOutcome] = useState<OutcomeGroup>("ALL");
   const [sort, setSort] = useState<TxSort>("NEWEST");
+  const [activePreset, setActivePreset] = useState<TxViewPreset | null>(null);
   // Only a deep link opens a payment unasked; nothing is opened by default.
   const [openId, setOpenId] = useState<string | null>(() =>
     !live && INITIAL_TRANSACTIONS.some((t) => t.id === initialOpenId)
@@ -61,6 +69,23 @@ export function TransactionsPage({
       : null,
   );
   const triggerRef = useRef<HTMLElement | null>(null);
+
+  const selectPreset = (preset: TxViewPreset) => {
+    const state = applyTxPreset(preset);
+    setFilter(state.filter);
+    setOutcome(state.outcome);
+    setSort(state.sort);
+    setQuery(state.query);
+    setActivePreset(preset);
+  };
+
+  const clearPreset = () => {
+    setFilter("ALL");
+    setOutcome("ALL");
+    setSort("NEWEST");
+    setQuery("");
+    setActivePreset(null);
+  };
 
   const changeMode = (nextDemo: boolean) => {
     chooseDemo(nextDemo);
@@ -217,25 +242,71 @@ export function TransactionsPage({
       ) : null}
 
       <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="secondary" onClick={() => selectPreset("NEEDS_ACTION")}>
+            Needs action
+          </Button>
+          <Button variant="secondary" onClick={() => selectPreset("EXPIRING_SOON")}>
+            Expiring soon
+          </Button>
+          <Button variant="secondary" onClick={() => selectPreset("HIGH_RISK")}>
+            High risk
+          </Button>
+        </div>
+        {activePreset ? (
+          <div className="flex flex-wrap items-center gap-3 text-sm text-brand-muted">
+            <span>Active preset: {TX_VIEW_PRESET_LABELS[activePreset]}</span>
+            <button
+              type="button"
+              onClick={clearPreset}
+              className="font-semibold text-brand-indigo underline-offset-4 hover:underline"
+            >
+              Clear preset
+            </button>
+          </div>
+        ) : null}
         <Field
           label="Search payments"
           type="search"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setActivePreset(null);
+          }}
           placeholder="Agent, provider, service or ID"
           autoComplete="off"
         />
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <FilterChips label="Filter by decision" options={options} value={filter} onChange={setFilter} />
+          <FilterChips
+            label="Filter by decision"
+            options={options}
+            value={filter}
+            onChange={(value) => {
+              setFilter(value);
+              setActivePreset(null);
+            }}
+          />
           <div className="flex flex-wrap items-center gap-2">
             <MenuSelect
               label="Outcome"
               value={outcome}
-              onChange={setOutcome}
+              onChange={(value) => {
+                setOutcome(value);
+                setActivePreset(null);
+              }}
               options={OUTCOME_GROUP_OPTIONS}
               align="right"
             />
-            <MenuSelect label="Sort" value={sort} onChange={setSort} options={TX_SORT_OPTIONS} align="right" />
+            <MenuSelect
+              label="Sort"
+              value={sort}
+              onChange={(value) => {
+                setSort(value);
+                setActivePreset(null);
+              }}
+              options={TX_SORT_OPTIONS}
+              align="right"
+            />
           </div>
         </div>
         {filtered ? (
@@ -249,6 +320,7 @@ export function TransactionsPage({
                 setFilter("ALL");
                 setQuery("");
                 setOutcome("ALL");
+                setActivePreset(null);
               }}
               className="font-semibold text-brand-indigo underline-offset-4 hover:underline"
             >
@@ -281,6 +353,7 @@ export function TransactionsPage({
                   setFilter("ALL");
                   setQuery("");
                   setOutcome("ALL");
+                  setActivePreset(null);
                 }}
               >
                 Clear filters
