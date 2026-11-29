@@ -14,6 +14,22 @@ function nameError(value: string, what: string): string | undefined {
   return undefined;
 }
 
+function categoryError(value: string): string | undefined {
+  return value.trim().length > 64 ? "Keep the category to 64 characters or fewer." : undefined;
+}
+
+export type ServiceEditErrors = Partial<Record<"name" | "category", string>>;
+
+/** Format checks for editing a service: only name and category can change. The backend owns every real rule. */
+export function validateServiceEdit(draft: { name: string; category: string }): ServiceEditErrors {
+  const errors: ServiceEditErrors = {};
+  const name = nameError(draft.name, "service name");
+  if (name) errors.name = name;
+  const category = categoryError(draft.category);
+  if (category) errors.category = category;
+  return errors;
+}
+
 /** Format checks only: the backend owns every real rule. */
 export function validateProviderDraft(draft: { name: string }): ProviderDraftErrors {
   const name = nameError(draft.name, "provider name");
@@ -44,9 +60,8 @@ export function validateServiceDraft(draft: {
   if (!CAIP2.test(draft.network.trim())) {
     errors.network = "Use a network id like eip155:84532 (namespace, a colon, then the reference).";
   }
-  if ((draft.category ?? "").trim().length > 64) {
-    errors.category = "Keep the category to 64 characters or fewer.";
-  }
+  const category = categoryError(draft.category ?? "");
+  if (category) errors.category = category;
   const endpoint = (draft.endpoint ?? "").trim();
   if (options.requireCommerceDetails || endpoint) {
     try {

@@ -183,6 +183,14 @@ export class ApiClient {
     return this.request("POST", `/v1/services/${serviceId}/resume`);
   }
 
+  /** Only name and category can change. payTo, network and externalKey are fixed at registration. */
+  async updateService(
+    serviceId: string,
+    patch: { name?: string; category?: string | null },
+  ): Promise<ApiPaidService> {
+    return this.request("PATCH", `/v1/services/${encodeURIComponent(serviceId)}`, patch);
+  }
+
   async settlePayment(paymentRequestId: string): Promise<ApiTransaction> {
     return this.request("POST", "/v1/payments/settle", { paymentRequestId });
   }

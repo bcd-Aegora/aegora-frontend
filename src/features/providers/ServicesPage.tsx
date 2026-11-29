@@ -9,7 +9,9 @@ import type { ApiProvider } from "@/lib/api/types";
 import { can, WorkspacePermissions } from "@/lib/auth/permissions";
 import type { SessionRole } from "@/lib/auth/types";
 import { DEMO_SERVICES } from "./mockProviders";
-import { mapCatalogToServices } from "./mapCatalog";
+import { applyServiceUpdate, mapCatalogToServices } from "./mapCatalog";
+import type { SaveDetailsResult } from "./ServiceEditForm";
+import type { ServicePatch } from "./servicePatch";
 import {
   RegisterCatalogPanel,
   type RegisterProviderDraft,
@@ -425,6 +427,20 @@ export function ServicesPage({
     }
   };
 
+  const saveDetails = async (service: Service, patch: ServicePatch): Promise<SaveDetailsResult> => {
+    if (!live || !canWrite) return { ok: false, text: "Your role cannot edit services. Nothing was changed." };
+    try {
+      const row = await api.updateService(service.id, patch);
+      setServices((current) =>
+        current.map((item) => (item.id === service.id ? applyServiceUpdate(item, row) : item)),
+      );
+      setFeedback({ tone: "success", text: `${row.name} details updated. Where payments go is unchanged.` });
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, text: describeApiError(error, { mode: "saving", subject: "service" }).text };
+    }
+  };
+
   return (
     <section className="space-y-6">
       <PageHeader
@@ -575,6 +591,8 @@ export function ServicesPage({
           service={openService}
           feedback={feedback}
           busy={busyId === openService.id}
+          canEdit={live && canWrite}
+          onSaveDetails={saveDetails}
           onToggle={toggle}
           onClose={closeDrawer}
         />

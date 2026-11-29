@@ -90,3 +90,13 @@ test("clearIncident posts to the clear route with no body", async () => {
   assert.equal(calls[0].url, "http://api.test/v1/risk/incidents/inc_1/clear");
   assert.equal(calls[0].body, undefined);
 });
+
+test("updateService sends a PATCH with only the given fields", async () => {
+  const calls = captureFetch({ id: "s1", name: "Research feed", category: null });
+  const client = new ApiClient({ baseUrl: "http://api.test", workspaceId: "ws_demo" });
+  await client.updateService("s1", { name: "Research feed", category: null });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0]?.method, "PATCH");
+  assert.equal(calls[0]?.url, "http://api.test/v1/services/s1");
+  assert.deepEqual(calls[0]?.body, { name: "Research feed", category: null });
+});
