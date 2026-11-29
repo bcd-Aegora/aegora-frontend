@@ -10,6 +10,7 @@ export { Facts } from "./Facts";
 export { Field } from "./Field";
 export { FigureStrip } from "./FigureStrip";
 export { FilterChips, type FilterOption } from "./FilterChips";
+export { FilterResultStrip, type FilterChip } from "./FilterResultStrip";
 export { CategoryIcon, NetworkIcon, SearchIcon, SortIcon } from "./icons";
 export { ListHeader, ROW_INTERACTIVE, ROW_SURFACE } from "./ListRow";
 export { MenuSelect, type MenuOption } from "./MenuSelect";

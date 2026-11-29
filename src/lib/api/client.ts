@@ -87,6 +87,9 @@ export class ApiClient {
   async createAgent(input: {
     name: string;
     walletLabel?: string;
+    walletAddress?: string;
+    walletProvider?: string;
+    walletCustody?: "TEST_BOUNDED" | "SELF_CUSTODY" | "CUSTODIAL";
     network?: string;
   }): Promise<ApiAgent> {
     return this.request("POST", "/v1/agents", input);

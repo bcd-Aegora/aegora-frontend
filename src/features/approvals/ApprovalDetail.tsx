@@ -76,7 +76,7 @@ export function ApprovalDetail({
       id="approval-detail"
       key={item.id}
       aria-label={`${item.agentName} wants to pay ${item.providerName}`}
-      className="rise scroll-mt-24 glass-strong opal-edge overflow-hidden rounded-[1.35rem]"
+      className="rise scroll-mt-24 glass-strong opal-edge flex flex-col overflow-hidden rounded-[1.35rem]"
     >
       <header className="bg-brand-pearl p-5 text-brand-indigo sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -131,7 +131,7 @@ export function ApprovalDetail({
         </div>
       </header>
 
-      <div className="space-y-6 p-5 sm:p-8">
+      <div className="min-h-0 flex-1 space-y-6 p-5 sm:p-8">
         <section aria-label="Payment details" className="space-y-3">
           <Eyebrow>Payment</Eyebrow>
           <dl className="grid gap-px overflow-hidden rounded-xl bg-brand-indigo/10 ring-1 ring-transparent sm:grid-cols-2 lg:grid-cols-3">
@@ -194,7 +194,9 @@ export function ApprovalDetail({
             )}
           </div>
         </section>
+      </div>
 
+      <footer className="sticky bottom-0 bg-brand-pearl/90 px-5 py-4 shadow-[0_-14px_28px_-18px_#192b784d] backdrop-blur-md sm:px-8">
         {active ? (
           <form
             onSubmit={onConfirm}
@@ -293,7 +295,7 @@ export function ApprovalDetail({
             Your demo role can inspect this request but cannot approve or reject it.
           </p>
         )}
-      </div>
+      </footer>
     </article>
   );
 }

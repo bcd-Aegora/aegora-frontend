@@ -79,6 +79,14 @@ export function QuickstartSection({
     <section aria-label="Quickstart" className="space-y-4">
       <SectionHeading title="Quickstart" hint="Three steps from an agent to a decision." />
 
+      <p className="text-sm text-brand-muted">
+        Prefer a guarded wrapper? The sibling package{" "}
+        <code className="font-mono text-xs">@aegora/agent-sdk</code> in{" "}
+        <code className="font-mono text-xs">aegora-backend/packages/aegora-agent-sdk</code> runs
+        validate → preflight → settle only on ALLOW. It never takes signing keys; the backend still
+        owns every policy decision.
+      </p>
+
       <div className="space-y-2">
         <h3 className="text-sm font-semibold">1. Choose an agent</h3>
         {!live ? (

@@ -545,6 +545,18 @@ export interface components {
             name: string;
             /** @example sandbox-wallet-1 */
             walletLabel?: string;
+            /**
+             * @description Public wallet address only — never a private key
+             * @example 0x70997970C51812dc3A010C7d01b50e0d17dc79C8
+             */
+            walletAddress?: string;
+            /** @example hardhat */
+            walletProvider?: string;
+            /**
+             * @example TEST_BOUNDED
+             * @enum {string}
+             */
+            walletCustody?: "TEST_BOUNDED" | "SELF_CUSTODY" | "CUSTODIAL";
             /** @example base-sepolia */
             network?: string;
         };
@@ -555,6 +567,10 @@ export interface components {
             /** @enum {string} */
             status: "ACTIVE" | "PAUSED" | "REVOKED";
             walletLabel: string | null;
+            walletAddress: string | null;
+            walletProvider: string | null;
+            /** @enum {string|null} */
+            walletCustody: "TEST_BOUNDED" | "SELF_CUSTODY" | "CUSTODIAL" | null;
             network: string | null;
             createdAt: string;
             updatedAt: string;
@@ -566,6 +582,18 @@ export interface components {
             name?: string;
             /** @example sandbox-wallet-2 */
             walletLabel?: string | null;
+            /**
+             * @description Public wallet address only — never a private key
+             * @example 0x70997970C51812dc3A010C7d01b50e0d17dc79C8
+             */
+            walletAddress?: string | null;
+            /** @example hardhat */
+            walletProvider?: string | null;
+            /**
+             * @example TEST_BOUNDED
+             * @enum {string|null}
+             */
+            walletCustody?: "TEST_BOUNDED" | "SELF_CUSTODY" | "CUSTODIAL" | null;
             /** @example hardhat */
             network?: string | null;
         };

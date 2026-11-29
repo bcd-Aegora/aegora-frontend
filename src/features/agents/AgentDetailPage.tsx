@@ -316,6 +316,22 @@ export function AgentDetailPage({
           <Facts
             items={[
               { label: "Wallet", value: agent.walletLabel },
+              {
+                label: "Address",
+                value: agent.walletAddress ?? "Not associated yet",
+              },
+              {
+                label: "Custody",
+                value:
+                  agent.walletCustody === "TEST_BOUNDED"
+                    ? "Bounded test"
+                    : agent.walletCustody === "SELF_CUSTODY"
+                      ? "Self-custody"
+                      : agent.walletCustody === "CUSTODIAL"
+                        ? "Custodial"
+                        : "—",
+              },
+              { label: "Wallet provider", value: agent.walletProvider ?? "—" },
               { label: "Network", value: agent.network },
               { label: "Last changed", value: <time dateTime={agent.updatedAt}>{formatUtc(agent.updatedAt)}</time> },
               { label: "Agent ID", value: <span className="font-mono text-xs">{agent.id}</span> },

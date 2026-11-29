@@ -9,9 +9,11 @@ import { AgentSeal } from "./AgentSeal";
 import { MAX_NAME_LENGTH, availableSuggestions, validateAgentName } from "./agentName";
 import { STATUS_LABEL, STATUS_TONE } from "./statusStyles";
 
-/** What a new agent is created with. Fixed by the page today; shown here so nothing is a surprise. */
-const NEW_AGENT_WALLET = "Test wallet · bounded";
-const NEW_AGENT_NETWORK = "Base Sepolia";
+/** Default wallet metadata for a new bounded test agent (public metadata only — no keys). */
+export const NEW_AGENT_WALLET = "Test wallet · bounded";
+export const NEW_AGENT_NETWORK = "Base Sepolia";
+export const NEW_AGENT_WALLET_PROVIDER = "hardhat";
+export const NEW_AGENT_WALLET_CUSTODY = "TEST_BOUNDED" as const;
 
 type Props = {
   name: string;
@@ -62,6 +64,8 @@ function Preview({ name }: { name: string }) {
           <Facts
             items={[
               { label: "Wallet", value: NEW_AGENT_WALLET },
+              { label: "Custody", value: "Bounded test" },
+              { label: "Provider", value: NEW_AGENT_WALLET_PROVIDER },
               { label: "Network", value: NEW_AGENT_NETWORK },
             ]}
           />
@@ -94,7 +98,7 @@ export function NewAgentPanel({
   const hint =
     check.kind === "short"
       ? check.message
-      : "Starts Active on Base Sepolia with a bounded test wallet. Policy still checks every payment it proposes.";
+      : "Starts Active on Base Sepolia with bounded test-wallet metadata (label, custody, provider). Address can be set later. Policy still checks every payment it proposes.";
 
   return (
     <form
