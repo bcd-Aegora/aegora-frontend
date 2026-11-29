@@ -26,7 +26,6 @@ import { ApprovalQueue } from "./ApprovalQueue";
 import { ApprovalToolbar } from "./ApprovalToolbar";
 import { DEFAULT_QUERY, isNarrowed, listApprovals, type ListingQuery } from "./approvalListing";
 import {
-  decideApproval,
   replaceApprovals,
   upsertApproval,
   useApprovals,
@@ -36,10 +35,35 @@ import { DecisionReceipt, type Receipt } from "./DecisionReceipt";
 import { describeApprovalError, type ApprovalFailure } from "./describeApprovalError";
 import { mapApiApproval } from "./mapApiApproval";
 import { loadApprovals } from "./loadApprovals";
+import { createDemoApprovals } from "./mockApprovals";
 import type { ApprovalRequest } from "./types";
 
 type Pending = PendingDecision | null;
 type Feedback = { tone: "success" | "info" | "warning" | "danger"; text: string } | null;
+
+/** Browser-only demo data is intentionally separate from the real, shared approval store. */
+function savedDemoRows(key: string): ApprovalRequest[] | null {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    const value: unknown = JSON.parse(raw);
+    if (!Array.isArray(value) || value.length === 0) return null;
+    if (!value.every((row) => row &&
+      typeof row.id === "string" &&
+      typeof row.agentName === "string" &&
+      typeof row.providerName === "string" &&
+      typeof row.amount === "string" &&
+      typeof row.expiresAt === "string" &&
+      Array.isArray(row.riskFlags) &&
+      Array.isArray(row.reasonCodes) &&
+      ["PENDING", "APPROVED", "REJECTED", "EXPIRED"].includes(row.status))) {
+      return null;
+    }
+    return value as ApprovalRequest[];
+  } catch {
+    return null;
+  }
+}
 
 export function ApprovalsPage({
   reviewer,
@@ -56,9 +80,16 @@ export function ApprovalsPage({
     [workspaceId],
   );
   const live = api.isConfigured();
+  const [demoMode, setDemoMode] = useState(!live);
+  const isDemo = demoMode || !live;
+  const demoKey = `aegora:approvals:demo-v1:${workspaceId}`;
+  const modeKey = `aegora:approvals:mode-v1:${workspaceId}`;
+  const [demoApprovals, setDemoApprovals] = useState<ApprovalRequest[]>([]);
+  const [demoReady, setDemoReady] = useState(false);
   const canRead = can(role, WorkspacePermissions.APPROVALS_READ);
   const canDecide = can(role, WorkspacePermissions.APPROVALS_DECIDE);
-  const approvals = useApprovals();
+  const liveApprovals = useApprovals();
+  const approvals = isDemo ? demoApprovals : liveApprovals;
   const [loading, setLoading] = useState(live && canRead);
   const [pending, setPending] = useState<Pending>(null);
   const [note, setNote] = useState("");
@@ -74,8 +105,55 @@ export function ApprovalsPage({
   // Guards against a double click sending the same decision twice.
   const [submitting, setSubmitting] = useState(false);
 
+  // Hydrate demo records after mount (never during server rendering).
+  // Live API rows remain untouched, even when the demo is open.
   useEffect(() => {
-    if (!live || !canRead) return;
+    // Read browser-only demo state after mounting, outside the synchronous effect body.
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setDemoReady(false);
+      setDemoApprovals(savedDemoRows(demoKey) ?? createDemoApprovals());
+      try {
+        if (live && window.localStorage.getItem(modeKey) === "demo") setDemoMode(true);
+      } catch {
+        // Storage may be disabled; the demo still works for this page session.
+      }
+      setDemoReady(true);
+    });
+    return () => { cancelled = true; };
+  }, [demoKey, modeKey, live]);
+
+  useEffect(() => {
+    if (!demoReady) return;
+    try {
+      window.localStorage.setItem(demoKey, JSON.stringify(demoApprovals));
+      window.localStorage.setItem(modeKey, isDemo ? "demo" : "live");
+    } catch {
+      // Browser storage is optional and never affects real approvals.
+    }
+  }, [demoApprovals, demoReady, demoKey, modeKey, isDemo]);
+
+  const switchDemoMode = () => {
+    setDemoMode((current) => !current);
+    setPending(null);
+    setNote("");
+    setReceipt(null);
+    setFeedback(null);
+    setFocusId(null);
+  };
+
+  const resetDemo = () => {
+    setDemoApprovals(createDemoApprovals());
+    setPending(null);
+    setReceipt(null);
+    setFocusId(null);
+    setFeedback({ tone: "info", text: "Demo requests reset. Nothing was sent to the backend." });
+  };
+
+  useEffect(() => {
+    // Loading is ignored while demo mode is displayed; no synchronous reset needed.
+    if (!live || !canRead || isDemo) return;
     let cancelled = false;
     (async () => {
       setLoading(true);
@@ -98,7 +176,7 @@ export function ApprovalsPage({
     return () => {
       cancelled = true;
     };
-  }, [api, live, reloadKey, canRead]);
+  }, [api, live, reloadKey, canRead, isDemo]);
 
   const waiting = approvals.filter((entry) => entry.status === "PENDING");
   const history = approvals.filter((entry) => entry.status !== "PENDING");
@@ -163,8 +241,17 @@ export function ApprovalsPage({
     const index = visible.findIndex((entry) => entry.id === target.id);
     const successor = visible[index + 1] ?? visible[index - 1];
 
-    if (!live) {
-      decideApproval(target.id, decision, reviewer, note);
+    if (isDemo) {
+      if (Date.parse(target.expiresAt) <= Date.now()) {
+        setFeedback({ tone: "warning", text: "This sample request has expired. Use Reset demo queue for fresh requests." });
+        setPending(null);
+        return;
+      }
+      setDemoApprovals((rows) => rows.map((row) =>
+        row.id === target.id && row.status === "PENDING"
+          ? { ...row, status: decision, decidedBy: reviewer, decidedAt: new Date().toISOString(), decisionNote: note.trim() || undefined }
+          : row,
+      ));
       receiptCount.current += 1;
       setReceipt({
         key: receiptCount.current,
@@ -261,6 +348,9 @@ export function ApprovalsPage({
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  const queueLoading = isDemo ? !demoReady : loading;
+  const queueFailure = isDemo ? null : loadFailure;
+
   if (!canRead) {
     return (
       <PermissionDenied title="Approvals are not available for this role">
@@ -279,19 +369,33 @@ export function ApprovalsPage({
         description={<>Each <Term id="approval" /> is a payment that a <Term id="policy" /> paused for a person. Nothing is paid until someone decides.</>}
         next="Pick a request on the left, read the amount and provider, then approve or reject."
         actions={
-          <StatusBadge tone={live ? "success" : "neutral"}>
-            {live ? "Live API" : "Demo data · decisions are not saved"}
+          <StatusBadge tone={isDemo ? "neutral" : "success"}>
+            {isDemo ? "Demo approvals · browser only" : "Live API"}
           </StatusBadge>
         }
       />
 
+      <div className="flex flex-wrap items-center gap-2">
+        {live ? (
+          <Button variant="secondary" onClick={switchDemoMode}>
+            {isDemo ? "Return to live approvals" : "Try demo approvals (no backend)"}
+          </Button>
+        ) : null}
+        {isDemo && demoReady ? (
+          <Button variant="secondary" onClick={resetDemo}>Reset demo queue</Button>
+        ) : null}
+        {isDemo ? (
+          <p className="text-sm text-brand-muted">Sample requests only. Decisions are saved in this browser, never sent to the backend.</p>
+        ) : null}
+      </div>
+
       <div className="min-h-5" aria-live="polite">
-        {loading ? <Notice tone="info">Loading approvals from API…</Notice> : null}
+        {queueLoading ? <Notice tone="info">{isDemo ? "Loading sample approvals…" : "Loading approvals from API…"}</Notice> : null}
         {feedback ? <Notice tone={feedback.tone}>{feedback.text}</Notice> : null}
-        {loadFailure && !loading ? (
-          <Notice tone={loadFailure.tone}>
-            <p>{loadFailure.text}</p>
-            {loadFailure.retryable ? (
+        {queueFailure && !queueLoading ? (
+          <Notice tone={queueFailure.tone}>
+            <p>{queueFailure.text}</p>
+            {queueFailure.retryable ? (
               <Button variant="secondary" className="mt-2" onClick={() => setReloadKey((key) => key + 1)}>
                 Try again
               </Button>
@@ -302,7 +406,7 @@ export function ApprovalsPage({
 
       {receipt ? <DecisionReceipt key={receipt.key} receipt={receipt} /> : null}
 
-      {loadFailure && !loading && waiting.length === 0 ? null : waiting.length === 0 && !loading ? (
+      {queueFailure && !queueLoading && waiting.length === 0 ? null : waiting.length === 0 && !queueLoading ? (
         <Card tone="featured" className="opal-edge rise flex flex-col items-center gap-3 py-12 text-center">
           <div className="h-36 w-36" aria-hidden="true">
             <AeriMascot mood="happy" renderMode="auto" />
@@ -342,6 +446,7 @@ export function ApprovalsPage({
               noteError={noteError}
               submitting={submitting}
               canDecide={canDecide}
+              demo={isDemo}
               onNoteChange={setNote}
               onBegin={(kind) => begin(item.id, kind)}
               onCancel={cancel}
@@ -351,7 +456,7 @@ export function ApprovalsPage({
         </div>
       ) : null}
 
-      {loadFailure && !loading && approvals.length === 0 ? null : (
+      {queueFailure && !queueLoading && approvals.length === 0 ? null : (
         <DecidedList history={history} />
       )}
     </section>

@@ -60,3 +60,29 @@ test("a provider name is 2 to 80 characters after trimming", () => {
   assert.deepEqual(validateProviderDraft({ name: "ab" }), {});
   assert.deepEqual(validateProviderDraft({ name: "x".repeat(80) }), {});
 });
+
+
+test("demo service requires an endpoint and a price", () => {
+  const errors = validateServiceDraft(valid, { requireCommerceDetails: true });
+  assert.deepEqual(Object.keys(errors).sort(), ["endpoint", "price"]);
+});
+
+test("demo service accepts a valid URL and USDC price", () => {
+  const errors = validateServiceDraft({
+    ...valid,
+    endpoint: "https://api.example.com/stocks",
+    price: "0.50",
+  }, { requireCommerceDetails: true });
+  assert.deepEqual(errors, {});
+});
+
+test("demo service rejects invalid URL and prices", () => {
+  for (const endpoint of ["", "not a url", "ftp://example.com/data"]) {
+    const errors = validateServiceDraft({ ...valid, endpoint, price: "0.50" }, { requireCommerceDetails: true });
+    assert.ok(errors.endpoint);
+  }
+  for (const price of ["", "0", "-1", "abc", "1.1234567"]) {
+    const errors = validateServiceDraft({ ...valid, endpoint: "http://localhost:4000/demo", price }, { requireCommerceDetails: true });
+    assert.ok(errors.price);
+  }
+});
