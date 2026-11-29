@@ -3,7 +3,12 @@
 import { useState, type ReactNode } from "react";
 import { Button, ButtonLink, Drawer, Monogram, Notice, StatePanel, StatusBadge } from "@/components/ui";
 import { getConfirmIntro, getConsequenceCopy } from "./consequenceCopy";
-import { lifecycleDescription, lifecycleLabel, lifecycleStateKind } from "./lifecycleStatus";
+import {
+  isRevoked,
+  lifecycleDescription,
+  lifecycleLabel,
+  lifecycleStateKind,
+} from "./lifecycleStatus";
 import { ProviderReliabilityBlock } from "./ProviderReliabilityBlock";
 import { ServiceEditForm, type SaveDetailsResult } from "./ServiceEditForm";
 import type { ServicePatch } from "./servicePatch";
@@ -42,6 +47,12 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
 
 type ConfirmKind = "PAUSE" | "RESUME" | "RISKY_ALLOW" | null;
 
+function confirmActionPhrase(action: Exclude<ConfirmKind, null>): string {
+  if (action === "PAUSE") return "pause";
+  if (action === "RESUME") return "resume";
+  return "risky allow";
+}
+
 type Props = {
   service: Service;
   feedback: DrawerFeedback;
@@ -75,8 +86,10 @@ export function ServiceDrawer({
   const [editing, setEditing] = useState(false);
   const reasons = attentionReasons(service);
   const risky = isRisky(service);
+  const revoked = isRevoked(service);
 
   const act = () => {
+    if (revoked) return;
     if (service.allowed) {
       if (confirming !== "PAUSE") {
         setConfirming("PAUSE");
@@ -211,7 +224,7 @@ export function ServiceDrawer({
           </ButtonLink>
         </div>
 
-        {canMutate ? (
+        {canMutate && !revoked ? (
           <footer
             className={`bg-brand-pearl/90 px-5 py-4 sm:px-8 ${
               confirming ? "" : "sticky bottom-0 shadow-[0_-14px_28px_-18px_#192b784d] backdrop-blur-md"
@@ -220,7 +233,7 @@ export function ServiceDrawer({
             {confirming ? (
               <div
                 role="group"
-                aria-label={`Confirm ${confirming.toLowerCase()} for ${service.providerName}`}
+                aria-label={`Confirm ${confirmActionPhrase(confirming)} for ${service.providerName}`}
                 className="space-y-3 rounded-2xl bg-warn-soft p-4 text-sm text-warn-ink"
               >
                 <p className="font-semibold">{getConfirmIntro({ demo, action: confirming })}</p>

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DEFAULT_QUERY } from "./serviceListing";
-import { applyCatalogPreset, CATALOG_VIEW_PRESET_LABELS } from "./catalogPresets";
+import { applyCatalogPreset, CATALOG_VIEW_PRESET_LABELS, matchesCatalogPreset } from "./catalogPresets";
 
 test("preset labels are honest", () => {
   assert.equal(CATALOG_VIEW_PRESET_LABELS.NEEDS_ATTENTION, "Needs attention");
@@ -31,6 +31,13 @@ test("UNCOVERED preset uses uncovered filter only", () => {
     allowed: "ALL",
     uncovered: true,
   });
+});
+
+test("matchesCatalogPreset detects active preset filters", () => {
+  const uncoveredQuery = { ...DEFAULT_QUERY, ...applyCatalogPreset("UNCOVERED") };
+  assert.equal(matchesCatalogPreset("UNCOVERED", uncoveredQuery), true);
+  assert.equal(matchesCatalogPreset("NEEDS_ATTENTION", uncoveredQuery), false);
+  assert.equal(matchesCatalogPreset("UNCOVERED", { ...DEFAULT_QUERY, uncovered: true }), true);
 });
 
 test("presets do not invent expiry or risk scores", () => {

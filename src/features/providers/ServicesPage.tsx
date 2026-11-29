@@ -379,7 +379,7 @@ export function ServicesPage({
               }
             : {
                 tone: "success",
-                text: `${service.providerName} · ${service.name} active again. Each payment is still checked against policy. Demo only: saved in this browser.`,
+                text: `${service.providerName} · ${service.name} active again. Each payment is still checked against Spending rules. Demo only: saved in this browser.`,
               },
       );
       return;
@@ -535,6 +535,7 @@ export function ServicesPage({
           categories={categories}
           counts={counts}
           attentionCount={attentionCount}
+          uncoveredCount={uncovered}
           narrowed={narrowed}
           onClear={clearFilters}
         />

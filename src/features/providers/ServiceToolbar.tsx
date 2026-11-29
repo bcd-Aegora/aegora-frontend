@@ -14,6 +14,7 @@ import {
 import {
   applyCatalogPreset,
   CATALOG_VIEW_PRESET_LABELS,
+  matchesCatalogPreset,
   type CatalogViewPreset,
 } from "./catalogPresets";
 import { ALL_CATEGORIES, SORT_OPTIONS, type AllowedFilter, type ListingQuery } from "./serviceListing";
@@ -27,6 +28,7 @@ type Props = {
   /** Counts across ALL services, so each chip shows what it would reveal. */
   counts: Record<AllowedFilter, number>;
   attentionCount: number;
+  uncoveredCount: number;
   narrowed: boolean;
   onClear: () => void;
 };
@@ -38,12 +40,27 @@ const ALLOWED_LABEL: Record<AllowedFilter, string> = {
 };
 
 /** Search, filters, category and sort for the catalog. Controlled: the page owns the state. */
-export function ServiceToolbar({ query, onChange, categories, counts, attentionCount, narrowed, onClear }: Props) {
+export function ServiceToolbar({
+  query,
+  onChange,
+  categories,
+  counts,
+  attentionCount,
+  uncoveredCount,
+  narrowed,
+  onClear,
+}: Props) {
   return (
     <Toolbar>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Catalog presets">
         {PRESETS.map((preset) => (
-          <Button key={preset} variant="secondary" onClick={() => onChange(applyCatalogPreset(preset))}>
+          <Button
+            key={preset}
+            variant="secondary"
+            aria-pressed={matchesCatalogPreset(preset, query)}
+            className={matchesCatalogPreset(preset, query) ? "ring-2 ring-brand-indigo/30" : undefined}
+            onClick={() => onChange(applyCatalogPreset(preset))}
+          >
             {CATALOG_VIEW_PRESET_LABELS[preset]}
           </Button>
         ))}
@@ -61,6 +78,9 @@ export function ServiceToolbar({ query, onChange, categories, counts, attentionC
         />
         <ToggleChip pressed={query.attention} onClick={() => onChange({ attention: !query.attention })}>
           Needs attention ({attentionCount})
+        </ToggleChip>
+        <ToggleChip pressed={query.uncovered} onClick={() => onChange({ uncovered: !query.uncovered })}>
+          Uncovered ({uncoveredCount})
         </ToggleChip>
         {narrowed ? <ClearFilters onClick={onClear} /> : null}
       </div>

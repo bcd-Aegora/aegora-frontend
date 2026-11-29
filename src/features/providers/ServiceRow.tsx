@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Button, Monogram, ROW_INTERACTIVE, ROW_SURFACE, StatusBadge } from "@/components/ui";
-import { lifecycleLabel } from "./lifecycleStatus";
+import { lifecycleBadgeTone, lifecycleLabel } from "./lifecycleStatus";
 import { HEALTH_LABEL, HEALTH_TONE, VERIFICATION_LABEL, VERIFICATION_TONE } from "./statusStyles";
 import { hasPrice, isUncovered, priceLabel } from "./serviceListing";
 import type { Service } from "./types";
@@ -57,7 +57,7 @@ export function ServiceRow({ service, onOpen }: Props) {
       </div>
 
       <div className="mt-2 flex flex-wrap gap-1.5 md:mt-0">
-        <StatusBadge tone={service.allowed ? "success" : "neutral"}>{lifecycleLabel(service)}</StatusBadge>
+        <StatusBadge tone={lifecycleBadgeTone(service)}>{lifecycleLabel(service)}</StatusBadge>
         {uncovered ? <StatusBadge tone="warning">No policy</StatusBadge> : null}
       </div>
 
