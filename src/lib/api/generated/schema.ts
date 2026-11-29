@@ -28,7 +28,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** PostgreSQL and Redis are reachable */
+        /** Postgres + Redis required; blockchain_rpc is informational (skipped when unset) */
         get: operations["HealthController_ready"];
         put?: never;
         post?: never;
@@ -257,6 +257,40 @@ export interface paths {
         put?: never;
         /** Resume a paused paid service */
         post: operations["ProvidersController_resumeService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/{serviceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit a service name or category (payTo, network and externalKey cannot change) */
+        patch: operations["ProvidersController_updateService"];
+        trace?: never;
+    };
+    "/v1/services/{serviceId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** History of a service: who registered, edited, paused or resumed it (newest first, max 100) */
+        get: operations["ProvidersController_getServiceHistory"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -675,6 +709,30 @@ export interface components {
             createdAt: string;
             updatedAt: string;
         };
+        UpdatePaidServiceDto: {
+            /** @example Research feed */
+            name?: string;
+            /**
+             * @description Send null to clear the category
+             * @example data
+             */
+            category?: string | null;
+        };
+        ServiceHistoryEventDto: {
+            id: string;
+            /** @enum {string} */
+            action: "REGISTERED" | "UPDATED" | "PAUSED" | "RESUMED";
+            /** @description Subject of the user who made the change. */
+            actorSubject: string;
+            /** @description REGISTERED: { name, category }. UPDATED: { name?: {from,to}, category?: {from,to} }. PAUSED and RESUMED: null. */
+            changes: {
+                [key: string]: unknown;
+            } | null;
+            createdAt: string;
+        };
+        ServiceHistoryResponseDto: {
+            events: components["schemas"]["ServiceHistoryEventDto"][];
+        };
         IncidentResponseDto: {
             id: string;
             workspaceId: string;
@@ -868,7 +926,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": unknown;
+                };
             };
         };
     };
@@ -1237,6 +1297,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaidServiceResponseDto"];
+                };
+            };
+        };
+    };
+    ProvidersController_updateService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePaidServiceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaidServiceResponseDto"];
+                };
+            };
+        };
+    };
+    ProvidersController_getServiceHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceHistoryResponseDto"];
                 };
             };
         };

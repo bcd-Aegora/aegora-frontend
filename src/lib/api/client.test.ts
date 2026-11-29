@@ -90,3 +90,33 @@ test("clearIncident posts to the clear route with no body", async () => {
   assert.equal(calls[0].url, "http://api.test/v1/risk/incidents/inc_1/clear");
   assert.equal(calls[0].body, undefined);
 });
+
+test("updateService sends a PATCH with only the given fields", async () => {
+  const calls = captureFetch({ id: "s1", name: "Research feed", category: null });
+  const client = new ApiClient({ baseUrl: "http://api.test", workspaceId: "ws_demo" });
+  await client.updateService("s1", { name: "Research feed", category: null });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0]?.method, "PATCH");
+  assert.equal(calls[0]?.url, "http://api.test/v1/services/s1");
+  assert.deepEqual(calls[0]?.body, { name: "Research feed", category: null });
+});
+
+test("getServiceHistory GETs the history route and returns the events array", async () => {
+  const calls = captureFetch({
+    events: [
+      {
+        id: "e1",
+        action: "REGISTERED",
+        actorSubject: "user_admin",
+        changes: { name: "Feed", category: "data" },
+        createdAt: "2026-11-25T14:02:00.000Z",
+      },
+    ],
+  });
+  const client = new ApiClient({ baseUrl: "http://api.test", workspaceId: "ws_demo" });
+  const events = await client.getServiceHistory("s 1");
+  assert.equal(calls[0]?.method, "GET");
+  assert.equal(calls[0]?.url, "http://api.test/v1/services/s%201/history");
+  assert.equal(events.length, 1);
+  assert.equal(events[0]?.action, "REGISTERED");
+});

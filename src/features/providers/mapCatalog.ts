@@ -20,6 +20,7 @@ export function mapCatalogToServices(
       verification: provider?.verified ? "VERIFIED" : "UNVERIFIED",
       name: row.name,
       category: row.category ? titleCase(row.category) : "General",
+      categoryRaw: row.category,
       endpoint: `catalog://${row.externalKey}`,
       // Price/asset metrics are not on the V1 paid-service record yet.
       price: "—",
@@ -34,6 +35,16 @@ export function mapCatalogToServices(
       apiStatus: row.status,
     };
   });
+}
+
+/** Merge an edit response into one catalog row. Only name and category change; metrics and status stay as loaded. */
+export function applyServiceUpdate(service: Service, row: ApiPaidService): Service {
+  return {
+    ...service,
+    name: row.name,
+    category: row.category ? titleCase(row.category) : "General",
+    categoryRaw: row.category,
+  };
 }
 
 function titleCase(value: string): string {

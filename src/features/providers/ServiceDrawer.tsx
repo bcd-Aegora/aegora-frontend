@@ -3,6 +3,8 @@
 import { useState, type ReactNode } from "react";
 import { Button, ButtonLink, Drawer, Monogram, Notice, StatusBadge } from "@/components/ui";
 import { ProviderReliabilityBlock } from "./ProviderReliabilityBlock";
+import { ServiceEditForm, type SaveDetailsResult } from "./ServiceEditForm";
+import type { ServicePatch } from "./servicePatch";
 import { hasHistory } from "./reliability";
 import { hasPrice, isRisky, isUncovered, priceLabel } from "./serviceListing";
 import { HEALTH_LABEL, HEALTH_TONE, VERIFICATION_LABEL, VERIFICATION_TONE } from "./statusStyles";
@@ -40,14 +42,20 @@ type Props = {
   service: Service;
   feedback: DrawerFeedback;
   busy?: boolean;
+  /** Live mode and a role with providers:write. UX only; the backend decides. */
+  canEdit?: boolean;
   onToggle: (service: Service) => void | Promise<void>;
+  onSaveDetails?: (service: Service, patch: ServicePatch) => Promise<SaveDetailsResult>;
+  /** Optional change-history section (live mode only). */
+  history?: ReactNode;
   onClose: () => void;
 };
 
 /** Details for one service and the allow / remove action. Mount per service (key by id) so the confirm step resets. */
-export function ServiceDrawer({ service, feedback, busy = false, onToggle, onClose }: Props) {
+export function ServiceDrawer({ service, feedback, busy = false, canEdit = false, onToggle, onSaveDetails, history, onClose }: Props) {
   // Allowing a risky service needs an explicit second step that spells out the consequence.
   const [confirming, setConfirming] = useState(false);
+  const [editing, setEditing] = useState(false);
   const reasons = attentionReasons(service);
   const risky = isRisky(service);
 
@@ -58,6 +66,13 @@ export function ServiceDrawer({ service, feedback, busy = false, onToggle, onClo
     }
     setConfirming(false);
     onToggle(service);
+  };
+
+  const saveDetails = async (target: Service, patch: ServicePatch): Promise<SaveDetailsResult> => {
+    if (!onSaveDetails) return { ok: false, text: "Editing is not available here." };
+    const result = await onSaveDetails(target, patch);
+    if (result.ok) setEditing(false);
+    return result;
   };
 
   return (
@@ -137,6 +152,18 @@ export function ServiceDrawer({ service, feedback, busy = false, onToggle, onClo
               <span className="font-mono text-xs break-all">{service.endpoint}</span>
             </Detail>
           </dl>
+
+          {canEdit && onSaveDetails ? (
+            editing ? (
+              <ServiceEditForm service={service} onSave={saveDetails} onCancel={() => setEditing(false)} />
+            ) : (
+              <Button variant="secondary" onClick={() => setEditing(true)}>
+                Edit details
+              </Button>
+            )
+          ) : null}
+
+          {history ?? null}
 
           <ButtonLink
             variant="secondary"

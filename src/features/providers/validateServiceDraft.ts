@@ -1,6 +1,6 @@
 export type ProviderDraftErrors = { name?: string };
 export type ServiceDraftErrors = Partial<
-  Record<"providerId" | "externalKey" | "name" | "payTo" | "network" | "category", string>
+  Record<"providerId" | "externalKey" | "name" | "payTo" | "network" | "category" | "endpoint" | "price", string>
 >;
 
 const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
@@ -12,6 +12,22 @@ function nameError(value: string, what: string): string | undefined {
   if (length < 2) return `Enter a ${what} of at least 2 characters.`;
   if (length > 80) return `Keep the ${what} to 80 characters or fewer.`;
   return undefined;
+}
+
+function categoryError(value: string): string | undefined {
+  return value.trim().length > 64 ? "Keep the category to 64 characters or fewer." : undefined;
+}
+
+export type ServiceEditErrors = Partial<Record<"name" | "category", string>>;
+
+/** Format checks for editing a service: only name and category can change. The backend owns every real rule. */
+export function validateServiceEdit(draft: { name: string; category: string }): ServiceEditErrors {
+  const errors: ServiceEditErrors = {};
+  const name = nameError(draft.name, "service name");
+  if (name) errors.name = name;
+  const category = categoryError(draft.category);
+  if (category) errors.category = category;
+  return errors;
 }
 
 /** Format checks only: the backend owns every real rule. */
@@ -27,7 +43,9 @@ export function validateServiceDraft(draft: {
   payTo: string;
   network: string;
   category?: string;
-}): ServiceDraftErrors {
+  endpoint?: string;
+  price?: string;
+}, options: { requireCommerceDetails?: boolean } = {}): ServiceDraftErrors {
   const errors: ServiceDraftErrors = {};
   if (!draft.providerId.trim()) errors.providerId = "Choose a provider.";
   if (!EXTERNAL_KEY.test(draft.externalKey.trim())) {
@@ -42,8 +60,22 @@ export function validateServiceDraft(draft: {
   if (!CAIP2.test(draft.network.trim())) {
     errors.network = "Use a network id like eip155:84532 (namespace, a colon, then the reference).";
   }
-  if ((draft.category ?? "").trim().length > 64) {
-    errors.category = "Keep the category to 64 characters or fewer.";
+  const category = categoryError(draft.category ?? "");
+  if (category) errors.category = category;
+  const endpoint = (draft.endpoint ?? "").trim();
+  if (options.requireCommerceDetails || endpoint) {
+    try {
+      const url = new URL(endpoint);
+      if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error("Bad scheme");
+    } catch {
+      errors.endpoint = "Enter a valid http:// or https:// API endpoint.";
+    }
+  }
+  const price = (draft.price ?? "").trim();
+  if (options.requireCommerceDetails || price) {
+    if (!/^(?:0|[1-9]\d*)(?:\.\d{1,6})?$/.test(price) || Number(price) <= 0) {
+      errors.price = "Enter a positive USDC amount with at most 6 decimal places.";
+    }
   }
   return errors;
 }

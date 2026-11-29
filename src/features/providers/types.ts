@@ -7,6 +7,8 @@ export type Service = {
   verification: Verification;
   name: string;
   category: string;
+  /** The category exactly as the API stores it (null when none). Used to prefill the edit form. */
+  categoryRaw?: string | null;
   endpoint: string;
   price: string;
   asset: string;
