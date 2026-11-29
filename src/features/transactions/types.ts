@@ -4,6 +4,7 @@ export type TxOutcome =
   | "SETTLED"
   | "AWAITING_APPROVAL"
   | "APPROVED_SETTLING"
+  | "UNKNOWN_SETTLEMENT"
   | "REFUSED"
   | "REJECTED"
   | "EXPIRED";
@@ -38,3 +39,5 @@ export type Transaction = {
   receiptHash?: string;
   anchorTx?: string;
 };
+
+export type { JourneyAction, JourneyStage } from "./journeyState";

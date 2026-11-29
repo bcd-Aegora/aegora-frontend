@@ -50,6 +50,7 @@ function approvalStep(tx: Transaction): DecisionLineStep {
     case "AWAITING_APPROVAL":
       return { id, label: "Approval", state: "pending", note: "Waiting" };
     case "APPROVED_SETTLING":
+    case "UNKNOWN_SETTLEMENT":
     case "SETTLED":
       return { id, label: "Approval", state: "done", note: "Approved" };
     case "REJECTED":
@@ -70,6 +71,8 @@ function settlementStep(tx: Transaction): DecisionLineStep {
       return { id, label: "Settlement", state: "pending", note: "Settling" };
     case "AWAITING_APPROVAL":
       return { id, label: "Settlement", state: "pending", note: "Waiting for approval" };
+    case "UNKNOWN_SETTLEMENT":
+      return { id, label: "Settlement", state: "unknown", note: "Status not confirmed" };
     default:
       return { id, label: "Settlement", state: "skipped", note: NO_FUNDS };
   }
@@ -78,6 +81,8 @@ function settlementStep(tx: Transaction): DecisionLineStep {
 function receiptStep(tx: Transaction): DecisionLineStep {
   const id = "receipt" as const;
   if (tx.receiptHash) return { id, label: "Receipt", state: "done", note: "Issued" };
-  if (tx.outcome === "SETTLED") return { id, label: "Receipt", state: "unknown", note: "Not in ledger" };
+  if (tx.outcome === "SETTLED" || tx.outcome === "UNKNOWN_SETTLEMENT") {
+    return { id, label: "Receipt", state: "unknown", note: "Not in ledger" };
+  }
   return { id, label: "Receipt", state: "skipped" };
 }

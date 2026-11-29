@@ -1,15 +1,17 @@
 import type { ReactNode } from "react";
 import { Card } from "./Card";
+import { Notice } from "./Notice";
+import { toStateTone, type StateKind } from "./statePanelModel";
 
-type Kind = "denied" | "error";
+type LegacyKind = "denied" | "error";
 
-const META: Record<Kind, { tone: "attention" | "danger"; ring: string; role: "status" | "alert" }> = {
+const META: Record<LegacyKind, { tone: "attention" | "danger"; ring: string; role: "status" | "alert" }> = {
   denied: { tone: "attention", ring: "bg-warn-soft text-warn-ink", role: "status" },
   error: { tone: "danger", ring: "bg-bad-soft text-bad-ink", role: "alert" },
 };
 
 /** Lock for "not allowed", a broken link for "a dependency is down". Drawn, one stroke weight. */
-function Icon({ kind }: { kind: Kind }) {
+function Icon({ kind }: { kind: LegacyKind }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
       {kind === "denied" ? (
@@ -29,25 +31,29 @@ function Icon({ kind }: { kind: Kind }) {
   );
 }
 
-/**
- * A page-sized message for the two states that stop the user from working:
- * `denied` (the role cannot see or do this) and `error` (a service we depend on failed).
- * Both say what was and was not affected, because on a payments console "did money move?" is the first question.
- */
-export function StatePanel({
-  kind,
-  title,
-  children,
-  detail,
-  actions,
-}: {
-  kind: Kind;
+type LegacyStatePanelProps = {
+  kind: LegacyKind;
   title: string;
   children: ReactNode;
   /** A reference the user can quote to support. */
   detail?: string;
   actions?: ReactNode;
-}) {
+};
+
+type JourneyStatePanelProps = {
+  kind: StateKind;
+  title: string;
+  description: string;
+  action?: ReactNode;
+};
+
+export type StatePanelProps = LegacyStatePanelProps | JourneyStatePanelProps;
+
+function isLegacyProps(props: StatePanelProps): props is LegacyStatePanelProps {
+  return props.kind === "denied" || props.kind === "error";
+}
+
+function LegacyStatePanel({ kind, title, children, detail, actions }: LegacyStatePanelProps) {
   const meta = META[kind];
   return (
     <section role={meta.role} aria-labelledby="state-title" className="mx-auto max-w-xl py-6 sm:py-12">
@@ -63,5 +69,23 @@ export function StatePanel({
         {actions ? <div className="flex flex-wrap justify-center gap-2 pt-1">{actions}</div> : null}
       </Card>
     </section>
+  );
+}
+
+/**
+ * Inline journey states use `Notice` tones; full-page gate states (`denied` / `error`) keep the centered card layout.
+ */
+export function StatePanel(props: StatePanelProps) {
+  if (isLegacyProps(props)) {
+    return <LegacyStatePanel {...props} />;
+  }
+
+  const { kind, title, description, action } = props;
+  return (
+    <Notice tone={toStateTone(kind)}>
+      <p className="font-semibold">{title}</p>
+      <p>{description}</p>
+      {action ?? null}
+    </Notice>
   );
 }

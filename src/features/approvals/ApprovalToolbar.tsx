@@ -2,6 +2,7 @@
 
 import { FilterChips, MenuSelect, SearchBox, SortIcon } from "@/components/ui";
 import { SORT_OPTIONS, type ListingQuery, type RiskFilter } from "./approvalListing";
+import { formatApprovalKeyboardHints } from "./keyboardHints";
 
 type Props = {
   query: ListingQuery;
@@ -10,10 +11,13 @@ type Props = {
   counts: { all: number; flagged: number; clear: number };
   narrowed: boolean;
   onClear: () => void;
+  canDecide: boolean;
 };
 
 /** Search, risk filter and sort for the waiting queue. Controlled: the page owns the state. */
-export function ApprovalToolbar({ query, onChange, counts, narrowed, onClear }: Props) {
+export function ApprovalToolbar({ query, onChange, counts, narrowed, onClear, canDecide }: Props) {
+  const hints = formatApprovalKeyboardHints(canDecide);
+
   return (
     <div className="glass space-y-3 rounded-[1.25rem] p-3">
       <SearchBox
@@ -54,6 +58,21 @@ export function ApprovalToolbar({ query, onChange, counts, narrowed, onClear }: 
           Clear search and filters
         </button>
       ) : null}
+
+      <p
+        className="hidden flex-wrap items-center gap-x-3 gap-y-1 border-t border-ink/5 pt-3 text-xs text-brand-muted sm:flex"
+        aria-label={`Keyboard shortcuts: ${hints.join(", ")}`}
+      >
+        {hints.map((hint) => {
+          const [key, label] = hint.split(": ");
+          return (
+            <span key={hint} className="inline-flex items-center gap-1.5">
+              <kbd className="kbd" aria-hidden="true">{key}</kbd>
+              <span>{label}</span>
+            </span>
+          );
+        })}
+      </p>
     </div>
   );
 }

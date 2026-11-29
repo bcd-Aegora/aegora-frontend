@@ -84,13 +84,15 @@ export function buildTimeline(tx: Transaction): TimelineStep[] {
     {
       id: "payment",
       title: "Payment",
-      state: paid ? "done" : tx.outcome === "APPROVED_SETTLING" ? "pending" : "skipped",
+      state: paid ? "done" : tx.outcome === "APPROVED_SETTLING" ? "pending" : tx.outcome === "UNKNOWN_SETTLEMENT" ? "unknown" : "skipped",
       detail: paid && tx.txHash ? (
         <>
           {formatAmount(tx.amount, tx.asset)} sent on {tx.network}. <Code>{shortHash(tx.txHash)}</Code>
         </>
       ) : tx.outcome === "APPROVED_SETTLING" ? (
         "Approved. Waiting for the backend to submit the payment."
+      ) : tx.outcome === "UNKNOWN_SETTLEMENT" ? (
+        "The backend could not confirm whether settlement completed. Check receipt evidence before anyone resends."
       ) : (
         "No payment was made."
       ),

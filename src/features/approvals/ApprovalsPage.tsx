@@ -14,6 +14,7 @@ import {
   Notice,
   PageHeader,
   PermissionDenied,
+  StatePanel,
   StatusBadge,
   Term,
 } from "@/components/ui";
@@ -393,14 +394,22 @@ export function ApprovalsPage({
         {queueLoading ? <Notice tone="info">{isDemo ? "Loading sample approvals…" : "Loading approvals from API…"}</Notice> : null}
         {feedback ? <Notice tone={feedback.tone}>{feedback.text}</Notice> : null}
         {queueFailure && !queueLoading ? (
-          <Notice tone={queueFailure.tone}>
-            <p>{queueFailure.text}</p>
-            {queueFailure.retryable ? (
+          <StatePanel
+            kind={queueFailure.kind}
+            title={
+              queueFailure.kind === "dependency"
+                ? "Approval queue unavailable"
+                : queueFailure.kind === "permission"
+                  ? "Approval access is restricted"
+                  : "Approval queue needs attention"
+            }
+            description={queueFailure.text}
+            action={queueFailure.kind === "dependency" && queueFailure.retryable ? (
               <Button variant="secondary" className="mt-2" onClick={() => setReloadKey((key) => key + 1)}>
                 Try again
               </Button>
-            ) : null}
-          </Notice>
+            ) : undefined}
+          />
         ) : null}
       </div>
 
@@ -428,6 +437,7 @@ export function ApprovalsPage({
                 counts={counts}
                 narrowed={isNarrowed(query)}
                 onClear={() => setQuery((current) => ({ ...current, search: "", risk: "ALL" }))}
+                canDecide={canDecide}
               />
             }
             activeId={activeId}

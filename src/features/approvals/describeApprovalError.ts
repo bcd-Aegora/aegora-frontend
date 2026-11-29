@@ -1,6 +1,7 @@
 import { ApiClientError } from "@/lib/api/client";
 
 export type ApprovalFailure = {
+  kind: "permission" | "warning" | "dependency";
   tone: "danger" | "warning";
   text: string;
   /** Only a dependency failure is worth retrying; a denied or stale decision is not. */
@@ -15,10 +16,11 @@ export function describeApprovalError(error: unknown, action: "load" | "decide")
   if (error instanceof ApiClientError) {
     const ref = error.correlationId ? ` Reference ${error.correlationId}.` : "";
     if (error.status === 401) {
-      return { tone: "warning", retryable: false, text: `Your session has expired. Sign in again to continue.${ref}` };
+      return { kind: "warning", tone: "warning", retryable: false, text: `Your session has expired. Sign in again to continue.${ref}` };
     }
     if (error.status === 403) {
       return {
+        kind: "permission",
         tone: "danger",
         retryable: false,
         text:
@@ -29,18 +31,21 @@ export function describeApprovalError(error: unknown, action: "load" | "decide")
     }
     if (error.status === 404 || error.status === 409 || error.status === 410) {
       return {
+        kind: "warning",
         tone: "warning",
         retryable: false,
         text: `This request was already decided or has expired, so your decision was not applied. Refresh the queue to see its current state. Nothing was paid.${ref}`,
       };
     }
     return {
+      kind: "dependency",
       tone: "danger",
       retryable: true,
       text: `${error.message} (${error.code}).${ref}${action === "decide" ? " Your decision was not recorded and nothing was paid." : ""}`,
     };
   }
   return {
+    kind: "dependency",
     tone: "danger",
     retryable: true,
     text:

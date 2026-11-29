@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { filterTransactions } from "./filterTransactions";
+import { filterTransactions, OUTCOME_GROUP_OPTIONS } from "./filterTransactions";
 import type { Transaction } from "./types";
 
 const base = {
@@ -43,4 +43,28 @@ test("rows with no recorded decision match only the UNKNOWN filter", () => {
   ] as unknown as Transaction[];
   assert.deepEqual(filterTransactions(withUnknown, "UNKNOWN", "").map((t) => t.id), ["tx_3"]);
   assert.ok(!filterTransactions(withUnknown, "ALLOW", "").some((t) => t.id === "tx_3"));
+});
+
+test("unknown settlement has its own outcome filter and is not on hold", () => {
+  const withUnknownSettlement = [
+    ...txs,
+    {
+      ...base,
+      id: "tx_3",
+      agentName: "OpsBot",
+      providerName: "DataCo",
+      serviceName: "Feed",
+      decision: "ALLOW",
+      outcome: "UNKNOWN_SETTLEMENT",
+    },
+  ] as unknown as Transaction[];
+
+  assert.deepEqual(
+    filterTransactions(withUnknownSettlement, "ALL", "", "UNKNOWN").map((t) => t.id),
+    ["tx_3"],
+  );
+  assert.ok(!filterTransactions(withUnknownSettlement, "ALL", "", "HELD").some((t) => t.id === "tx_3"));
+  assert.ok(OUTCOME_GROUP_OPTIONS.some((option) =>
+    option.value === "UNKNOWN" && option.label === "Settlement unknown"
+  ));
 });

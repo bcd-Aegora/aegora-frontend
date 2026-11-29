@@ -2,6 +2,7 @@ import type { FormEvent, ReactNode } from "react";
 import { Button, DecisionBadge, Field } from "@/components/ui";
 import { REASON_COPY } from "@/lib/domain/decision";
 import { formatAmount, formatUtc } from "@/lib/format";
+import { getConfirmIntro, getConsequenceCopy } from "./consequenceCopy";
 import { ExpiryCountdown } from "./ExpiryCountdown";
 import { requestWindow } from "./requestWindow";
 import { whyLine } from "./whyLine";
@@ -209,11 +210,7 @@ export function ApprovalDetail({
                   : `Reject ${amount} to ${item.providerName}?`}
               </p>
               <p className="mt-1 text-sm">
-                {active.kind === "APPROVED"
-                  ? demo
-                    ? "Demo only: this records an approval in your browser. No payment is sent."
-                    : `Your approval is recorded under policy v${item.policyVersion}. Settlement is a separate step.`
-                  : "The agent is told the request was rejected and no funds move. Your reason is kept in the audit trail."}
+                {getConfirmIntro({ demo, policyVersion: item.policyVersion, decision: active.kind })}
               </p>
             </div>
             <Ledger
@@ -223,10 +220,11 @@ export function ApprovalDetail({
                 { label: "Provider", value: `${item.providerName}${item.providerVerified ? " · verified" : " · not verified"}` },
                 {
                   label: "Consequence",
-                  value:
-                    active.kind === "APPROVED"
-                      ? demo ? "Demo approval only; no funds move" : "Decision recorded; settlement separate"
-                      : "No funds move",
+                  value: getConsequenceCopy({
+                    demo,
+                    policyVersion: item.policyVersion,
+                    decision: active.kind,
+                  }),
                 },
               ]}
             />
@@ -258,8 +256,8 @@ export function ApprovalDetail({
           <section aria-label="Decide" className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-3 rounded-2xl border border-transparent bg-ok-soft/50 p-4">
               <p className="flex-1 text-sm text-ok-ink">
-                <strong>If you approve:</strong> the decision is recorded under policy v{item.policyVersion}.
-                {demo ? " This is a demo; no funds move." : " Settlement happens separately."}
+                <strong>If you approve:</strong>{" "}
+                {getConsequenceCopy({ demo, policyVersion: item.policyVersion, decision: "APPROVED" })}
               </p>
               <Button
                 variant="approve"
@@ -274,7 +272,9 @@ export function ApprovalDetail({
             </div>
             <div className="flex flex-col gap-3 rounded-2xl border border-transparent bg-bad-soft/50 p-4">
               <p className="flex-1 text-sm text-bad-ink">
-                <strong>If you reject:</strong> no funds move and the agent is told it was refused. A reason is required.
+                <strong>If you reject:</strong>{" "}
+                {getConsequenceCopy({ demo, policyVersion: item.policyVersion, decision: "REJECTED" })} A reason is
+                required.
               </p>
               <Button
                 variant="danger"
