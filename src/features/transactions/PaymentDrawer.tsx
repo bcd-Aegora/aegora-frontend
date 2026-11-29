@@ -16,15 +16,16 @@ import { ApiClientError, type ApiClient } from "@/lib/api/client";
 import { describeApiError } from "@/lib/api/describeApiError";
 import { REASON_COPY } from "@/lib/domain/decision";
 import { formatAmount, formatUtc } from "@/lib/format";
-import { mapAuditTimeline } from "./mapAuditTimeline";
+import { mapAuditTimeline, type TimelineItem } from "./mapAuditTimeline";
 import { OUTCOME_LABEL, OUTCOME_MONEY, OUTCOME_TONE } from "./outcome";
 import { drawerFacts, type PaymentEvidence } from "./paymentDrawerModel";
 import { buildTimeline } from "./timeline";
+import { groupTimelineByStage } from "./timelineStages";
 import type { Transaction } from "./types";
 
 type Loaded =
   | { status: "loading" }
-  | { status: "ready"; steps: TimelineStep[] | null; evidence: PaymentEvidence; notices: string[] }
+  | { status: "ready"; steps: TimelineItem[] | null; evidence: PaymentEvidence; notices: string[] }
   | { status: "failed"; message: string; evidence: PaymentEvidence; notices: string[] };
 
 const NO_EVIDENCE: PaymentEvidence = { receipt: null, approval: null };
@@ -35,6 +36,17 @@ function evidenceFailure(result: PromiseSettledResult<unknown>, subject: string,
   if (result.reason instanceof ApiClientError && result.reason.status === 404) return null;
   const failure = describeApiError(result.reason, { mode: "loading", subject });
   return `${failure.text} ${consequence}`;
+}
+
+function toTimelineStep(item: TimelineItem): TimelineStep {
+  return "title" in item
+    ? item
+    : {
+        id: item.id,
+        title: item.label,
+        state: "unknown",
+        detail: item.at ? formatUtc(item.at) : undefined,
+      };
 }
 
 /** One payment's decision, reasons, approval, settlement and receipt. Mount per payment (key by id). */
@@ -89,6 +101,7 @@ export function PaymentDrawer({
   const evidence = state.status === "loading" ? NO_EVIDENCE : state.evidence;
   const fromAuditLog = state.status === "ready" && state.steps !== null;
   const steps = state.status === "ready" && state.steps ? state.steps : buildTimeline(tx);
+  const groups = groupTimelineByStage(steps);
 
   return (
     <Drawer label={`Payment ${tx.id}`} onRequestClose={onClose} onClosed={onClose} width="lg">
@@ -161,7 +174,17 @@ export function PaymentDrawer({
               {state.status === "failed" ? (
                 <Notice tone="warning">{state.message} Showing a reconstructed trail from the ledger row.</Notice>
               ) : null}
-              <Timeline label={`Audit timeline for ${tx.id}`} steps={steps} />
+              <div className="grid gap-5">
+                {groups.map((group) => (
+                  <section key={group.stage} aria-label={group.stage}>
+                    <h3 className="mb-2 text-xs font-semibold tracking-wide text-brand-muted">{group.stage}</h3>
+                    <Timeline
+                      label={`${group.stage} audit timeline for ${tx.id}`}
+                      steps={group.items.map(toTimelineStep)}
+                    />
+                  </section>
+                ))}
+              </div>
             </>
           )}
           {state.status !== "loading" && !fromAuditLog ? (
