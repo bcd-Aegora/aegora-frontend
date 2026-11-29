@@ -22,12 +22,16 @@ export type RegisterServiceDraft = {
   payTo: string;
   network: string;
   category: string;
+  endpoint: string;
+  price: string;
 };
 
 type ProviderOption = { id: string; name: string; verified: boolean };
 
 type Props = {
   providers: readonly ProviderOption[];
+  /** Demo-only extra fields; live API does not yet accept endpoint or pricing. */
+  demoMode?: boolean;
   busy: boolean;
   error: string | null;
   errorTone?: "warning" | "danger";
@@ -45,6 +49,7 @@ type Step = "form" | "review";
 /** Register a provider or attach a paid service. Nothing is saved until the review step is confirmed. */
 export function RegisterCatalogPanel({
   providers,
+  demoMode = false,
   busy,
   error,
   errorTone = "warning",
@@ -63,6 +68,8 @@ export function RegisterCatalogPanel({
   const [payTo, setPayTo] = useState("");
   const [network, setNetwork] = useState(DEFAULT_NETWORK);
   const [category, setCategory] = useState("data");
+  const [endpoint, setEndpoint] = useState("");
+  const [price, setPrice] = useState("");
   const [providerErrors, setProviderErrors] = useState<ProviderDraftErrors>({});
   const [serviceErrors, setServiceErrors] = useState<ServiceDraftErrors>({});
   const inFlight = useRef(false);
@@ -87,6 +94,8 @@ export function RegisterCatalogPanel({
     payTo: payTo.trim(),
     network: network.trim(),
     category: category.trim(),
+    endpoint: endpoint.trim(),
+    price: price.trim(),
   });
 
   const reviewProvider = (event: FormEvent) => {
@@ -100,7 +109,7 @@ export function RegisterCatalogPanel({
   const reviewService = (event: FormEvent) => {
     event.preventDefault();
     onDismissError?.();
-    const errors = validateServiceDraft(serviceDraft());
+    const errors = validateServiceDraft(serviceDraft(), { requireCommerceDetails: demoMode });
     setServiceErrors(errors);
     if (Object.keys(errors).length === 0) setStep("review");
   };
@@ -173,6 +182,12 @@ export function RegisterCatalogPanel({
                 <ReviewRow label="Service name">{draft.name}</ReviewRow>
                 <ReviewRow label="External key">{draft.externalKey}</ReviewRow>
                 <ReviewRow label="Category">{draft.category || "None"}</ReviewRow>
+                {demoMode ? (
+                  <>
+                    <ReviewRow label="API endpoint">{draft.endpoint}</ReviewRow>
+                    <ReviewRow label="Price per request">{draft.price} USDC</ReviewRow>
+                  </>
+                ) : null}
                 <ReviewRow label="Network">{formatNetwork(draft.network)}</ReviewRow>
                 <ReviewRow label="Pay-to address">
                   <span className="font-mono text-xs break-all">{draft.payTo}</span>
@@ -191,9 +206,11 @@ export function RegisterCatalogPanel({
             </>
           )}
           <p className="text-sm text-brand-muted">
-            {tab === "provider"
-              ? "Agents pay a provider through its services. Spending rules still decide every payment."
-              : "Aegora saves this service as Active, so it shows as Allowed in the catalog and agents can request payments to it right away. Each payment is still checked against the agent's Spending rules, and is blocked unless the provider is marked verified. You can pause it from the catalog."}
+            {demoMode
+              ? "Demo only: this registration is temporary and will disappear when the page is refreshed. No payment or backend registration occurs."
+              : tab === "provider"
+                ? "Agents pay a provider through its services. Spending rules still decide every payment."
+                : "Aegora saves this service as Active, so it shows as Allowed in the catalog and agents can request payments to it right away. Each payment is still checked against the agent's Spending rules, and is blocked unless the provider is marked verified. You can pause it from the catalog."}
           </p>
           <div className="flex flex-wrap gap-3">
             <Button onClick={() => void confirm()} disabled={busy}>
@@ -275,6 +292,27 @@ export function RegisterCatalogPanel({
             placeholder="data"
             error={serviceErrors.category}
           />
+          {demoMode ? (
+            <>
+              <Field
+                label="API endpoint"
+                value={endpoint}
+                onChange={(e) => setEndpoint(e.target.value)}
+                placeholder="https://api.example.com/stocks"
+                hint="A demo API URL to display in the catalog."
+                error={serviceErrors.endpoint}
+                className="sm:col-span-2"
+              />
+              <Field
+                label="Price per request (USDC)"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                placeholder="0.50"
+                hint="A positive amount, up to 6 decimal places."
+                error={serviceErrors.price}
+              />
+            </>
+          ) : null}
           <Field
             label="Pay-to address"
             value={payTo}

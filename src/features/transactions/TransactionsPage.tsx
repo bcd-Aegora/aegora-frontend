@@ -14,6 +14,7 @@ import {
   Term,
 } from "@/components/ui";
 import { useApprovals } from "@/features/approvals/approvalsStore";
+import { useF17DemoView } from "./demoViewPreference";
 import { ApiClient } from "@/lib/api/client";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
 import type { Decision } from "@/lib/domain/decision";
@@ -40,10 +41,12 @@ export function TransactionsPage({
 }) {
   const approvals = useApprovals();
   const api = useMemo(() => new ApiClient({ workspaceId }), [workspaceId]);
-  const live = api.isConfigured();
+  const configured = api.isConfigured();
+  const { demo, ready: modeReady, chooseDemo } = useF17DemoView(configured);
+  const live = configured && !demo;
 
-  const [rows, setRows] = useState<Transaction[]>(live ? [] : [...INITIAL_TRANSACTIONS]);
-  const [loading, setLoading] = useState(live);
+  const [rows, setRows] = useState<Transaction[]>(configured ? [] : [...INITIAL_TRANSACTIONS]);
+  const [loading, setLoading] = useState(configured);
   const [loadFailure, setLoadFailure] = useState<ApiFailure | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -59,10 +62,30 @@ export function TransactionsPage({
   );
   const triggerRef = useRef<HTMLElement | null>(null);
 
-  useEffect(() => {
-    if (!live) return;
+  const changeMode = (nextDemo: boolean) => {
+    chooseDemo(nextDemo);
+    setRows(nextDemo ? [...INITIAL_TRANSACTIONS] : []);
+    setLoadFailure(null);
+    setLoading(!nextDemo);
+    setOpenId(null);
+  };
 
+  useEffect(() => {
+    if (!modeReady) return;
     let cancelled = false;
+    if (!live) {
+      queueMicrotask(() => {
+        if (cancelled) return;
+        setRows([...INITIAL_TRANSACTIONS]);
+        setLoading(false);
+        setLoadFailure(null);
+        if (initialOpenId && INITIAL_TRANSACTIONS.some((t) => t.id === initialOpenId)) {
+          setOpenId(initialOpenId);
+        }
+      });
+      return () => { cancelled = true; };
+    }
+
     (async () => {
       setLoading(true);
       try {
@@ -99,7 +122,7 @@ export function TransactionsPage({
     return () => {
       cancelled = true;
     };
-  }, [api, live, reloadKey, initialOpenId]);
+  }, [api, live, modeReady, reloadKey, initialOpenId]);
 
   // Give focus back to the row that opened the drawer once it has closed.
   useEffect(() => {
@@ -130,7 +153,7 @@ export function TransactionsPage({
   const openTx = transactions.find((t) => t.id === openId) ?? null;
   const filtered = filter !== "ALL" || query.trim() !== "" || outcome !== "ALL";
   const linkMissing =
-    Boolean(initialOpenId) &&
+    modeReady && Boolean(initialOpenId) &&
     !loading &&
     !loadFailure &&
     !transactions.some((t) => t.id === initialOpenId);
@@ -153,6 +176,14 @@ export function TransactionsPage({
         }
       />
 
+      {configured && modeReady ? (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => changeMode(live)}>
+            {live ? "Try demo payments (no backend)" : "Return to live payments"}
+          </Button>
+        </div>
+      ) : null}
+
       {loadFailure ? (
         <Notice tone={loadFailure.tone}>
           {loadFailure.text}{" "}
@@ -169,7 +200,12 @@ export function TransactionsPage({
           Settlement ledger only: rows appear after settle. Decision and policy version come from the
           payment request. Preflight-only intents that never settled are not listed yet.
         </Notice>
-      ) : null}
+      ) : (
+        <Notice tone="info">
+          Demo records only. Payment outcomes and blockchain hashes in this sample ledger are
+          illustrative; no actual USDC was transferred.
+        </Notice>
+      )}
 
       <TransactionsSummary transactions={transactions} />
 
