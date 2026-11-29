@@ -9,6 +9,7 @@ import {
   MenuSelect,
   Notice,
   PageHeader,
+  StatePanel,
   StatusBadge,
   type FilterOption,
   Term,
@@ -21,6 +22,7 @@ import type { Decision } from "@/lib/domain/decision";
 import { filterTransactions, OUTCOME_GROUP_OPTIONS, type OutcomeGroup } from "./filterTransactions";
 import { mapApiTransactions } from "./mapTransactions";
 import { INITIAL_TRANSACTIONS } from "./mockTransactions";
+import { getJourneyStage, getPrimaryAction } from "./journeyState";
 import { withApproval } from "./outcome";
 import { PaymentDrawer } from "./PaymentDrawer";
 import { RequestRow } from "./RequestRow";
@@ -177,6 +179,9 @@ export function TransactionsPage({
   );
   const openTx = transactions.find((t) => t.id === openId) ?? null;
   const filtered = filter !== "ALL" || query.trim() !== "" || outcome !== "ALL";
+  const hasUnknownSettlement = visible.some(
+    (tx) => getPrimaryAction(getJourneyStage(tx)) === "RETRY_SETTLEMENT",
+  );
   const linkMissing =
     modeReady && Boolean(initialOpenId) &&
     !loading &&
@@ -332,6 +337,14 @@ export function TransactionsPage({
       <p className="sr-only" role="status" aria-live="polite">
         {visible.length} of {transactions.length} payments shown
       </p>
+
+      {!loading && !loadFailure && hasUnknownSettlement ? (
+        <StatePanel
+          kind="unknown_settlement"
+          title="Settlement status is unknown"
+          description="We could not confirm final settlement yet. Check receipt evidence and retry only if needed."
+        />
+      ) : null}
 
       {loading ? (
         <EmptyState title="Loading payments…" description="Fetching the workspace settlement ledger." />

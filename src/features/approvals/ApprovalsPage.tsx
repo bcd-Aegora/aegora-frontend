@@ -13,7 +13,7 @@ import {
   Card,
   Notice,
   PageHeader,
-  PermissionDenied,
+  StatePanel,
   StatusBadge,
   Term,
 } from "@/components/ui";
@@ -353,12 +353,11 @@ export function ApprovalsPage({
 
   if (!canRead) {
     return (
-      <PermissionDenied title="Approvals are not available for this role">
-        <p>
-          Your current demo role cannot view the approval queue. Switch to Owner, Finance admin, or
-          Reviewer.
-        </p>
-      </PermissionDenied>
+      <StatePanel
+        kind="permission"
+        title="Approvals are not available for this role"
+        description="Your current demo role cannot view the approval queue. Switch to Owner, Finance admin, or Reviewer."
+      />
     );
   }
 
@@ -393,14 +392,16 @@ export function ApprovalsPage({
         {queueLoading ? <Notice tone="info">{isDemo ? "Loading sample approvals…" : "Loading approvals from API…"}</Notice> : null}
         {feedback ? <Notice tone={feedback.tone}>{feedback.text}</Notice> : null}
         {queueFailure && !queueLoading ? (
-          <Notice tone={queueFailure.tone}>
-            <p>{queueFailure.text}</p>
-            {queueFailure.retryable ? (
+          <StatePanel
+            kind={queueFailure.retryable ? "dependency" : "permission"}
+            title={queueFailure.retryable ? "Approval queue unavailable" : "Approval access is restricted"}
+            description={queueFailure.text}
+            action={queueFailure.retryable ? (
               <Button variant="secondary" className="mt-2" onClick={() => setReloadKey((key) => key + 1)}>
                 Try again
               </Button>
-            ) : null}
-          </Notice>
+            ) : undefined}
+          />
         ) : null}
       </div>
 
@@ -428,6 +429,7 @@ export function ApprovalsPage({
                 counts={counts}
                 narrowed={isNarrowed(query)}
                 onClear={() => setQuery((current) => ({ ...current, search: "", risk: "ALL" }))}
+                canDecide={canDecide}
               />
             }
             activeId={activeId}

@@ -21,7 +21,7 @@ type Props = {
   onSelect: (id: string) => void;
 };
 
-/** Left column: totals waiting on the reviewer, the selectable queue, and the keyboard hint. */
+/** Left column: totals waiting on the reviewer and the selectable queue. */
 export function ApprovalQueue({ waiting, visible, toolbar, activeId, totalWaiting, sameAsset, earliestExpiry, onSelect }: Props) {
   const flagged = waiting.filter((entry) => entry.riskFlags.length > 0).length;
 
@@ -105,12 +105,6 @@ export function ApprovalQueue({ waiting, visible, toolbar, activeId, totalWaitin
         })}
       </ul>
 
-      <p className="hidden flex-wrap items-center gap-1.5 px-1 text-xs text-brand-muted sm:flex" aria-hidden="true">
-        <kbd className="kbd">J</kbd>
-        <kbd className="kbd">K</kbd> move
-        <kbd className="kbd ml-2">A</kbd> approve
-        <kbd className="kbd ml-2">R</kbd> reject
-      </p>
     </div>
   );
 }
