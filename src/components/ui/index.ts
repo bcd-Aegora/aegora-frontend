@@ -25,6 +25,7 @@ export { PageSkeleton } from "./Skeleton";
 export { Sparkline } from "./Sparkline";
 export { Stat } from "./Stat";
 export { StatePanel } from "./StatePanel";
+export { toStateTone, type StateKind, type StateTone } from "./statePanelModel";
 export { StatusBadge, type StatusTone } from "./StatusBadge";
 export { Stepper } from "./Stepper";
 export { Term } from "./Term";
