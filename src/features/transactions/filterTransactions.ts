@@ -1,12 +1,13 @@
 import type { Decision } from "@/lib/domain/decision";
 import type { Transaction, TxOutcome } from "./types";
 
-/** Plain-language groups of outcomes, matching the "Funds moved / On hold / Stopped" summary. */
-export type OutcomeGroup = "ALL" | "MOVED" | "HELD" | "STOPPED";
+/** Plain-language groups of outcomes, matching the payment totals summary. */
+export type OutcomeGroup = "ALL" | "MOVED" | "HELD" | "UNKNOWN" | "STOPPED";
 
 export const OUTCOME_GROUPS: Record<Exclude<OutcomeGroup, "ALL">, readonly TxOutcome[]> = {
   MOVED: ["SETTLED"],
-  HELD: ["AWAITING_APPROVAL", "APPROVED_SETTLING", "UNKNOWN_SETTLEMENT"],
+  HELD: ["AWAITING_APPROVAL", "APPROVED_SETTLING"],
+  UNKNOWN: ["UNKNOWN_SETTLEMENT"],
   STOPPED: ["REFUSED", "REJECTED", "EXPIRED"],
 };
 
@@ -14,6 +15,7 @@ export const OUTCOME_GROUP_OPTIONS: readonly { value: OutcomeGroup; label: strin
   { value: "ALL", label: "Any outcome" },
   { value: "MOVED", label: "Funds moved" },
   { value: "HELD", label: "On hold" },
+  { value: "UNKNOWN", label: "Settlement unknown" },
   { value: "STOPPED", label: "Stopped" },
 ];
 

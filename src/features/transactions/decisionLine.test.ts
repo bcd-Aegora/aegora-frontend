@@ -48,6 +48,17 @@ test("REVIEW approved and settling: approval done, settlement pending", () => {
   assert.equal(s[4], "settlement:pending");
 });
 
+test("unknown settlement preserves uncertainty instead of claiming no funds moved", () => {
+  const steps = buildDecisionLine(tx({ decision: "REVIEW", outcome: "UNKNOWN_SETTLEMENT" }));
+  assert.equal(steps[3].state, "done");
+  assert.deepEqual(
+    [steps[4].state, steps[4].note],
+    ["unknown", "Status not confirmed"],
+  );
+  assert.equal(steps[5].state, "unknown");
+  assert.ok(!steps.some((step) => step.note === "No funds moved"));
+});
+
 test("REVIEW rejected and expired fail at approval and say no funds moved", () => {
   for (const outcome of ["REJECTED", "EXPIRED"] as const) {
     const steps = buildDecisionLine(tx({ decision: "REVIEW", outcome }));

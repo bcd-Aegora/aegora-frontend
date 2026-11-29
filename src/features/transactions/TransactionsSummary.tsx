@@ -7,9 +7,21 @@ const ORDER: readonly Bucket[] = ["ALLOW", "REVIEW", "BLOCK", "UNKNOWN"];
 const BAR: Record<Bucket, string> = { ALLOW: "bg-ok", REVIEW: "bg-warn", BLOCK: "bg-bad", UNKNOWN: "bg-brand-muted" };
 const BUCKET_LABEL = (d: Bucket) => (d === "UNKNOWN" ? "not recorded" : DECISION_META[d].label.toLowerCase());
 
+export function getOutcomeTotals(transactions: readonly Transaction[]) {
+  const sum = (list: readonly Transaction[]) => list.reduce((total, tx) => total + toNumber(tx.amount), 0);
+  return {
+    moved: sum(transactions.filter((tx) => tx.outcome === "SETTLED")),
+    held: sum(transactions.filter((tx) =>
+      tx.outcome === "AWAITING_APPROVAL" || tx.outcome === "APPROVED_SETTLING"
+    )),
+    unknown: sum(transactions.filter((tx) => tx.outcome === "UNKNOWN_SETTLEMENT")),
+    stopped: sum(transactions.filter((tx) => ["REFUSED", "REJECTED", "EXPIRED"].includes(tx.outcome))),
+  };
+}
+
 /**
  * "Where did the requested money go?" in one glance: a bar split by amount (not by count),
- * plus three plain totals. Sums are display only; the backend ledger is the record.
+ * plus plain outcome totals. Sums are display only; the backend ledger is the record.
  * Totals are only shown when every row uses the same asset, so we never add USDC to something else.
  */
 export function TransactionsSummary({ transactions }: { transactions: readonly Transaction[] }) {
@@ -24,13 +36,7 @@ export function TransactionsSummary({ transactions }: { transactions: readonly T
     ORDER.map((d) => [d, sum(transactions.filter((tx) => (tx.decision ?? "UNKNOWN") === d))]),
   ) as Record<Bucket, number>;
   const requested = sum(transactions);
-  const moved = sum(transactions.filter((tx) => tx.outcome === "SETTLED"));
-  const held = sum(transactions.filter((tx) =>
-    tx.outcome === "AWAITING_APPROVAL" ||
-    tx.outcome === "APPROVED_SETTLING" ||
-    tx.outcome === "UNKNOWN_SETTLEMENT"
-  ));
-  const stopped = sum(transactions.filter((tx) => ["REFUSED", "REJECTED", "EXPIRED"].includes(tx.outcome)));
+  const { moved, held, unknown, stopped } = getOutcomeTotals(transactions);
 
   // The "not recorded" bucket is mentioned only when something is in it.
   const summary = ORDER.filter((d) => d !== "UNKNOWN" || byDecision.UNKNOWN > 0)
@@ -67,10 +73,11 @@ export function TransactionsSummary({ transactions }: { transactions: readonly T
         </div>
       ) : null}
 
-      <dl className="grid gap-4 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-ink/5">
+      <dl className="grid gap-4 sm:grid-cols-4 sm:gap-0 sm:divide-x sm:divide-ink/5">
         {[
           { label: "Funds moved", value: moved, tone: "bg-ok", note: "Settled payments" },
-          { label: "On hold", value: held, tone: "bg-warn", note: "Waiting, settling or unknown" },
+          { label: "On hold", value: held, tone: "bg-warn", note: "Waiting or settling" },
+          { label: "Settlement unknown", value: unknown, tone: "bg-brand-muted", note: "Final status not confirmed" },
           { label: "Stopped", value: stopped, tone: "bg-bad", note: "Refused, rejected or expired" },
         ].map((item) => (
           <div key={item.label} className="sm:px-5 sm:first:pl-0">
