@@ -8,6 +8,7 @@ import {
   Drawer,
   Facts,
   Notice,
+  StatePanel,
   StatusBadge,
   Timeline,
   type TimelineStep,
@@ -16,6 +17,7 @@ import { ApiClientError, type ApiClient } from "@/lib/api/client";
 import { describeApiError } from "@/lib/api/describeApiError";
 import { REASON_COPY } from "@/lib/domain/decision";
 import { formatAmount, formatUtc } from "@/lib/format";
+import { UNKNOWN_SETTLEMENT_NOTICE } from "./journeyState";
 import { mapAuditTimeline, type TimelineItem } from "./mapAuditTimeline";
 import { OUTCOME_LABEL, OUTCOME_MONEY, OUTCOME_TONE } from "./outcome";
 import { drawerFacts, type PaymentEvidence } from "./paymentDrawerModel";
@@ -125,6 +127,14 @@ export function PaymentDrawer({
         </header>
 
         <p className="text-sm font-semibold">{OUTCOME_MONEY[tx.outcome]}</p>
+
+        {tx.outcome === "UNKNOWN_SETTLEMENT" ? (
+          <StatePanel
+            kind="unknown_settlement"
+            title={UNKNOWN_SETTLEMENT_NOTICE.title}
+            description={UNKNOWN_SETTLEMENT_NOTICE.description}
+          />
+        ) : null}
 
         {tx.reasonCodes.length > 0 ? (
           <section aria-label="Why this decision">
