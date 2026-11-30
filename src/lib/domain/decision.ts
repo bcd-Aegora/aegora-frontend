@@ -50,11 +50,11 @@ export const REASON_COPY: Record<ReasonCode, string> = {
   MONTHLY_BUDGET_EXCEEDED: "The agent's monthly budget would be exceeded.",
   VELOCITY_LIMIT_EXCEEDED: "Too many requests in a short window.",
   DUPLICATE_REQUEST:
-    "An identical payment intent was already submitted. Replay with the same idempotency key; a new key is treated as duplicate/replay.",
+    "This purchase was already submitted and has been paid, may have been paid, or can still be paid. Without an order ID, a payment blocks an identical request for 24 hours.",
   MATERIAL_AMOUNT_CHANGE:
-    "The amount changed by 20% or more versus a related request to the same provider in the last 24 hours. A person must review.",
+    "The amount changed by 20% or more versus the last accepted request to the same provider in the last 24 hours. A person must review.",
   MATERIAL_RECIPIENT_CHANGE:
-    "The payment destination (payTo) changed versus a related request to the same provider in the last 24 hours. The payment is refused.",
+    "The payment destination (payTo) changed versus the last accepted request to the same provider in the last 24 hours. The payment is refused.",
   REPEATED_FAILURES:
     "Too many failed settlements recently. Payments are blocked until the failure rate cools down.",
   INCIDENT_ACTIVE:

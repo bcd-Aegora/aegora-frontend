@@ -351,7 +351,7 @@ export function PreflightPage({
         title="Policy simulator"
         description={
           live
-            ? "Set agent boundaries, then run a real preflight. Submitting the same intent twice with a new key is blocked as duplicate/replay. REVIEW rows also land on Approvals."
+            ? "Set agent boundaries, then run a real preflight. Repeating an intent that was just paid, or can still be paid, is blocked as a duplicate. REVIEW rows also land on Approvals."
             : "Set agent boundaries, then try spend intents against them. No wallet or funds involved."
         }
         eyebrow={
@@ -371,7 +371,7 @@ export function PreflightPage({
 
       <Notice tone="info">
         {live
-          ? "Agents, policies, preflight, settlement and approve/reject decisions are saved. To see replay protection, run the same amount and provider again after an ALLOW: the second request is blocked. Every request here is Data · USDC on Base Sepolia."
+          ? "Agents, policies, preflight, settlement and approve/reject decisions are saved. To see duplicate protection, run the same amount and provider again right after an ALLOW: the second request is blocked. Every request here is Data · USDC on Base Sepolia."
           : "Illustrative only — nothing leaves this page."}
       </Notice>
 

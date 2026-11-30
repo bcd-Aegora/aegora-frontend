@@ -671,6 +671,11 @@ export interface components {
             network: string;
             /** @example prov_weather */
             providerId: string;
+            /**
+             * @description Your ID for this purchase. The same provider and order ID cannot be paid twice. Without it, an identical request is treated as a repeat for 24 hours.
+             * @example order-1042
+             */
+            orderId?: string;
             /** @example data */
             category?: string | null;
         };

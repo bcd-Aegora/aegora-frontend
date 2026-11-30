@@ -137,7 +137,7 @@ export function DecisionStep({
       {evidence.decision === "BLOCK" && (
         <Notice tone="danger">
           {evidence.reasons.some((r) => r.startsWith("DUPLICATE_REQUEST"))
-            ? "Duplicate/replay blocked. The same amount, provider and network were already submitted — reuse the same idempotency key to read the original decision, or change the intent."
+            ? "Duplicate blocked. An identical request has been paid, may have been paid, or can still be paid. Use the earlier decision, or change the intent."
             : evidence.reasons.some((r) => r.startsWith("VELOCITY_LIMIT_EXCEEDED"))
               ? "Velocity limit blocked. Too many payment intents in the last hour for this agent."
               : evidence.reasons.some((r) => r.startsWith("DAILY_BUDGET_EXCEEDED"))

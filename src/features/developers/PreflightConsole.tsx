@@ -65,6 +65,7 @@ export function PreflightConsole({
     asset: "USDC",
     network: "eip155:84532",
     category: "data",
+    orderId: "",
   });
   const [errors, setErrors] = useState<PreflightFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -220,6 +221,15 @@ export function PreflightConsole({
               onChange={(e) => setField("category", e.target.value)}
               error={errors.category}
             />
+            <div className="sm:col-span-2">
+              <Field
+                label="Order ID (optional)"
+                hint="Your ID for this purchase. The same provider and order ID cannot be paid twice."
+                value={fields.orderId}
+                onChange={(e) => setField("orderId", e.target.value)}
+                error={errors.orderId}
+              />
+            </div>
             <div className="grid gap-1.5 sm:col-span-2">
               <Field
                 label="Idempotency key"

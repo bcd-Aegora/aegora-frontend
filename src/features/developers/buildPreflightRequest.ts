@@ -5,6 +5,7 @@ export type PreflightForm = {
   asset: string;
   network: string;
   category: string;
+  orderId: string;
 };
 
 export type PreflightBody = {
@@ -15,6 +16,7 @@ export type PreflightBody = {
   network: string;
   providerId: string;
   category?: string;
+  orderId?: string;
 };
 
 export type PreflightFieldErrors = Partial<Record<keyof PreflightForm, string>>;
@@ -36,6 +38,7 @@ export function buildPreflightRequest(form: PreflightForm, idempotencyKey: strin
   const asset = form.asset.trim();
   const network = form.network.trim();
   const category = form.category.trim();
+  const orderId = form.orderId.trim();
 
   if (!agentId) errors.agentId = "Choose an agent.";
   if (!providerId) errors.providerId = "Choose a provider.";
@@ -44,6 +47,7 @@ export function buildPreflightRequest(form: PreflightForm, idempotencyKey: strin
   }
   if (!asset) errors.asset = "Enter an asset, for example USDC.";
   if (!network) errors.network = "Enter a network, for example eip155:84532.";
+  if (orderId.length > 128) errors.orderId = "Use 128 characters or fewer.";
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   if (!idempotencyKey.trim()) {
@@ -60,6 +64,7 @@ export function buildPreflightRequest(form: PreflightForm, idempotencyKey: strin
       network,
       providerId,
       ...(category ? { category } : {}),
+      ...(orderId ? { orderId } : {}),
     },
   };
 }
