@@ -76,7 +76,8 @@ export function ApprovalDetail({
       id="approval-detail"
       key={item.id}
       aria-label={`${item.agentName} wants to pay ${item.providerName}`}
-      className="rise scroll-mt-24 glass-strong opal-edge flex flex-col overflow-hidden rounded-[1.35rem]"
+      // clip, not hidden: hidden makes this card the scroll container and stops the footer sticking.
+      className="rise scroll-mt-24 glass-strong opal-edge flex flex-col overflow-clip rounded-[1.35rem]"
     >
       <header className="bg-brand-pearl p-5 text-brand-indigo sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -196,7 +197,12 @@ export function ApprovalDetail({
         </section>
       </div>
 
-      <footer className="sticky bottom-0 bg-brand-pearl/90 px-5 py-4 shadow-[0_-14px_28px_-18px_#192b784d] backdrop-blur-md sm:px-8">
+      {/* Pin only the two choices. The confirm form is tall enough to hide its amount if pinned. */}
+      <footer
+        className={`bg-brand-pearl/90 px-5 py-4 shadow-[0_-14px_28px_-18px_#192b784d] backdrop-blur-md sm:px-8 ${
+          active ? "" : "sm:sticky sm:bottom-0"
+        }`}
+      >
         {active ? (
           <form
             onSubmit={onConfirm}
