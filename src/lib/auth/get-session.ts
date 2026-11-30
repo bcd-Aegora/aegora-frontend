@@ -1,8 +1,35 @@
-import { cookies } from "next/headers";
-import { decodeSession, SESSION_COOKIE } from "./session";
+import { getConsoleSession, type ConsoleSession } from "./console-session";
 import type { Session } from "./types";
 
+/**
+ * Session for dashboard call sites.
+ * OIDC: conservative UI role + empty workspace until memberships (slice C).
+ */
 export async function getSession(): Promise<Session | null> {
-  const store = await cookies();
-  return decodeSession(store.get(SESSION_COOKIE)?.value);
+  return consoleSessionToSession(await getConsoleSession());
 }
+
+export function consoleSessionToSession(session: ConsoleSession | null): Session | null {
+  if (!session) return null;
+  if (session.kind === "demo") {
+    return {
+      kind: "demo",
+      userId: session.userId,
+      email: session.email,
+      workspaceId: session.workspaceId,
+      workspaceName: session.workspaceName,
+      role: session.role,
+    };
+  }
+  return {
+    kind: "oidc",
+    userId: session.userId,
+    email: session.email,
+    workspaceId: session.workspaceId ?? "",
+    workspaceName: session.workspaceName ?? "Signed in",
+    // Narrowest Matrix A UX mirror until memberships land — API still decides.
+    role: "reviewer",
+  };
+}
+
+export type { ConsoleSession };

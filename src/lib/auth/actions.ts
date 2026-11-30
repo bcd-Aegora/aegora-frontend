@@ -5,15 +5,21 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { DEMO_LOGIN, DEMO_ROLE_PROFILES, isSessionRole } from "./demo";
 import {
+  assertDemoAuthAllowed,
+  DemoAuthNotAllowedError,
+} from "./mode";
+import {
   encodeSession,
   safeNextPath,
   SESSION_COOKIE,
   decodeSession,
   SESSION_CONFIG_ERROR,
+  AUTH_MODE_ERROR,
   SessionSecretError,
 } from "./session";
 import type { Session, SessionRole } from "./types";
 import { validateSignIn, validateSignUp } from "./validation";
+import { clearOidcCookies } from "./oidc/tokens";
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -35,6 +41,7 @@ function demoSession(
 ): Session {
   const profile = DEMO_ROLE_PROFILES[role];
   return {
+    kind: "demo",
     userId: profile.userId,
     email: profile.email,
     workspaceId,
@@ -44,6 +51,12 @@ function demoSession(
 }
 
 export async function signInAction(formData: FormData): Promise<{ error: string } | void> {
+  try {
+    assertDemoAuthAllowed();
+  } catch (cause) {
+    if (cause instanceof DemoAuthNotAllowedError) return { error: AUTH_MODE_ERROR };
+    throw cause;
+  }
   const email = String(formData.get("email") || "");
   const password = String(formData.get("password") || "");
   const next = safeNextPath(String(formData.get("next") || "") || null);
@@ -60,6 +73,12 @@ export async function signInAction(formData: FormData): Promise<{ error: string 
 
 /** One-click demo session — skips typing credentials. */
 export async function enterDemoAction(formData: FormData): Promise<{ error: string } | void> {
+  try {
+    assertDemoAuthAllowed();
+  } catch (cause) {
+    if (cause instanceof DemoAuthNotAllowedError) return { error: AUTH_MODE_ERROR };
+    throw cause;
+  }
   const next = safeNextPath(String(formData.get("next") || "") || null);
   try {
     await writeSession(demoSession("owner", DEMO_LOGIN.workspaceName));
@@ -78,11 +97,18 @@ export async function enterDemoFormAction(formData: FormData): Promise<void> {
   const result = await enterDemoAction(formData);
   if (result?.error) {
     const next = safeNextPath(String(formData.get("next") || "") || null);
-    redirect(`/login?error=session&next=${encodeURIComponent(next)}`);
+    const code = result.error === AUTH_MODE_ERROR ? "auth_mode" : "session";
+    redirect(`/login?error=${code}&next=${encodeURIComponent(next)}`);
   }
 }
 
 export async function signUpAction(formData: FormData): Promise<{ error: string } | void> {
+  try {
+    assertDemoAuthAllowed();
+  } catch (cause) {
+    if (cause instanceof DemoAuthNotAllowedError) return { error: AUTH_MODE_ERROR };
+    throw cause;
+  }
   const email = String(formData.get("email") || "");
   const password = String(formData.get("password") || "");
   const workspace = String(formData.get("workspace") || "");
@@ -101,11 +127,20 @@ export async function signUpAction(formData: FormData): Promise<{ error: string 
 export async function signOutAction(): Promise<void> {
   const store = await cookies();
   store.delete(SESSION_COOKIE);
+  clearOidcCookies(store);
   redirect("/login?signedOut=1");
 }
 
 /** Local Matrix A demo: switch console role + matching backend subject. */
 export async function switchDemoRoleAction(formData: FormData): Promise<void> {
+  try {
+    assertDemoAuthAllowed();
+  } catch (cause) {
+    if (cause instanceof DemoAuthNotAllowedError) {
+      redirect("/login?error=auth_mode");
+    }
+    throw cause;
+  }
   const roleRaw = String(formData.get("role") || "");
   if (!isSessionRole(roleRaw)) {
     throw new Error("Unknown demo role.");

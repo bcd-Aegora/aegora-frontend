@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AuthForm } from "@/features/auth/AuthForm";
+import { resolveAuthMode } from "@/lib/auth/mode";
 import { safeNextPath, sessionFailureMessage } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -15,6 +16,7 @@ export default async function LoginPage({
   return (
     <AuthForm
       mode="login"
+      authMode={resolveAuthMode()}
       next={safeNextPath(typeof next === "string" ? next : null)}
       signedOut={signedOut === "1"}
       initialFailure={sessionFailureMessage(error)}

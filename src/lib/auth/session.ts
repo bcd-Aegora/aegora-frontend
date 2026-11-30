@@ -15,9 +15,20 @@ export const DEV_SESSION_SECRET_FALLBACK =
 export const SESSION_CONFIG_ERROR =
   "This demo session could not be created. Set SESSION_SECRET on the server and try again.";
 
+/** Shown when demo mint is attempted outside demo mode. */
+export const AUTH_MODE_ERROR =
+  "Demo sign-in is not available here. Use SSO, or configure OIDC on this server.";
+
+/** Shown when the OIDC login round-trip fails. */
+export const OIDC_LOGIN_ERROR =
+  "Sign-in with your identity provider did not complete. Try again.";
+
 /** The sign-in page's message for `?error=…`. Only known codes say anything. */
 export function sessionFailureMessage(code: unknown): string | null {
-  return code === "session" ? SESSION_CONFIG_ERROR : null;
+  if (code === "session") return SESSION_CONFIG_ERROR;
+  if (code === "auth_mode") return AUTH_MODE_ERROR;
+  if (code === "oidc") return OIDC_LOGIN_ERROR;
+  return null;
 }
 
 export class SessionSecretError extends Error {
@@ -120,7 +131,10 @@ function parseSessionPayload(json: string): Session | null {
     ) {
       return null;
     }
+    // Cookie payloads minted before `kind` existed are demo sessions.
+    const kind = parsed.kind === "oidc" ? "oidc" : "demo";
     return {
+      kind,
       userId: parsed.userId,
       email: parsed.email,
       workspaceId: parsed.workspaceId,

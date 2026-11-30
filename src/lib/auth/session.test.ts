@@ -6,6 +6,8 @@ import {
   encodeSession,
   resolveSessionSecret,
   safeNextPath,
+  AUTH_MODE_ERROR,
+  OIDC_LOGIN_ERROR,
   SESSION_CONFIG_ERROR,
   sessionFailureMessage,
   SessionSecretError,
@@ -14,6 +16,7 @@ import { passwordRules, signInErrors, signUpErrors, validateSignIn, validateSign
 import type { Session } from "./types";
 
 const sample: Session = {
+  kind: "demo",
   userId: "user_demo",
   email: "you@company.com",
   workspaceId: "ws_demo",
@@ -151,8 +154,10 @@ test("validateSignUp reports the first problem in the order the fields appear", 
   );
 });
 
-test("the sign-in page explains a session that could not be created", () => {
+test("the sign-in page explains known auth failures", () => {
   assert.equal(sessionFailureMessage("session"), SESSION_CONFIG_ERROR);
+  assert.equal(sessionFailureMessage("auth_mode"), AUTH_MODE_ERROR);
+  assert.equal(sessionFailureMessage("oidc"), OIDC_LOGIN_ERROR);
 });
 
 test("the sign-in page ignores any other error code", () => {

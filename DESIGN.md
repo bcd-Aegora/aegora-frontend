@@ -129,7 +129,7 @@ One frame, two tones, joined by a two-option indigo switch. Colours come from br
 
 Switching is a signature transition: the stage floods the frame (520ms), AERI spins once and changes colour while the new sky blooms behind it, then the stage drains to the opposite side and the new form rises in row by row. The route changes while the form is covered. Phones, tablets and reduced motion skip the flood. Workspace name and email carry across the switch; the password never does.
 
-The stage carries a live decision demo: Allow, Review and Block as dot plus word. Choosing one changes AERI's face and ribbon, throws a ring in that decision's colour and explains the outcome in one line. It is illustration only, and a form error always outranks it. On laptop-height screens (the `short` variant) the introduction line gives way so both buttons stay in view.
+The stage carries AERI and a short line that reacts to form focus, password visibility, errors, and a tap on the mascot. A form error always outranks play.
 
 ## Motion and access
 
