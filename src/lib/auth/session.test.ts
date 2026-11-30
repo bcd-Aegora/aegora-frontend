@@ -6,6 +6,8 @@ import {
   encodeSession,
   resolveSessionSecret,
   safeNextPath,
+  SESSION_CONFIG_ERROR,
+  sessionFailureMessage,
   SessionSecretError,
 } from "./session";
 import { passwordRules, signInErrors, signUpErrors, validateSignIn, validateSignUp } from "./validation";
@@ -147,4 +149,12 @@ test("validateSignUp reports the first problem in the order the fields appear", 
     validateSignUp({ email: "", password: "abcdefghij1", workspace: "" }),
     "Name your workspace with at least 2 characters.",
   );
+});
+
+test("the sign-in page explains a session that could not be created", () => {
+  assert.equal(sessionFailureMessage("session"), SESSION_CONFIG_ERROR);
+});
+
+test("the sign-in page ignores any other error code", () => {
+  for (const code of [undefined, "", "other", ["session"]]) assert.equal(sessionFailureMessage(code), null);
 });

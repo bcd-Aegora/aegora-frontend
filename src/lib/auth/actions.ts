@@ -9,6 +9,7 @@ import {
   safeNextPath,
   SESSION_COOKIE,
   decodeSession,
+  SESSION_CONFIG_ERROR,
   SessionSecretError,
 } from "./session";
 import type { Session, SessionRole } from "./types";
@@ -20,9 +21,6 @@ const COOKIE_OPTIONS = {
   path: "/",
   secure: process.env.NODE_ENV === "production",
 };
-
-const SESSION_CONFIG_ERROR =
-  "This demo session could not be created. Set SESSION_SECRET on the server and try again.";
 
 async function writeSession(session: Session) {
   const store = await cookies();
@@ -70,6 +68,18 @@ export async function enterDemoAction(formData: FormData): Promise<{ error: stri
     throw cause;
   }
   redirect(next);
+}
+
+/**
+ * The demo button as a plain form post, used before the page's script is ready. A form action
+ * cannot hand an error back, so a failure is carried to the sign-in page in its address.
+ */
+export async function enterDemoFormAction(formData: FormData): Promise<void> {
+  const result = await enterDemoAction(formData);
+  if (result?.error) {
+    const next = safeNextPath(String(formData.get("next") || "") || null);
+    redirect(`/login?error=session&next=${encodeURIComponent(next)}`);
+  }
 }
 
 export async function signUpAction(formData: FormData): Promise<{ error: string } | void> {

@@ -11,6 +11,15 @@ export const DEFAULT_NEXT = "/overview";
 export const DEV_SESSION_SECRET_FALLBACK =
   "aegora-local-demo-session-secret-not-for-production";
 
+/** Shown when the server cannot sign a session cookie. */
+export const SESSION_CONFIG_ERROR =
+  "This demo session could not be created. Set SESSION_SECRET on the server and try again.";
+
+/** The sign-in page's message for `?error=…`. Only known codes say anything. */
+export function sessionFailureMessage(code: unknown): string | null {
+  return code === "session" ? SESSION_CONFIG_ERROR : null;
+}
+
 export class SessionSecretError extends Error {
   constructor(message = "SESSION_SECRET is required in production") {
     super(message);

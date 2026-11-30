@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, useTransition, type FormEvent, type
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
-import { enterDemoAction, signInAction, signUpAction } from "@/lib/auth/actions";
+import { enterDemoAction, enterDemoFormAction, signInAction, signUpAction } from "@/lib/auth/actions";
 import { DEMO_LOGIN } from "@/lib/auth/demo";
 import { AUTH_FIELD_ORDER, signInErrors, signUpErrors, type AuthField } from "@/lib/auth/validation";
 import { useAuthActivity, useAuthDraft } from "./AuthShell";
@@ -16,6 +16,8 @@ type AuthFormProps = {
   /** Already passed through `safeNextPath` on the server. */
   next: string;
   signedOut?: boolean;
+  /** A failure carried over from a form post that could not report it in place. */
+  initialFailure?: string | null;
 };
 
 type Pending = "form" | "demo" | null;
@@ -55,7 +57,7 @@ function Spinner() {
   );
 }
 
-export function AuthForm({ mode, next, signedOut = false }: AuthFormProps) {
+export function AuthForm({ mode, next, signedOut = false, initialFailure = null }: AuthFormProps) {
   const setActivity = useAuthActivity();
   const { draft, saveDraft } = useAuthDraft();
   const copy = COPY[mode];
@@ -71,7 +73,7 @@ export function AuthForm({ mode, next, signedOut = false }: AuthFormProps) {
   const [values, setValues] = useState(() => ({ ...draft, password: "" }));
   const [attempted, setAttempted] = useState(false);
   const [pending, setPending] = useState<Pending>(null);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(initialFailure);
   const [showPassword, setShowPassword] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
   const [resetHelp, setResetHelp] = useState(false);
@@ -316,7 +318,7 @@ export function AuthForm({ mode, next, signedOut = false }: AuthFormProps) {
         or
       </div>
 
-      <form action={enterDemoAction} onSubmit={onDemo}>
+      <form action={enterDemoFormAction} onSubmit={onDemo}>
         <input type="hidden" name="next" value={next} />
         <Button
           variant="secondary"
