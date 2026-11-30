@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { INITIAL_TRANSACTIONS } from "./mockTransactions";
-import { buildDecisionLine } from "./decisionLine";
+import { buildDecisionLine, isCleanlySettled } from "./decisionLine";
 import type { Transaction } from "./types";
 
 const base = INITIAL_TRANSACTIONS[0];
@@ -95,4 +95,28 @@ test("a row with no recorded decision is unknown, never allowed", () => {
   assert.deepEqual([decision?.state, decision?.label, decision?.note], ["unknown", "Decision", "Not recorded"]);
   assert.equal(approval?.state, "unknown");
   assert.ok(!steps.some((s) => s.label === "Allowed"));
+});
+
+test("only a fully confirmed settlement counts as clean", () => {
+  const settled = { outcome: "SETTLED", receiptHash: "0xabc" } as const;
+  assert.equal(isCleanlySettled(tx({ ...settled, decision: "ALLOW" })), true);
+  assert.equal(isCleanlySettled(tx({ ...settled, decision: "REVIEW" })), true);
+});
+
+test("anything waiting, stopped, contradictory or unconfirmed is not clean", () => {
+  const settled = { outcome: "SETTLED", receiptHash: "0xabc", decision: "ALLOW" } as const;
+  assert.equal(isCleanlySettled(tx({ ...settled, receiptHash: undefined })), false);
+  assert.equal(isCleanlySettled(tx({ ...settled, decision: null })), false);
+  assert.equal(isCleanlySettled(tx({ ...settled, decision: "BLOCK" })), false);
+  assert.equal(isCleanlySettled(tx({ ...settled, policyVersion: 0 })), false);
+  for (const outcome of [
+    "AWAITING_APPROVAL",
+    "APPROVED_SETTLING",
+    "UNKNOWN_SETTLEMENT",
+    "REJECTED",
+    "EXPIRED",
+    "REFUSED",
+  ] as const) {
+    assert.equal(isCleanlySettled(tx({ ...settled, decision: "REVIEW", outcome })), false, outcome);
+  }
 });

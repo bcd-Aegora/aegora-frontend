@@ -841,6 +841,11 @@
   line-height: 1.05;
 }
 
+/* Pages where the content below must be visible at once (Overview). */
+.console-backdrop .ui-page-header--compact h1 {
+  font-size: 2rem;
+}
+
 .console-backdrop .ui-page-next {
   display: inline-flex;
   align-items: center;

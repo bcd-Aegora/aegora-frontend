@@ -10,18 +10,24 @@ type PageHeaderProps = {
   next?: ReactNode;
   /** Primary page-level actions, shown to the right on wide screens. */
   actions?: ReactNode;
+  /** A shorter header for pages where the content below must be visible at once. */
+  compact?: boolean;
 };
 
-export function PageHeader({ title, description, eyebrow, next, actions }: PageHeaderProps) {
+export function PageHeader({ title, description, eyebrow, next, actions, compact = false }: PageHeaderProps) {
   return (
-    <header className="ui-page-header flex flex-wrap items-end justify-between gap-x-6 gap-y-5 pb-1">
+    <header
+      className={`ui-page-header flex flex-wrap items-end justify-between gap-x-6 pb-1 ${compact ? "ui-page-header--compact gap-y-3" : "gap-y-5"}`}
+    >
       <div className="max-w-2xl">
         {eyebrow ? <div className="mb-3 text-sm text-brand-muted">{eyebrow}</div> : null}
         <h1 className="font-display text-[1.95rem] leading-[1.05] tracking-tight text-ink sm:text-[2.55rem]">
           {title}
         </h1>
         {description ? (
-          <p className="mt-3.5 text-[0.98rem] leading-relaxed text-brand-muted sm:text-[1.08rem]">
+          <p
+            className={`leading-relaxed text-brand-muted ${compact ? "mt-1.5 text-sm sm:text-base" : "mt-3.5 text-[0.98rem] sm:text-[1.08rem]"}`}
+          >
             {description}
           </p>
         ) : null}

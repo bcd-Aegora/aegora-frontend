@@ -100,6 +100,7 @@ The console has no dark indigo panel. Summary blocks (Payments, Audit, Agents, P
 ### Console writing and states
 
 - Show a reason as a sentence first. The machine code (`PROVIDER_NOT_VERIFIED`) is secondary, small and monospace, never the lead and never in approver-facing copy (`ReasonList`, `splitReason`).
+- In compact request lists, the step line (`DecisionLine`) shows only on requests that are waiting, stopped or unconfirmed (`isCleanlySettled`); a cleanly settled row says so with its badges.
 - Show timestamps as a fixed UTC string ("12 Nov 2026, 13:51 UTC"), not raw ISO (`formatCaptured`).
 - A group of preset buttons carries a visible label ("Try an example:") and `role="group"`.
 - Only one state at a time per list: loading, failed, empty, no-match or list (`catalogView`). A failed load shows the Notice with Retry and no empty state beside it.

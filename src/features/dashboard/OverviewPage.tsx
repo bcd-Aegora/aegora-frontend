@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Button, FigureStrip, Notice, PageHeader, SectionHeading, StatusBadge } from "@/components/ui";
+import {
+  Button,
+  ButtonLink,
+  FigureStrip,
+  Notice,
+  PageHeader,
+  SectionHeading,
+  StatusBadge,
+} from "@/components/ui";
 import { PageSkeleton } from "@/components/ui/Skeleton";
 import { usePendingApprovalsState } from "@/features/approvals/approvalsStore";
 import { mapApiAgent } from "@/features/agents/mapApiAgent";
@@ -22,7 +30,7 @@ import type { Transaction } from "@/features/transactions/types";
 import { ApiClient } from "@/lib/api/client";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
 import type { SessionRole } from "@/lib/auth/types";
-import { toNumber } from "@/lib/format";
+import { formatUtc, toNumber } from "@/lib/format";
 import { ActivityChart, type ActivityPoint } from "./ActivityChart";
 import { canClaimAllClear } from "./allClear";
 import { buildAttention } from "./buildAttention";
@@ -36,6 +44,8 @@ import {
   type DecisionCounts,
 } from "./countDecisions";
 import { formatTotals, sumByAsset } from "./sumByAsset";
+
+const PANEL = "rounded-xl border border-ink/10 bg-white p-4 shadow-[0_1px_2px_#192b7814] sm:p-5";
 
 function utcDay(iso = new Date().toISOString()): string {
   return iso.slice(0, 10);
@@ -161,8 +171,17 @@ export function OverviewPage({
   const settled = today.filter((tx) => tx.outcome === "SETTLED");
   const settledTotals = sumByAsset(settled);
 
-  const points: ActivityPoint[] = [...today]
-    .sort((a, b) => a.requestedAt.localeCompare(b.requestedAt))
+  // Zero is only worded in an asset the workspace has actually used; with no ledger rows, "—".
+  const latestRow = transactions.reduce<Transaction | null>(
+    (best, tx) => (!best || tx.requestedAt > best.requestedAt ? tx : best),
+    null,
+  );
+  const todayOldestFirst = [...today].sort((a, b) => a.requestedAt.localeCompare(b.requestedAt));
+  const latest = todayOldestFirst[todayOldestFirst.length - 1];
+  // One axis holds one asset: different denominations are never compared bar to bar.
+  const chartAsset = latest?.asset ?? "";
+  const points: ActivityPoint[] = todayOldestFirst
+    .filter((tx) => tx.asset === chartAsset)
     .map((tx) => ({
       id: tx.id,
       at: tx.requestedAt,
@@ -170,23 +189,8 @@ export function OverviewPage({
       decision: tx.decision,
       label: `${tx.agentName} to ${tx.providerName}`,
     }));
-  const chartAsset = today[0]?.asset ?? "";
-  // Zero is only worded in an asset the workspace has actually used; with no ledger rows, "—".
-  const latestRow = transactions.reduce<Transaction | null>(
-    (best, tx) => (!best || tx.requestedAt > best.requestedAt ? tx : best),
-    null,
-  );
-  const latest = points[points.length - 1]?.at;
-  const asOf = latest
-    ? new Date(latest).toLocaleString("en-US", {
-        timeZone: "UTC",
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      })
-    : null;
+  const otherAssetCount = today.length - points.length;
+  const chartNoun = live ? "payment" : "request";
 
   const attention = buildAttention({
     now,
@@ -232,59 +236,64 @@ export function OverviewPage({
   const checking = !incidentsReady && !incidentsFailed;
   const activeAgents = agents.filter((a) => a.status === "ACTIVE").length;
 
-  const sourceBadge = (
-    <StatusBadge tone={live ? "success" : "neutral"}>{live ? "Live workspace data" : "Sample data · no funds sent"}</StatusBadge>
+  const header = (
+    <PageHeader
+      compact
+      title="Overview"
+      description="What needs you, and what your agents asked to pay today."
+      actions={
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {latest ? (
+            <span className="text-xs text-brand-muted tabular-nums">
+              Latest {chartNoun} {formatUtc(latest.requestedAt)}
+            </span>
+          ) : null}
+          <StatusBadge tone={live ? "success" : "neutral"}>
+            {live ? "Live workspace data" : "Sample data · no funds sent"}
+          </StatusBadge>
+        </div>
+      }
+    />
   );
 
   // A new workspace sees the checklist and nothing else: no zeros, no empty chart.
   if (agents.length === 0) {
     return (
-      <div className="space-y-8">
-        <PageHeader title="Overview" description="What needs you, and what your agents asked to pay today." eyebrow={sourceBadge} />
+      <div className="space-y-6">
+        {header}
         <FirstRunChecklist steps={steps} canLink={canLink} />
       </div>
     );
   }
 
   return (
-    <div className="space-y-8">
-      <PageHeader title="Overview" description="What needs you, and what your agents asked to pay today." eyebrow={sourceBadge} />
-
-      {asOf ? (
-        <p className="text-xs text-brand-muted tabular-nums">
-          As of {asOf} UTC (latest {live ? "payment" : "request"})
-        </p>
-      ) : null}
+    <div className="space-y-6">
+      {header}
 
       {attention.length > 0 ? (
-        <section className="space-y-3">
-          <SectionHeading
-            title="Needs attention"
-            hint="Things only a person can resolve."
-            action={
-              <span className="inline-flex items-center rounded-full bg-warn-soft px-2.5 py-1 text-xs font-bold text-warn-ink tabular-nums">
-                {attention.length} open
-              </span>
-            }
-          />
-          <ul className="divide-y divide-ink/5 rounded-xl border border-ink/10 bg-white shadow-[0_1px_2px_#192b7814]">
+        <section aria-labelledby="attention-title" className="rounded-xl border border-warn/40 bg-[#fffaea]">
+          <h2
+            id="attention-title"
+            className="flex items-center gap-2 px-4 pt-4 font-display text-lg font-bold tracking-tight text-ink sm:px-5"
+          >
+            Needs attention
+            <span className="rounded-full bg-warn-soft px-2 py-0.5 font-sans text-xs font-bold tracking-normal text-warn-ink tabular-nums">
+              {attention.length}
+              <span className="sr-only"> open</span>
+            </span>
+          </h2>
+          <ul className="divide-y divide-warn/20">
             {attention.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5">
-                <span
-                  aria-hidden="true"
-                  className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-warn-soft text-xs font-bold text-warn-ink"
-                >
-                  !
-                </span>
-                <p className="min-w-0 flex-1 basis-64 text-sm leading-snug">{item.text}</p>
+              <li key={item.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
+                <p className="min-w-0 flex-1 basis-64 text-sm leading-snug text-ink">{item.text}</p>
                 {canLink(item.href) ? (
-                  <Link
+                  <ButtonLink
                     href={item.href}
+                    variant={item.id === "approvals" ? "primary" : "secondary"}
                     aria-label={`${item.cta}: ${item.subject}`}
-                    className="inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold text-brand-indigo underline underline-offset-2"
                   >
                     {item.cta}
-                  </Link>
+                  </ButtonLink>
                 ) : null}
               </li>
             ))}
@@ -292,7 +301,23 @@ export function OverviewPage({
         </section>
       ) : null}
 
-      {allClear ? <p className="text-sm text-brand-muted">Nothing needs you right now.</p> : null}
+      {allClear ? (
+        <p className={`flex items-center gap-2.5 text-sm text-ink ${PANEL}`}>
+          <svg
+            viewBox="0 0 16 16"
+            className="h-4 w-4 shrink-0 text-ok-ink"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3.5 8.5l3 3 6-7" />
+          </svg>
+          Nothing needs you right now.
+        </p>
+      ) : null}
 
       {attention.length === 0 && !allClear && checking && policyFailures === 0 && !approvalsFailed ? (
         <p className="text-sm text-brand-muted">Checking for anything that needs you…</p>
@@ -312,10 +337,6 @@ export function OverviewPage({
         </Notice>
       ) : null}
 
-      {live && !decisionToday ? (
-        <Notice tone="warning">Couldn&apos;t load today&apos;s decision counts. Reload to try again.</Notice>
-      ) : null}
-
       {policyFailures > 0 ? (
         <Notice tone="warning">
           Couldn&apos;t check budgets and expiry for {policyFailures} agent{policyFailures === 1 ? "" : "s"}.{" "}
@@ -323,28 +344,56 @@ export function OverviewPage({
         </Notice>
       ) : null}
 
-      <FigureStrip
-        items={[
-          { label: "Active agents", value: activeAgents },
-          { label: "Spent today", value: formatTotals(settledTotals, latestRow?.asset ?? null) },
-          { label: "Waiting for approval", value: approvalsKnown ? approvals.pending.length : "—" },
-          decisionFigure(decisionToday),
-        ]}
-      />
-
-      <section className="space-y-3 rounded-xl border border-ink/10 bg-white p-4 shadow-[0_1px_2px_#192b7814] sm:p-5">
-        {points.length > 0 ? <ActivityChart points={points} asset={chartAsset} /> : null}
-        {live && points.length > 0 ? (
-          <p className="text-xs text-brand-muted">
-            The chart shows payments only. Blocked and unpaid requests are not plotted.
-          </p>
+      <div className="space-y-2">
+        <FigureStrip
+          stacked
+          items={[
+            { label: "Active agents", value: activeAgents },
+            { label: "Spent today", value: formatTotals(settledTotals, latestRow?.asset ?? null) },
+            { label: "Waiting for approval", value: approvalsKnown ? approvals.pending.length : "—" },
+            decisionFigure(decisionToday),
+          ]}
+        />
+        {live && !decisionToday ? (
+          <Notice tone="warning" className="flex flex-wrap items-center justify-between gap-3">
+            <span>Couldn&apos;t load today&apos;s decision counts.</span>
+            <Button variant="secondary" onClick={() => setReloadKey((n) => n + 1)}>
+              Retry
+            </Button>
+          </Notice>
         ) : null}
+      </div>
+
+      {transactions.length > 0 ? (
+        <section aria-label={`Today's ${chartNoun}s`} className={`space-y-4 ${PANEL}`}>
+          <SectionHeading
+            title={`Today's ${chartNoun}s`}
+            hint={
+              points.length > 0
+                ? `Amount per ${chartNoun} in ${chartAsset}, oldest first.${
+                    live ? " Blocked and unpaid requests are not plotted." : ""
+                  }${otherAssetCount > 0 ? ` ${otherAssetCount} in other assets not plotted.` : ""}`
+                : undefined
+            }
+          />
+          {points.length > 0 ? (
+            <ActivityChart points={points} asset={chartAsset} />
+          ) : (
+            <p className="text-sm text-brand-muted">No {chartNoun}s yet today (UTC).</p>
+          )}
+        </section>
+      ) : null}
+
+      <section aria-label="Recent requests" className={`space-y-2 ${PANEL}`}>
         <SectionHeading
           title="Recent requests"
-          hint="Newest first. Each row shows how far it got."
+          hint="Newest first. Unfinished or unconfirmed requests show how far they got."
           action={
             canLink("/transactions") ? (
-              <Link href="/transactions" className="text-sm font-semibold text-brand-indigo underline underline-offset-2">
+              <Link
+                href="/transactions"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-indigo underline underline-offset-2"
+              >
                 All payments
               </Link>
             ) : null

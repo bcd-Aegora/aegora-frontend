@@ -1,15 +1,25 @@
-type Figure = { label: string; value: number | string };
+type Figure = { label: string; value: number | string; detail?: string };
 
-/** A quiet one-line summary of a list: a few counts side by side, folding to two columns on mobile. */
-export function FigureStrip({ items }: { items: readonly Figure[] }) {
+/**
+ * A quiet one-line summary of a list: a few counts side by side, folding to two columns on mobile.
+ * `stacked` puts each label above its value, for values too long to share a line (money with an asset).
+ */
+export function FigureStrip({ items, stacked = false }: { items: readonly Figure[]; stacked?: boolean }) {
   return (
     <dl className="grid grid-cols-2 gap-y-4 rounded-xl border border-ink/10 bg-white px-2 py-4 sm:grid-cols-4 sm:divide-x sm:divide-ink/10">
-      {items.map((item) => (
-        <div key={item.label} className="flex items-baseline gap-2.5 px-4">
+      {items.map((item) => {
+        const value = (
           <dd className="font-display text-2xl font-bold tracking-tight text-brand-indigo tabular-nums">{item.value}</dd>
-          <dt className="text-sm text-brand-muted">{item.label}</dt>
-        </div>
-      ))}
+        );
+        const label = <dt className="text-sm text-brand-muted">{item.label}</dt>;
+        return (
+          <div key={item.label} className={`min-w-0 px-4 ${stacked ? "flex flex-col gap-0.5" : "flex items-baseline gap-2.5"}`}>
+            {stacked ? label : value}
+            {stacked ? value : label}
+            {item.detail ? <dd className="text-xs text-brand-muted tabular-nums">{item.detail}</dd> : null}
+          </div>
+        );
+      })}
     </dl>
   );
 }

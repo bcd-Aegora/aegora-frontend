@@ -27,6 +27,18 @@ export function buildDecisionLine(tx: Transaction): DecisionLineStep[] {
   ];
 }
 
+/**
+ * True only when the ledger confirms the whole path: settled, not blocked, and no step waiting,
+ * failed or unknown. Summary lists fold the step line away for these rows and keep it for the rest.
+ */
+export function isCleanlySettled(tx: Transaction): boolean {
+  return (
+    tx.outcome === "SETTLED" &&
+    tx.decision !== "BLOCK" &&
+    buildDecisionLine(tx).every((step) => step.state === "done" || step.state === "skipped")
+  );
+}
+
 /** A row with no recorded decision is "unknown": it is never shown as allowed. */
 function decisionStep(tx: Transaction): DecisionLineStep {
   const id = "decision" as const;

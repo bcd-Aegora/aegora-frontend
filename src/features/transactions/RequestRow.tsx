@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Card, DecisionBadge, DecisionLine, StatusBadge } from "@/components/ui";
 import type { Decision } from "@/lib/domain/decision";
 import { formatAmount, formatUtc } from "@/lib/format";
-import { buildDecisionLine } from "./decisionLine";
+import { buildDecisionLine, isCleanlySettled } from "./decisionLine";
 import { OUTCOME_LABEL, OUTCOME_TONE } from "./outcome";
 import type { Transaction } from "./types";
 
@@ -29,38 +29,39 @@ export function RequestRow(
   const { tx } = props;
 
   if (props.variant === "compact") {
+    const clean = isCleanlySettled(tx);
     return (
       <li>
         <Link
           href={`/transactions?tx=${tx.id}`}
-          className="flex flex-wrap items-center gap-3 px-4 py-3.5 transition-colors duration-150 first:rounded-t-[1.15rem] last:rounded-b-[1.15rem] hover:bg-[#f6f8fd]"
+          className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg px-2 py-3 transition-colors duration-150 hover:bg-[#f6f8fd]"
         >
-          <span
-            aria-hidden="true"
-            className={`relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-bold ring-4 ring-white/90 ${AVATAR[tx.decision ?? "UNKNOWN"]}`}
-          >
-            {GLYPH[tx.decision ?? "UNKNOWN"]}
-          </span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-60">
             <p className="text-sm font-semibold break-words">
               {tx.agentName} → {tx.providerName}
             </p>
-            <p className="truncate text-xs text-brand-muted">
-              {tx.serviceName}, {formatUtc(tx.requestedAt)}
+            <p className="text-xs break-words text-brand-muted">
+              {tx.serviceName} · {formatUtc(tx.requestedAt)}
+              {tx.policyVersion > 0 ? ` · policy v${tx.policyVersion}` : null}
+              {clean && tx.decision === "REVIEW" ? " · approved" : null}
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="font-display text-base font-bold tracking-tight tabular-nums">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="min-w-24 font-display text-base font-bold tracking-tight tabular-nums sm:text-right">
               {formatAmount(tx.amount, tx.asset)}
             </span>
-            <DecisionBadge decision={tx.decision} />
-            <span className="hidden 2xl:inline-flex">
+            <span className="flex sm:w-28 sm:justify-end">
+              <DecisionBadge decision={tx.decision} />
+            </span>
+            <span className="flex sm:w-40">
               <StatusBadge tone={OUTCOME_TONE[tx.outcome]}>{OUTCOME_LABEL[tx.outcome]}</StatusBadge>
             </span>
           </div>
-          <div className="basis-full pl-12">
-            <DecisionLine steps={buildDecisionLine(tx)} />
-          </div>
+          {clean ? null : (
+            <div className="basis-full">
+              <DecisionLine steps={buildDecisionLine(tx)} />
+            </div>
+          )}
         </Link>
       </li>
     );

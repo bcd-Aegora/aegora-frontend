@@ -14,9 +14,9 @@ export function countDecisions(rows: readonly { decision: Decision | null }[]): 
   return counts;
 }
 
-/** Compact strip value: "A 3 · R 1 · B 2". Wraps only between pairs, never inside one. */
+/** "3 allow · 1 review · 2 block". Wraps only between pairs, never inside one. */
 export function formatDecisionMix(counts: DecisionCounts): string {
-  return `A\u00a0${counts.ALLOW} · R\u00a0${counts.REVIEW} · B\u00a0${counts.BLOCK}`;
+  return `${counts.ALLOW}\u00a0allow · ${counts.REVIEW}\u00a0review · ${counts.BLOCK}\u00a0block`;
 }
 
 /** The backend counts every request, so live mode shows its numbers as they are. */
@@ -25,8 +25,8 @@ export function fromApiDecisionCounts(counts: ApiDecisionCounts): DecisionCounts
 }
 
 /** The overview figure. `null` means the counts did not load, which must not read as zero. */
-export function decisionFigure(counts: DecisionCounts | null): { label: string; value: string } {
+export function decisionFigure(counts: DecisionCounts | null): { label: string; value: string; detail?: string } {
   return counts
-    ? { label: `Decisions today (${counts.total})`, value: formatDecisionMix(counts) }
+    ? { label: "Decisions today", value: String(counts.total), detail: formatDecisionMix(counts) }
     : { label: "Decisions today", value: "—" };
 }

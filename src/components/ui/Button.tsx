@@ -48,14 +48,16 @@ export function ButtonLink({
   variant = "primary",
   className = "",
   children,
+  "aria-label": ariaLabel,
 }: {
+  "aria-label"?: string;
   href: string;
   variant?: Variant;
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <Link href={href} className={`${BASE} ui-button--${variant} ${VARIANT[variant]} ${className}`.trim()}>
+    <Link href={href} aria-label={ariaLabel} className={`${BASE} ui-button--${variant} ${VARIANT[variant]} ${className}`.trim()}>
       {children}
     </Link>
   );
