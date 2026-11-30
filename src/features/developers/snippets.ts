@@ -10,6 +10,7 @@ export function sampleBody(agentId: string): PreflightBody {
     network: "eip155:84532",
     providerId: "YOUR_PROVIDER_ID",
     category: "data",
+    orderId: "YOUR_ORDER_ID",
   };
 }
 

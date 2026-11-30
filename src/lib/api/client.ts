@@ -130,6 +130,7 @@ export class ApiClient {
     network: string;
     providerId: string;
     category?: string | null;
+    orderId?: string;
   }): Promise<ApiPreflightResult> {
     return this.request("POST", "/v1/preflight", input);
   }

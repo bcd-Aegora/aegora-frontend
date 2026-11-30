@@ -18,7 +18,7 @@ export const REASON_HEADLINE: Record<ReasonCode, string> = {
   MONTHLY_BUDGET_EXCEEDED: "Would exceed the monthly budget",
   VELOCITY_LIMIT_EXCEEDED: "Too many requests too fast",
   DUPLICATE_REQUEST: "Duplicate request",
-  MATERIAL_AMOUNT_CHANGE: "Amount changed vs a related request",
+  MATERIAL_AMOUNT_CHANGE: "Amount changed vs the last accepted request",
   MATERIAL_RECIPIENT_CHANGE: "Payment destination changed",
   REPEATED_FAILURES: "Repeated failed settlements",
   INCIDENT_ACTIVE: "An incident is active",
