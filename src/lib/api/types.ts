@@ -26,6 +26,7 @@ export type ApiPolicy = Omit<Schemas["PolicyResponseDto"], "rules"> & {
 };
 
 export type ApiPreflightResult = Schemas["PreflightResponseDto"];
+export type ApiDecisionCounts = Schemas["DecisionCountsResponseDto"];
 
 export type ApiApproval = Schemas["ApprovalResponseDto"];
 

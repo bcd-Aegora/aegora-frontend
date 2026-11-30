@@ -120,3 +120,14 @@ test("getServiceHistory GETs the history route and returns the events array", as
   assert.equal(events.length, 1);
   assert.equal(events[0]?.action, "REGISTERED");
 });
+
+test("getDecisionCounts asks the backend for one UTC day", async () => {
+  const body = { day: "2026-11-30", allow: 1, review: 0, block: 2, total: 3 };
+  const calls = captureFetch(body);
+  const client = new ApiClient({ baseUrl: "http://api.test" });
+
+  assert.deepEqual(await client.getDecisionCounts("2026-11-30"), body);
+  assert.deepEqual(calls, [
+    { url: "http://api.test/v1/preflight/decision-counts?day=2026-11-30", method: "GET", body: undefined },
+  ]);
+});

@@ -2,6 +2,7 @@ import type {
   ApiAgent,
   ApiApproval,
   ApiAuditTimeline,
+  ApiDecisionCounts,
   ApiErrorBody,
   ApiIncident,
   ApiPaidService,
@@ -207,6 +208,11 @@ export class ApiClient {
 
   async settlePayment(paymentRequestId: string): Promise<ApiTransaction> {
     return this.request("POST", "/v1/payments/settle", { paymentRequestId });
+  }
+
+  /** Every decision on one UTC day (YYYY-MM-DD), including blocked requests that never reach payment. */
+  async getDecisionCounts(day: string): Promise<ApiDecisionCounts> {
+    return this.request("GET", `/v1/preflight/decision-counts?day=${encodeURIComponent(day)}`);
   }
 
   async listTransactions(): Promise<ApiTransaction[]> {
