@@ -74,6 +74,34 @@ export function AuthForm({
   const destination = isSignUp ? null : destinationLabel(next);
   const ssoHref = `/auth/login?next=${encodeURIComponent(next)}`;
 
+  // Hooks must run unconditionally (authMode early returns come after).
+  const rulesId = useId();
+  const helpId = useId();
+  const workspaceRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+
+  const [values, setValues] = useState(() => ({ ...draft, password: "" }));
+  const [attempted, setAttempted] = useState(false);
+  const [pending, setPending] = useState<Pending>(null);
+  const [failure, setFailure] = useState<string | null>(initialFailure);
+  const [showPassword, setShowPassword] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
+  const [resetHelp, setResetHelp] = useState(false);
+  const [, startTransition] = useTransition();
+
+  // Errors appear after a first attempt, then follow the typing so a fixed field clears at once.
+  const errorsFor = isSignUp ? signUpErrors : signInErrors;
+  const errors = attempted ? errorsFor(values) : {};
+  const errorCount = Object.keys(errors).length;
+
+  // Start in the first field on pointer devices. On touch screens this would open the keyboard unasked.
+  useEffect(() => {
+    if (authMode !== "demo") return;
+    if (!window.matchMedia("(pointer: fine)").matches) return;
+    (isSignUp ? workspaceRef : emailRef).current?.focus({ preventScroll: true });
+  }, [authMode, isSignUp]);
+
   if (authMode === "refuse") {
     return (
       <div className="auth-sheet">
@@ -125,32 +153,6 @@ export function AuthForm({
       </div>
     );
   }
-
-  const rulesId = useId();
-  const helpId = useId();
-  const workspaceRef = useRef<HTMLInputElement>(null);
-  const emailRef = useRef<HTMLInputElement>(null);
-  const passwordRef = useRef<HTMLInputElement>(null);
-
-  const [values, setValues] = useState(() => ({ ...draft, password: "" }));
-  const [attempted, setAttempted] = useState(false);
-  const [pending, setPending] = useState<Pending>(null);
-  const [failure, setFailure] = useState<string | null>(initialFailure);
-  const [showPassword, setShowPassword] = useState(false);
-  const [capsLock, setCapsLock] = useState(false);
-  const [resetHelp, setResetHelp] = useState(false);
-  const [, startTransition] = useTransition();
-
-  // Errors appear after a first attempt, then follow the typing so a fixed field clears at once.
-  const errorsFor = isSignUp ? signUpErrors : signInErrors;
-  const errors = attempted ? errorsFor(values) : {};
-  const errorCount = Object.keys(errors).length;
-
-  // Start in the first field on pointer devices. On touch screens this would open the keyboard unasked.
-  useEffect(() => {
-    if (!window.matchMedia("(pointer: fine)").matches) return;
-    (isSignUp ? workspaceRef : emailRef).current?.focus({ preventScroll: true });
-  }, [isSignUp]);
 
   const set = (field: AuthField) => (event: { target: { value: string } }) => {
     const { value } = event.target;
