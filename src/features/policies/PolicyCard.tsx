@@ -50,10 +50,12 @@ type Props = {
   /** The publish form, which takes the place of the current rules while someone is editing. */
   form: ReactNode;
   onStartEdit: () => void;
+  /** When true, the agent name heading is omitted (the modal header already shows it). */
+  hideTitle?: boolean;
 };
 
 /** One agent's rules: who and which version, the action, where payments land, then the detail. */
-export function PolicyCard({ policy, canWrite, form, onStartEdit }: Props) {
+export function PolicyCard({ policy, canWrite, form, onStartEdit, hideTitle = false }: Props) {
   const [current, ...older] = policy.versions;
   const isFirst = current.version === 0;
   const revoked = policy.agentStatus === "REVOKED";
@@ -74,14 +76,16 @@ export function PolicyCard({ policy, canWrite, form, onStartEdit }: Props) {
     <div className="space-y-4">
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="font-display text-xl font-semibold tracking-tight">{policy.agentName}</h2>
+          {hideTitle ? null : (
+            <h2 className="font-display text-xl font-semibold tracking-tight">{policy.agentName}</h2>
+          )}
           <StatusBadge tone={AGENT_TONE[policy.agentStatus]}>{AGENT_LABEL[policy.agentStatus]}</StatusBadge>
           <StatusBadge tone={isFirst ? "warning" : VERSION_TONE[current.status]}>
             {isFirst ? "No rules yet" : `v${current.version} ${current.status === "ACTIVE" ? "active" : "retired"}`}
           </StatusBadge>
         </div>
         {!isFirst ? (
-          <p className="mt-1 text-sm text-brand-muted">
+          <p className={`${hideTitle ? "mt-0" : "mt-1"} text-sm text-brand-muted`}>
             Published {formatUtc(current.publishedAt)} by {current.publishedBy}. {current.note}
           </p>
         ) : null}
@@ -103,7 +107,9 @@ export function PolicyCard({ policy, canWrite, form, onStartEdit }: Props) {
 
           {isFirst ? (
             <p className="text-sm leading-relaxed text-brand-muted">
-              {revoked ? "No rules were ever set." : "Without rules this agent has no budget."}
+              {revoked
+                ? "No rules were ever set."
+                : "Without rules this agent has no budget — payments will not settle until limits are published."}
             </p>
           ) : (
             <>

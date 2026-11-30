@@ -145,9 +145,20 @@ describe("attention order", () => {
     const [bravo, alpha, charlie, delta] = FLEET;
     assert.equal(attentionRank(delta, {}, frozen), 0);
     assert.equal(attentionRank(bravo, { agt_b: { kind: "none" } }, frozen), 1);
-    assert.equal(attentionRank(alpha, {}, frozen), 2);
-    assert.equal(attentionRank(bravo, {}, frozen), 3);
-    assert.equal(attentionRank(charlie, {}, new Set(["agt_c"])), 4);
+    assert.equal(attentionRank(alpha, {}, frozen), 4);
+    assert.equal(attentionRank(bravo, {}, frozen), 5);
+    assert.equal(attentionRank(charlie, {}, new Set(["agt_c"])), 6);
+  });
+
+  it("ranks waiting and near-limit between needs-rules and paused", () => {
+    const [bravo, alpha] = FLEET;
+    assert.equal(
+      attentionRank(bravo, {}, new Set(), {
+        waiting: { kind: "ready", byAgent: new Map([["agt_b", 1]]) },
+      }),
+      2,
+    );
+    assert.equal(attentionRank(alpha, {}, new Set()), 4);
   });
 });
 

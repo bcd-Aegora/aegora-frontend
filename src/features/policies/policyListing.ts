@@ -2,8 +2,8 @@ import type { ApiFailure } from "@/lib/api/describeApiError";
 import { toNumber } from "@/lib/format";
 import type { AgentPolicy } from "./types";
 
-/** Rows shown before "Show more". Keeps a large fleet from rendering hundreds of rows at once. */
-export const PAGE_SIZE = 25;
+/** Rows per page. Matches the Agents list density so console lists feel the same. */
+export const PAGE_SIZE = 12;
 
 export type StatusFilter = "ALL" | AgentPolicy["agentStatus"];
 export type SortKey = "recent" | "name-asc" | "name-desc" | "budget" | "attention";
@@ -115,11 +115,23 @@ export function listPolicies(
 }
 
 /**
- * How many rows to show: the page size, stretched to include the row someone just acted on. Acting on a
- * row can re-sort it (it no longer needs attention), and it must not drop off the page under them.
+ * 1-based page that contains `agentId` in an already filtered/sorted list. Falls back to page 1 when
+ * the agent is missing so a kept row that left the match set does not force a bogus page.
  */
-export function visibleCount(matches: readonly AgentPolicy[], shown: number, keepId: string | null): number {
-  return Math.max(shown, matches.findIndex((policy) => policy.agentId === keepId) + 1);
+export function pageForAgent(
+  matches: readonly AgentPolicy[],
+  agentId: string | null,
+  size: number = PAGE_SIZE,
+): number {
+  if (!agentId || size < 1) return 1;
+  const index = matches.findIndex((policy) => policy.agentId === agentId);
+  if (index < 0) return 1;
+  return Math.floor(index / size) + 1;
+}
+
+/** How many filters are on, apart from search, which has its own visible box. */
+export function activeFilterCount(query: ListingQuery): number {
+  return [query.status !== "ALL", query.attention].filter(Boolean).length;
 }
 
 /** True when search or a filter hides rows. Sort only reorders, so it does not count. */
@@ -146,13 +158,20 @@ export function parseOpenAgent(params: ParamReader): string | null {
   return id ? id : null;
 }
 
+/** Whole pages from 1 upwards; anything else is page 1. */
+export function parsePage(params: ParamReader): number {
+  const raw = params.get("page") ?? "";
+  return /^[1-9]\d*$/.test(raw) ? Number(raw) : 1;
+}
+
 /** Query string (no leading "?") holding only the non-default values. Empty string when all default. */
-export function toSearchString(query: ListingQuery, openAgentId: string | null): string {
+export function toSearchString(query: ListingQuery, openAgentId: string | null, page = 1): string {
   const out = new URLSearchParams();
   if (query.search !== DEFAULT_QUERY.search) out.set("q", query.search);
   if (query.status !== DEFAULT_QUERY.status) out.set("status", query.status);
   if (query.attention) out.set("attention", "1");
   if (query.sort !== DEFAULT_QUERY.sort) out.set("sort", query.sort);
+  if (page > 1) out.set("page", String(page));
   if (openAgentId) out.set("agent", openAgentId);
   return out.toString();
 }

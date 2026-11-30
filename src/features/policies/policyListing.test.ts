@@ -6,11 +6,13 @@ import {
   isNarrowed,
   listPolicies,
   needsAttention,
+  activeFilterCount,
+  pageForAgent,
   parseOpenAgent,
+  parsePage,
   parseQuery,
   rowStatus,
   toSearchString,
-  visibleCount,
   type ListingQuery,
   type RowLoad,
 } from "./policyListing";
@@ -209,6 +211,18 @@ describe("isNarrowed", () => {
   });
 });
 
+describe("activeFilterCount", () => {
+  it("ignores search and sort", () => {
+    assert.equal(activeFilterCount(DEFAULT_QUERY), 0);
+    assert.equal(activeFilterCount(q({ search: "bot", sort: "recent" })), 0);
+  });
+
+  it("counts status and attention only", () => {
+    assert.equal(activeFilterCount(q({ status: "PAUSED" })), 1);
+    assert.equal(activeFilterCount(q({ status: "ACTIVE", attention: true })), 2);
+  });
+});
+
 describe("URL state", () => {
   const params = (record: Record<string, string>) => ({ get: (k: string) => record[k] ?? null });
 
@@ -234,17 +248,27 @@ describe("URL state", () => {
 
   it("serializes only non-default values", () => {
     assert.equal(toSearchString(DEFAULT_QUERY, null), "");
+    assert.equal(toSearchString(DEFAULT_QUERY, null, 1), "");
+    assert.equal(toSearchString(DEFAULT_QUERY, null, 3), "page=3");
     assert.equal(
-      toSearchString({ search: "a b", status: "PAUSED", attention: true, sort: "budget" }, "agt_1"),
-      "q=a+b&status=PAUSED&attention=1&sort=budget&agent=agt_1",
+      toSearchString({ search: "a b", status: "PAUSED", attention: true, sort: "budget" }, "agt_1", 2),
+      "q=a+b&status=PAUSED&attention=1&sort=budget&page=2&agent=agt_1",
     );
+  });
+
+  it("reads whole page numbers from one upwards", () => {
+    assert.equal(parsePage(params({})), 1);
+    assert.equal(parsePage(params({ page: "0" })), 1);
+    assert.equal(parsePage(params({ page: "two" })), 1);
+    assert.equal(parsePage(params({ page: "12" })), 12);
   });
 
   it("round-trips through URLSearchParams", () => {
     const query: ListingQuery = { search: "x&y=z", status: "ACTIVE", attention: true, sort: "recent" };
-    const url = new URLSearchParams(toSearchString(query, "agt_9"));
+    const url = new URLSearchParams(toSearchString(query, "agt_9", 4));
     assert.deepEqual(parseQuery(url), query);
     assert.equal(parseOpenAgent(url), "agt_9");
+    assert.equal(parsePage(url), 4);
   });
 });
 
@@ -263,16 +287,18 @@ describe("rowStatus", () => {
   });
 });
 
-describe("visibleCount", () => {
-  const matches = [policy("a"), policy("b"), policy("c"), policy("d")];
+describe("pageForAgent", () => {
+  const matches = [policy("a"), policy("b"), policy("c"), policy("d"), policy("e")];
 
-  it("keeps the page size when the kept row is already on screen, absent or unset", () => {
-    assert.equal(visibleCount(matches, 2, "agt_a"), 2);
-    assert.equal(visibleCount(matches, 2, "agt_zzz"), 2);
-    assert.equal(visibleCount(matches, 2, null), 2);
+  it("returns page 1 when the agent is missing or unset", () => {
+    assert.equal(pageForAgent(matches, null, 2), 1);
+    assert.equal(pageForAgent(matches, "agt_zzz", 2), 1);
   });
 
-  it("stretches to include a row that re-sorting moved past the page", () => {
-    assert.equal(visibleCount(matches, 2, "agt_d"), 4);
+  it("maps the agent to the 1-based page that holds it", () => {
+    assert.equal(pageForAgent(matches, "agt_a", 2), 1);
+    assert.equal(pageForAgent(matches, "agt_b", 2), 1);
+    assert.equal(pageForAgent(matches, "agt_c", 2), 2);
+    assert.equal(pageForAgent(matches, "agt_e", 2), 3);
   });
 });

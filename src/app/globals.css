@@ -444,6 +444,34 @@
   }
 }
 
+/* Console modal (components/ui/Modal): centered panel eases in while the backdrop fades. */
+@keyframes ui-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ui-modal-backdrop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ui-modal[open] {
+    animation: ui-modal-in 0.28s var(--ease) both;
+  }
+  .ui-modal[open]::backdrop {
+    animation: ui-modal-backdrop 0.28s var(--ease) both;
+  }
+}
+
 /* ---------- Browser surfaces ---------- */
 @layer base {
   html {

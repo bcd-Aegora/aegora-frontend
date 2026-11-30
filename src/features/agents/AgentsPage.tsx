@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ListHeader } from "@/components/ui/ListRow";
 import { Notice } from "@/components/ui/Notice";
@@ -25,11 +25,13 @@ import { can, WorkspacePermissions } from "@/lib/auth/permissions";
 import type { SessionRole } from "@/lib/auth/types";
 import { mapWithConcurrency } from "@/lib/concurrency";
 import { NoMatchArt } from "./AgentArt";
-import { AgentOverview } from "./AgentOverview";
 import { AGENT_GRID, AgentRow } from "./AgentRow";
 import { AgentTile } from "./AgentTile";
 import { AgentToolbar } from "./AgentToolbar";
+import { AttentionSpotlight, scrollToAttention } from "./AttentionSpotlight";
+import { attentionFor } from "./agentAttention";
 import { DEFAULT_QUERY, PAGE_SIZE, holdOrder, isNarrowed, listAgents, networksOf, staleNetwork, type ListingQuery } from "./agentListing";
+import { rulesHref } from "./agentItem";
 import { shortIds } from "./agentLook";
 import { validateAgentName } from "./agentName";
 import { needsRules, rulesStateFrom, type RulesById } from "./agentRules";
@@ -45,6 +47,7 @@ import {
   NEW_AGENT_WALLET_PROVIDER,
   NewAgentPanel,
 } from "./NewAgentPanel";
+import { NewAgentModal } from "./NewAgentModal";
 import { countPending, pendingFor, type PendingState } from "./pendingApprovals";
 import type { SpendState } from "./spendToday";
 import type { Agent, AgentStatus } from "./types";
@@ -338,17 +341,28 @@ export function AgentsPage({
     [agents, incidents],
   );
   const repeatedNames = useMemo(() => shortIds(agents), [agents]);
+  const attentionContext = useMemo(
+    () => ({ waiting: approvalsWaiting, spend }),
+    [approvalsWaiting, spend],
+  );
   // The order is worked out again only for these reasons, so pausing a card does not move it.
-  const orderKey = JSON.stringify([query, orderStamp, incidentsLoad.status === "ready", agents.map((agent) => agent.id)]);
+  const orderKey = JSON.stringify([
+    query,
+    orderStamp,
+    incidentsLoad.status === "ready",
+    agents.map((agent) => agent.id),
+    approvalsWaiting?.kind,
+    spend?.kind,
+  ]);
   const [order, setOrder] = useState<{ key: string; ids: string[] }>({ key: "", ids: [] });
   if (order.key !== orderKey) {
-    const all = listAgents(agents, { ...DEFAULT_QUERY, sort: query.sort }, rules, frozenIds);
+    const all = listAgents(agents, { ...DEFAULT_QUERY, sort: query.sort }, rules, frozenIds, attentionContext);
     setOrder({ key: orderKey, ids: all.map((agent) => agent.id) });
   }
   const networks = useMemo(() => networksOf(agents), [agents]);
   const unknownNetwork = !loading && agents.length > 0 && staleNetwork(query.network, networks);
   if (unknownNetwork) setQuery((current) => ({ ...current, network: "ALL" }));
-  const matches = holdOrder(listAgents(agents, query, rules, frozenIds), order.ids, pinnedId);
+  const matches = holdOrder(listAgents(agents, query, rules, frozenIds, attentionContext), order.ids, pinnedId);
   const paged = paginate(matches, page, PAGE_SIZE);
   // The "needs rules" filter cannot be judged until every agent's rules have answered.
   const awaitingRules = query.needsRules && Object.values(rules).some((state) => state.kind === "loading");
@@ -374,11 +388,25 @@ export function AgentsPage({
         frozen: frozenIds,
         freezeUnknown: incidentsLoad.status === "failed",
         stopped: activeWorkspaceIncident(incidents) !== null,
+        waiting: approvalsWaiting,
       });
+  const attention = useMemo(
+    () =>
+      loading
+        ? []
+        : attentionFor(agents, {
+            frozen: frozenIds,
+            rules,
+            waiting: approvalsWaiting,
+            spend,
+          }),
+    [loading, agents, frozenIds, rules, approvalsWaiting, spend],
+  );
 
   // With no agents the form is the whole point of the page, so it opens by itself and cannot be dismissed.
   const emptyFleet = !loading && !loadFailure && agents.length === 0;
-  const formOpen = creating || emptyFleet;
+  const inlineCreate = canWrite && emptyFleet;
+  const modalCreate = canWrite && creating && !emptyFleet;
   const closeForm = () => {
     setCreating(false);
     setName("");
@@ -476,6 +504,24 @@ export function AgentsPage({
     onRetryRules: () => retryRules(agent.id),
   });
 
+  const createdAgent = justCreatedId ? agents.find((agent) => agent.id === justCreatedId) : undefined;
+  const onNameEdit = (value: string) => {
+    setName(value);
+    // Typing means the earlier failure no longer describes what is in the field.
+    setCreateError(null);
+    setNameError(null);
+  };
+  const createFields = {
+    name,
+    onNameChange: onNameEdit,
+    onSubmit: onCreate,
+    creating: creatingBusy,
+    disabled: loading,
+    existingNames: agents.map((agent) => agent.name),
+    fieldError: nameError,
+    submitError: createError,
+  };
+
   return (
     <section className="space-y-5">
       <PageHeader
@@ -485,6 +531,25 @@ export function AgentsPage({
           <>
             An <Term id="agent" /> can ask to pay only while active, and only inside its spending rules.
           </>
+        }
+        next={
+          summary ? (
+            <>
+              <strong className="font-semibold">{summary.headline}</strong> {summary.detail}
+              {summary.attentionHint && attention.length > 0 ? (
+                <>
+                  {" "}
+                  <button
+                    type="button"
+                    onClick={scrollToAttention}
+                    className="font-semibold text-brand-indigo underline underline-offset-4"
+                  >
+                    Show who
+                  </button>
+                </>
+              ) : null}
+            </>
+          ) : undefined
         }
         actions={
           <>
@@ -504,16 +569,10 @@ export function AgentsPage({
                 ref={newButtonRef}
                 aria-expanded={creating}
                 aria-controls="new-agent-form"
-                variant={creating ? "secondary" : "primary"}
-                onClick={() => {
-                  if (creating) {
-                    closeForm();
-                    return;
-                  }
-                  setCreating(true);
-                }}
+                variant="primary"
+                onClick={() => setCreating(true)}
               >
-                {creating ? "Close" : "+ New agent"}
+                + New agent
               </Button>
             ) : null}
           </>
@@ -526,25 +585,8 @@ export function AgentsPage({
 
       {showGuide ? <HowItWorks id="how-agents-work" /> : null}
 
-      {canWrite && formOpen ? (
-        <NewAgentPanel
-          name={name}
-          onNameChange={(value) => {
-            setName(value);
-            // Typing means the earlier failure no longer describes what is in the field.
-            setCreateError(null);
-            setNameError(null);
-          }}
-          onSubmit={onCreate}
-          onCancel={emptyFleet ? undefined : closeForm}
-          creating={creatingBusy}
-          disabled={loading}
-          existingNames={agents.map((agent) => agent.name)}
-          fieldError={nameError}
-          submitError={createError}
-          autoFocus={!emptyFleet}
-        />
-      ) : null}
+      {inlineCreate ? <NewAgentPanel {...createFields} autoFocus={false} /> : null}
+      {modalCreate ? <NewAgentModal {...createFields} onClose={closeForm} /> : null}
 
       {!canWrite || !canLifecycle ? (
         <Notice tone="info">
@@ -581,6 +623,25 @@ export function AgentsPage({
         </Notice>
       ) : null}
 
+      {hasList && attention.length > 0 ? (
+        <AttentionSpotlight
+          items={attention}
+          canLifecycle={canLifecycle}
+          canWriteRules={canWriteRules}
+          canDecide={canDecide}
+          busyId={lifecycle.busyId}
+          onResume={(agentId: string) => {
+            const target = agents.find((agent) => agent.id === agentId);
+            if (target) void lifecycle.setStatus(target, "ACTIVE");
+          }}
+          onShowRest={() => {
+            // Keep the full fleet visible; only reset filters and sort like the spotlight.
+            updateQuery({ ...DEFAULT_QUERY, sort: "attention" });
+            listRef.current?.scrollIntoView({ block: "start" });
+          }}
+        />
+      ) : null}
+
       {hasList ? (
         <AgentToolbar
           query={query}
@@ -593,15 +654,6 @@ export function AgentsPage({
           onClear={clearFilters}
           view={view}
           onViewChange={setView}
-          summary={
-            summary ? (
-              <AgentOverview
-                summary={summary}
-                showingMissing={query.needsRules}
-                onShowMissing={() => updateQuery({ ...DEFAULT_QUERY, sort: query.sort, needsRules: true })}
-              />
-            ) : null
-          }
         />
       ) : null}
 
@@ -660,7 +712,18 @@ export function AgentsPage({
 
       {/* Pinned to the bottom so the result of a row action is seen wherever the list is scrolled. */}
       <div className="pointer-events-none fixed inset-x-4 bottom-4 z-40 flex justify-center">
-        {lifecycle.feedback ? (
+        {createdAgent ? (
+          <Notice tone="success" className="pointer-events-auto max-w-lg shadow-[var(--shadow-raise-2)]">
+            <p>
+              <strong className="font-semibold">{createdAgent.name}</strong> created. Next: set its spending rules.
+            </p>
+            {canWriteRules ? (
+              <ButtonLink href={rulesHref(createdAgent.id)} variant="secondary" className="mt-2 !border-brand-indigo/30">
+                Set spending rules
+              </ButtonLink>
+            ) : null}
+          </Notice>
+        ) : lifecycle.feedback ? (
           <Notice tone={lifecycle.feedback.tone} className="pointer-events-auto max-w-lg shadow-[var(--shadow-raise-2)]">
             {lifecycle.feedback.text}
           </Notice>
