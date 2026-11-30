@@ -4,8 +4,9 @@ import { useEffect, useId, useRef, useState, useTransition, type FormEvent, type
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
-import { enterDemoAction, signInAction, signUpAction } from "@/lib/auth/actions";
+import { enterDemoAction, enterDemoFormAction, signInAction, signUpAction } from "@/lib/auth/actions";
 import { DEMO_LOGIN } from "@/lib/auth/demo";
+import type { AuthMode } from "@/lib/auth/mode";
 import { AUTH_FIELD_ORDER, signInErrors, signUpErrors, type AuthField } from "@/lib/auth/validation";
 import { useAuthActivity, useAuthDraft } from "./AuthShell";
 import { destinationLabel } from "./destination";
@@ -15,7 +16,11 @@ type AuthFormProps = {
   mode: "login" | "signup";
   /** Already passed through `safeNextPath` on the server. */
   next: string;
+  /** Server-resolved auth mode (oidc / demo / refuse). */
+  authMode: AuthMode;
   signedOut?: boolean;
+  /** A failure carried over from a form post that could not report it in place. */
+  initialFailure?: string | null;
 };
 
 type Pending = "form" | "demo" | null;
@@ -55,13 +60,21 @@ function Spinner() {
   );
 }
 
-export function AuthForm({ mode, next, signedOut = false }: AuthFormProps) {
+export function AuthForm({
+  mode,
+  next,
+  authMode,
+  signedOut = false,
+  initialFailure = null,
+}: AuthFormProps) {
   const setActivity = useAuthActivity();
   const { draft, saveDraft } = useAuthDraft();
   const copy = COPY[mode];
   const isSignUp = mode === "signup";
   const destination = isSignUp ? null : destinationLabel(next);
+  const ssoHref = `/auth/login?next=${encodeURIComponent(next)}`;
 
+  // Hooks must run unconditionally (authMode early returns come after).
   const rulesId = useId();
   const helpId = useId();
   const workspaceRef = useRef<HTMLInputElement>(null);
@@ -71,7 +84,7 @@ export function AuthForm({ mode, next, signedOut = false }: AuthFormProps) {
   const [values, setValues] = useState(() => ({ ...draft, password: "" }));
   const [attempted, setAttempted] = useState(false);
   const [pending, setPending] = useState<Pending>(null);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(initialFailure);
   const [showPassword, setShowPassword] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
   const [resetHelp, setResetHelp] = useState(false);
@@ -84,9 +97,62 @@ export function AuthForm({ mode, next, signedOut = false }: AuthFormProps) {
 
   // Start in the first field on pointer devices. On touch screens this would open the keyboard unasked.
   useEffect(() => {
+    if (authMode !== "demo") return;
     if (!window.matchMedia("(pointer: fine)").matches) return;
     (isSignUp ? workspaceRef : emailRef).current?.focus({ preventScroll: true });
-  }, [isSignUp]);
+  }, [authMode, isSignUp]);
+
+  if (authMode === "refuse") {
+    return (
+      <div className="auth-sheet">
+        <h1 className="auth-title">{copy.title}</h1>
+        <p className="auth-lede mt-2 text-brand-muted">
+          Console authentication is not configured on this server. Set the OIDC environment variables and
+          redeploy.
+        </p>
+        {initialFailure ? (
+          <Notice tone="danger" className="mt-4 !bg-bad-soft !shadow-none">
+            {initialFailure}
+          </Notice>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (authMode === "oidc") {
+    return (
+      <div className="auth-sheet">
+        {signedOut ? (
+          <Notice tone="success" className="mb-4 !shadow-none">
+            Signed out.
+          </Notice>
+        ) : null}
+        <h1 className="auth-title">{isSignUp ? "Join your workspace" : copy.title}</h1>
+        <p className="auth-lede mt-2 text-brand-muted">
+          {isSignUp
+            ? "Create or use your organization account with your identity provider, then open the console."
+            : "Continue with your identity provider. Aegora never sees your password."}
+        </p>
+        {destination ? (
+          <p className="mt-2 text-sm text-brand-muted">After sign-in you will open {destination}.</p>
+        ) : null}
+        {initialFailure ? (
+          <Notice tone="danger" className="mt-4 !bg-bad-soft !shadow-none">
+            {initialFailure}
+          </Notice>
+        ) : null}
+        <a
+          href={ssoHref}
+          className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-indigo px-4 text-base font-semibold text-white no-underline hover:bg-brand-indigo-hover"
+        >
+          Continue with SSO
+        </a>
+        <p className="mt-3 text-center text-xs text-brand-muted">
+          Demo password sign-in is disabled when OIDC is configured.
+        </p>
+      </div>
+    );
+  }
 
   const set = (field: AuthField) => (event: { target: { value: string } }) => {
     const { value } = event.target;
@@ -316,7 +382,7 @@ export function AuthForm({ mode, next, signedOut = false }: AuthFormProps) {
         or
       </div>
 
-      <form action={enterDemoAction} onSubmit={onDemo}>
+      <form action={enterDemoFormAction} onSubmit={onDemo}>
         <input type="hidden" name="next" value={next} />
         <Button
           variant="secondary"

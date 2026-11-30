@@ -364,16 +364,28 @@
   pointer-events: none;
 }
 
-/* A just-created agent row carries a periwinkle ring. With reduced motion it simply holds until the cue ends. */
+/* A just-created agent slides in and rings twice. With reduced motion the ring simply holds until the cue ends. */
 .agent-new {
   box-shadow:
     0 0 0 3px #b3c6fb,
     var(--shadow-raise-2);
 }
+@keyframes agent-arrive {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
 @keyframes agent-new-ring {
   from {
     box-shadow:
-      0 0 0 6px #b3c6fb99,
+      0 0 0 10px #b3c6fb99,
       var(--shadow-raise-2);
   }
   to {
@@ -384,7 +396,9 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .agent-new {
-    animation: agent-new-ring 2s var(--ease) both;
+    animation:
+      agent-arrive 0.55s var(--ease) both,
+      agent-new-ring 1.8s var(--ease) 0.45s 2;
   }
 }
 

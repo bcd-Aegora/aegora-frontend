@@ -47,6 +47,7 @@ export function mapApiApproval(row: ApiApproval, names: ApprovalNames = {}): App
   return {
     id: row.id,
     transactionId: row.paymentRequestId,
+    agentId: row.agentId,
     agentName: agent?.name ?? row.agentId,
     providerName: provider?.name ?? service?.name ?? row.providerId,
     providerVerified: provider?.verified ?? false,

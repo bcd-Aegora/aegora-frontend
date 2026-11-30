@@ -1,34 +1,43 @@
-import { getSession } from "@/lib/auth/get-session";
+import { resolveForwardAuthorization } from "@/lib/auth/bff-token";
+import { getConsoleSession } from "@/lib/auth/console-session";
+import { resolveAuthMode } from "@/lib/auth/mode";
+import { OIDC_AT_COOKIE } from "@/lib/auth/oidc/tokens";
+import { cookies } from "next/headers";
 import { errorBody, readWorkspaceId, resolveUpstreamUrl } from "@/lib/api/upstream";
 
 /**
- * Same-origin proxy to the Aegora API. In production the credential lives only in
- * `AEGORA_API_TOKEN`. In local demo mode the token is `dev:<session.userId>` so Matrix A
- * RBAC matches the console role switcher. The browser never sees the credential.
+ * Same-origin proxy to the Aegora API.
+ * OIDC: forwards the caller's access token. Demo: `dev:<session.userId>`.
+ * Never forwards a shared human AEGORA_API_TOKEN. The browser never sees the credential.
  * The proxy does not decide permissions — the backend stays authoritative.
  */
 const TIMEOUT_MS = 15_000;
 const production = process.env.NODE_ENV === "production";
 
-function resolveForwardToken(userId: string): string {
-  if (production) {
-    return process.env.AEGORA_API_TOKEN ?? "";
-  }
-  // Local Matrix A demo subjects (user_demo, user_admin, …).
-  return `dev:${userId}`;
-}
-
 async function forward(request: Request, context: { params: Promise<{ path: string[] }> }) {
-  const session = await getSession();
-  if (!session) {
+  const mode = resolveAuthMode();
+  const session = await getConsoleSession();
+  const store = await cookies();
+  const auth = resolveForwardAuthorization({
+    mode,
+    oidcAccessToken: store.get(OIDC_AT_COOKIE)?.value,
+    demoUserId: session?.kind === "demo" ? session.userId : undefined,
+  });
+
+  if (auth.type === "misconfigured") {
+    return Response.json(
+      errorBody("AUTH_MISCONFIGURED", "Console authentication is not configured on this server."),
+      { status: 503 },
+    );
+  }
+  if (auth.type === "unauthenticated") {
     return Response.json(errorBody("UNAUTHENTICATED", "Sign in to use the console."), { status: 401 });
   }
 
   const base = process.env.AEGORA_API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
-  const token = resolveForwardToken(session.userId);
   const { path } = await context.params;
   const target = resolveUpstreamUrl(base, path, new URL(request.url).search, production);
-  if (!target || !token) {
+  if (!target) {
     return Response.json(errorBody("NOT_FOUND", "That API path is not available here."), { status: 404 });
   }
 
@@ -40,7 +49,7 @@ async function forward(request: Request, context: { params: Promise<{ path: stri
     const upstream = await fetch(target, {
       method: request.method,
       headers: {
-        authorization: `Bearer ${token}`,
+        authorization: `Bearer ${auth.token}`,
         ...(workspace ? { "x-workspace-id": workspace } : {}),
         ...(hasBody && contentType ? { "content-type": contentType } : {}),
       },

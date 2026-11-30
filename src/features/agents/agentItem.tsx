@@ -1,5 +1,8 @@
-import { Button, StatusBadge } from "@/components/ui";
+import Link from "next/link";
+import { Button, ButtonLink, StatusBadge } from "@/components/ui";
 import type { RulesState } from "./agentRules";
+import { waitingLabel } from "./pendingApprovals";
+import type { SpendState } from "./spendToday";
 import { STATUS_LABEL, STATUS_TONE } from "./statusStyles";
 import type { Agent, AgentStatus } from "./types";
 
@@ -13,9 +16,19 @@ export type AgentItemProps = {
   /** UX only; the backend still enforces these. */
   canLifecycle: boolean;
   canWriteRules: boolean;
+  canDecide: boolean;
   /** False for a demo agent that exists only on this page, so there is nowhere to send the person. */
   saved: boolean;
   highlight: boolean;
+  /** True for the agent just created, until the list is searched, filtered or sorted. */
+  arrived: boolean;
+  /** Set only when another loaded agent has the same name. */
+  shortId?: string;
+  /** Payments from this agent waiting for a person; 0 when none or unknown. */
+  waiting: number;
+  /** Undefined when the role cannot read payments. */
+  spend: SpendState | undefined;
+  onRetrySpend: () => void;
   onSetStatus: (status: AgentStatus) => void;
   onRetryRules: () => void;
 };
@@ -35,24 +48,54 @@ export function toggleFor(status: AgentStatus): AgentStatus | null {
   return status === "ACTIVE" ? "PAUSED" : status === "PAUSED" ? "ACTIVE" : null;
 }
 
-export function AgentBadges({ agent, frozen }: { agent: Agent; frozen: boolean }) {
+/** `backed` puts a white chip behind each badge, so it stays readable on a tinted band. */
+export function AgentBadges({ agent, frozen, backed = false }: { agent: Agent; frozen: boolean; backed?: boolean }) {
+  const chip = backed ? "inline-flex rounded-full bg-white" : "inline-flex";
   return (
     <>
-      <StatusBadge tone={STATUS_TONE[agent.status]}>{STATUS_LABEL[agent.status]}</StatusBadge>
-      {frozen && agent.status !== "REVOKED" ? <StatusBadge tone="danger">Frozen</StatusBadge> : null}
+      <span className={chip}>
+        <StatusBadge tone={STATUS_TONE[agent.status]}>{STATUS_LABEL[agent.status]}</StatusBadge>
+      </span>
+      {frozen && agent.status !== "REVOKED" ? (
+        <span className={chip}>
+          <StatusBadge tone="danger">Frozen</StatusBadge>
+        </span>
+      ) : null}
     </>
   );
 }
 
-/** Pause or resume. Renders nothing when the agent is revoked or the role cannot do it. */
-export function ToggleButton({
+export function hasStateAction({
   agent,
+  frozen,
+  canLifecycle,
+}: Pick<AgentItemProps, "agent" | "frozen" | "canLifecycle">): boolean {
+  return agent.status !== "REVOKED" && (frozen || canLifecycle);
+}
+
+/** The one action an item offers for its state: view a freeze, or pause and resume. */
+export function StateAction({
+  agent,
+  frozen,
   busy,
   canLifecycle,
   onSetStatus,
-}: Pick<AgentItemProps, "agent" | "busy" | "canLifecycle" | "onSetStatus">) {
+}: Pick<AgentItemProps, "agent" | "frozen" | "busy" | "canLifecycle" | "onSetStatus">) {
   const next = toggleFor(agent.status);
-  if (!next || !canLifecycle) return null;
+  if (!next) return null;
+  if (frozen) {
+    return (
+      <ButtonLink
+        href={`/agents/${agent.id}`}
+        variant="secondary"
+        className={`${ABOVE_LINK} whitespace-nowrap`}
+        aria-label={`View freeze for ${agent.name}`}
+      >
+        View freeze
+      </ButtonLink>
+    );
+  }
+  if (!canLifecycle) return null;
   const label = next === "PAUSED" ? "Pause" : "Resume";
   return (
     <Button
@@ -64,5 +107,23 @@ export function ToggleButton({
     >
       {busy ? (next === "PAUSED" ? "Pausing…" : "Resuming…") : label}
     </Button>
+  );
+}
+
+/** Shown only when something is waiting, with the way to it. */
+export function WaitingLine({ agent, waiting, canDecide }: Pick<AgentItemProps, "agent" | "waiting" | "canDecide">) {
+  if (waiting === 0) return null;
+  const verb = canDecide ? "Review" : "View";
+  return (
+    <p className="-my-1.5 flex flex-wrap items-center gap-x-2 text-sm">
+      <span className="font-semibold text-warn-ink">{waitingLabel(waiting)}</span>
+      <Link
+        href={`/approvals?agent=${encodeURIComponent(agent.id)}`}
+        aria-label={`${verb} payments waiting from ${agent.name}`}
+        className={`${ABOVE_LINK} inline-flex min-h-11 items-center font-semibold text-brand-indigo underline underline-offset-4`}
+      >
+        {verb}
+      </Link>
+    </p>
   );
 }

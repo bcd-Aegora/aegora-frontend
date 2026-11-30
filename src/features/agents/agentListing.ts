@@ -1,14 +1,14 @@
 import { needsRules, type RulesById } from "./agentRules";
 import type { Agent, AgentStatus } from "./types";
 
-/** Rows shown before "Show more". Keeps a large fleet from rendering hundreds of rows at once. */
-export const PAGE_SIZE = 24;
+/** Agents on one page: fills whole rows of two, three or four cards. */
+export const PAGE_SIZE = 12;
 
-export type SortKey = "recent" | "setup" | "name-asc" | "name-desc" | "status";
+export type SortKey = "attention" | "recent" | "name-asc" | "name-desc" | "status";
 
 export const SORT_OPTIONS: readonly { value: SortKey; label: string }[] = [
+  { value: "attention", label: "Needs attention first" },
   { value: "recent", label: "Recently changed" },
-  { value: "setup", label: "Needs rules first" },
   { value: "name-asc", label: "Name A–Z" },
   { value: "name-desc", label: "Name Z–A" },
   { value: "status", label: "Status" },
@@ -29,7 +29,7 @@ export const DEFAULT_QUERY: ListingQuery = {
   network: "ALL",
   search: "",
   needsRules: false,
-  sort: "recent",
+  sort: "attention",
 };
 
 const STATUS_RANK: Record<AgentStatus, number> = { ACTIVE: 0, PAUSED: 1, REVOKED: 2 };
@@ -43,7 +43,7 @@ const time = (agent: Agent) => {
   return Number.isNaN(ms) ? Number.NEGATIVE_INFINITY : ms;
 };
 
-const COMPARE: Record<Exclude<SortKey, "setup">, (a: Agent, b: Agent) => number> = {
+const COMPARE: Record<Exclude<SortKey, "attention">, (a: Agent, b: Agent) => number> = {
   recent: (a, b) => {
     const diff = time(b) - time(a);
     // -Infinity minus -Infinity is NaN, so treat "both invalid" as a tie.
@@ -60,11 +60,25 @@ function matchesSearch(agent: Agent, search: string): boolean {
   return agent.name.toLowerCase().includes(needle) || agent.id.toLowerCase().includes(needle);
 }
 
+/** Lower comes first: frozen, needs rules, paused, everything else, then revoked. */
+export function attentionRank(agent: Agent, rules: RulesById, frozen: ReadonlySet<string>): number {
+  if (agent.status === "REVOKED") return 4;
+  if (frozen.has(agent.id)) return 0;
+  if (needsRules(agent, rules)) return 1;
+  return agent.status === "PAUSED" ? 2 : 3;
+}
+
 /** Filter, search and sort. Returns a new array; the input is never mutated. */
-export function listAgents(agents: readonly Agent[], query: ListingQuery, rules: RulesById = {}): Agent[] {
+export function listAgents(
+  agents: readonly Agent[],
+  query: ListingQuery,
+  rules: RulesById = {},
+  frozen: ReadonlySet<string> = new Set(),
+): Agent[] {
   const compare =
-    query.sort === "setup"
-      ? (a: Agent, b: Agent) => Number(needsRules(b, rules)) - Number(needsRules(a, rules)) || byName(a, b)
+    query.sort === "attention"
+      ? (a: Agent, b: Agent) =>
+          attentionRank(a, rules, frozen) - attentionRank(b, rules, frozen) || COMPARE.recent(a, b)
       : COMPARE[query.sort];
   return agents
     .filter(
@@ -77,9 +91,28 @@ export function listAgents(agents: readonly Agent[], query: ListingQuery, rules:
     .sort(compare);
 }
 
+/**
+ * Shows matches in a remembered order, so pausing a card does not make it jump. The pinned agent
+ * (just created) leads, followed by any agent the remembered order has not seen.
+ */
+export function holdOrder(
+  matches: readonly Agent[],
+  order: readonly string[],
+  pinnedId: string | null = null,
+): Agent[] {
+  const position = new Map(order.map((id, index) => [id, index]));
+  const at = (agent: Agent) => (agent.id === pinnedId ? -2 : (position.get(agent.id) ?? -1));
+  return [...matches].sort((a, b) => at(a) - at(b));
+}
+
 /** Distinct networks, A–Z, for the network filter. */
 export function networksOf(agents: readonly Agent[]): string[] {
   return [...new Set(agents.map((agent) => agent.network))].sort((a, b) => a.localeCompare(b, "en"));
+}
+
+/** How many filters are on, apart from search, which has its own visible box. */
+export function activeFilters(query: ListingQuery): number {
+  return [query.status !== "ALL", query.network !== "ALL", query.needsRules].filter(Boolean).length;
 }
 
 /** True when search or a filter hides agents. Sort only reorders, so it does not count. */

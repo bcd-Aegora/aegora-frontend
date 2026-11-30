@@ -6,6 +6,8 @@ export type ApprovalStatus = "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED";
 export type ApprovalRequest = {
   id: string;
   transactionId: string;
+  /** Absent only on sample rows saved before it existed. */
+  agentId?: string;
   agentName: string;
   providerName: string;
   providerVerified: boolean;

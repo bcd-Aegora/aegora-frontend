@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button, ButtonLink, Card, EmptyState, Facts, Monogram, Notice, SectionHeading, StatePanel, StatusBadge, tintFor } from "@/components/ui";
+import { Button, ButtonLink, Card, EmptyState, Facts, Notice, SectionHeading, StatePanel, StatusBadge } from "@/components/ui";
 import { PageSkeleton } from "@/components/ui/Skeleton";
 import { canOpen } from "@/features/dashboard/canOpen";
 import { activeAgentIncident } from "@/features/incidents/incidentRules";
@@ -23,6 +23,7 @@ import { requestsForAgent, summarizeActivity } from "./agentActivity";
 import { AgentControls } from "./AgentControls";
 import type { DetailsPatch } from "./agentDetails";
 import { AgentDetailsForm } from "./AgentDetailsForm";
+import { AgentEmblem } from "./AgentEmblem";
 import { activeRules, setupSteps } from "./agentRules";
 import { AgentRulesCard } from "./AgentRulesCard";
 import { AgentSetup } from "./AgentSetup";
@@ -32,6 +33,7 @@ import { INITIAL_AGENTS } from "./mockAgents";
 import { STATUS_EFFECT, STATUS_LABEL, STATUS_TONE } from "./statusStyles";
 import type { Agent, WalletCustody } from "./types";
 import { useAgentLifecycle } from "./useAgentLifecycle";
+import { useListingHref } from "./useListingHref";
 
 type Loaded = {
   agent: Agent;
@@ -61,9 +63,10 @@ function utcDay(iso = new Date().toISOString()): string {
 }
 
 function BackLink() {
+  const href = useListingHref();
   return (
     <Link
-      href="/agents"
+      href={href}
       className="inline-flex min-h-9 items-center gap-1.5 rounded-md text-sm font-semibold text-brand-muted transition hover:text-brand-indigo"
     >
       <span aria-hidden="true">←</span> All agents
@@ -103,6 +106,7 @@ export function AgentDetailPage({
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
   const editButtonRef = useRef<HTMLButtonElement>(null);
+  const listHref = useListingHref();
   const { incidents } = useIncidentsSnapshot();
   const lifecycle = useAgentLifecycle({
     api,
@@ -274,7 +278,7 @@ export function AgentDetailPage({
             {state.failure.retryable ? (
               <Button onClick={() => setReloadKey((key) => key + 1)}>Try again</Button>
             ) : null}
-            <ButtonLink href="/agents" variant="secondary">Back to agents</ButtonLink>
+            <ButtonLink href={listHref} variant="secondary">Back to agents</ButtonLink>
           </>
         }
       >
@@ -294,7 +298,7 @@ export function AgentDetailPage({
               ? "No agent with this ID exists in this workspace. It may have been mistyped."
               : "Demo agents created in the list are kept in memory only, so they are gone after leaving the page."
           }
-          action={<ButtonLink href="/agents" variant="secondary">Back to agents</ButtonLink>}
+          action={<ButtonLink href={listHref} variant="secondary">Back to agents</ButtonLink>}
         />
       </section>
     );
@@ -310,7 +314,9 @@ export function AgentDetailPage({
       <BackLink />
 
       <header className="flex flex-wrap items-start gap-4">
-        <Monogram name={agent.name} size="lg" tint={tintFor(agent.id)} />
+        <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-white">
+          <AgentEmblem id={agent.id} className="size-12" />
+        </span>
         <div className="min-w-0 flex-1 basis-60">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="mr-1 font-display text-[1.75rem] leading-[1.1] tracking-tight break-words text-ink sm:text-[2.2rem]">
