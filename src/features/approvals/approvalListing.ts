@@ -28,6 +28,11 @@ function matches(entry: ApprovalRequest, needle: string): boolean {
     .includes(needle);
 }
 
+/** One agent's rows, for the link from the agent list. No id means no filtering. */
+export function forAgent(entries: readonly ApprovalRequest[], agentId?: string): ApprovalRequest[] {
+  return agentId ? entries.filter((entry) => entry.agentId === agentId) : [...entries];
+}
+
 /**
  * Search, filter, then sort. Display only: ordering never decides a payment, and amounts stay
  * strings in the data. The sort is stable, so ties keep the order the API returned.

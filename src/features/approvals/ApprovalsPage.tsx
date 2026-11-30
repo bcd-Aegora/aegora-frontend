@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   useEffect,
   useMemo,
@@ -10,6 +11,7 @@ import {
 import { AeriMascot } from "@/components/aeri/AeriMascot";
 import {
   Button,
+  ButtonLink,
   Card,
   Notice,
   PageHeader,
@@ -25,7 +27,7 @@ import { formatAmount, toNumber } from "@/lib/format";
 import { ApprovalDetail, type PendingDecision } from "./ApprovalDetail";
 import { ApprovalQueue } from "./ApprovalQueue";
 import { ApprovalToolbar } from "./ApprovalToolbar";
-import { DEFAULT_QUERY, isNarrowed, listApprovals, type ListingQuery } from "./approvalListing";
+import { DEFAULT_QUERY, forAgent, isNarrowed, listApprovals, type ListingQuery } from "./approvalListing";
 import {
   replaceApprovals,
   upsertApproval,
@@ -71,10 +73,13 @@ export function ApprovalsPage({
   reviewer,
   workspaceId = "ws_demo",
   role = "owner",
+  agentFilter,
 }: {
   reviewer: string;
   workspaceId?: string;
   role?: SessionRole;
+  /** From `?agent=`: show only this agent's waiting requests. */
+  agentFilter?: string;
 }) {
   const api = useMemo(
     () =>
@@ -84,7 +89,7 @@ export function ApprovalsPage({
   const live = api.isConfigured();
   const [demoMode, setDemoMode] = useState(!live);
   const isDemo = demoMode || !live;
-  const demoKey = `aegora:approvals:demo-v1:${workspaceId}`;
+  const demoKey = `aegora:approvals:demo-v2:${workspaceId}`;
   const modeKey = `aegora:approvals:mode-v1:${workspaceId}`;
   const [demoApprovals, setDemoApprovals] = useState<ApprovalRequest[]>([]);
   const [demoReady, setDemoReady] = useState(false);
@@ -118,14 +123,15 @@ export function ApprovalsPage({
       setDemoReady(false);
       setDemoApprovals(savedDemoRows(demoKey) ?? createDemoApprovals());
       try {
-        if (live && window.localStorage.getItem(modeKey) === "demo") setDemoMode(true);
+        // Arriving from an agent means "show me what is really waiting", so the saved demo view is skipped.
+        if (live && !agentFilter && window.localStorage.getItem(modeKey) === "demo") setDemoMode(true);
       } catch {
         // Storage may be disabled; the demo still works for this page session.
       }
       setDemoReady(true);
     });
     return () => { cancelled = true; };
-  }, [demoKey, modeKey, live]);
+  }, [demoKey, modeKey, live, agentFilter]);
 
   useEffect(() => {
     if (!demoReady) return;
@@ -181,7 +187,11 @@ export function ApprovalsPage({
     };
   }, [api, live, reloadKey, canRead, isDemo]);
 
-  const waiting = approvals.filter((entry) => entry.status === "PENDING");
+  const waiting = forAgent(
+    approvals.filter((entry) => entry.status === "PENDING"),
+    agentFilter,
+  );
+  const filterName = approvals.find((entry) => entry.agentId === agentFilter)?.agentName ?? "this agent";
   const history = approvals.filter((entry) => entry.status !== "PENDING");
   const sameAsset = waiting.every((entry) => entry.asset === waiting[0]?.asset);
   const totalWaiting = waiting.reduce((sum, entry) => sum + toNumber(entry.amount), 0);
@@ -415,9 +425,25 @@ export function ApprovalsPage({
         ) : null}
       </div>
 
+      {agentFilter ? (
+        <Notice tone="info">
+          Showing only {filterName}.{" "}
+          <Link href="/approvals" className="font-semibold underline underline-offset-4">
+            Show all
+          </Link>
+        </Notice>
+      ) : null}
+
       {receipt ? <DecisionReceipt key={receipt.key} receipt={receipt} /> : null}
 
-      {queueFailure && !queueLoading && waiting.length === 0 ? null : waiting.length === 0 && !queueLoading ? (
+      {queueFailure && !queueLoading && waiting.length === 0 ? null : agentFilter && waiting.length === 0 && !queueLoading ? (
+        <Card className="flex flex-col items-center gap-3 py-10 text-center">
+          <h2 className="font-display text-2xl font-semibold tracking-tight">Nothing waiting for this agent</h2>
+          <ButtonLink href="/approvals" variant="secondary">
+            Show all requests
+          </ButtonLink>
+        </Card>
+      ) : waiting.length === 0 && !queueLoading ? (
         <Card tone="featured" className="opal-edge rise flex flex-col items-center gap-3 py-12 text-center">
           <div className="h-36 w-36" aria-hidden="true">
             <AeriMascot mood="happy" renderMode="auto" />

@@ -1,13 +1,57 @@
 import Link from "next/link";
-import { Monogram, ROW_INTERACTIVE, ROW_SURFACE, StatusBadge, tintFor } from "@/components/ui";
-import { formatUtc } from "@/lib/format";
-import { ABOVE_LINK, AgentBadges, ToggleButton, formatDay, rulesHref, toggleFor, type AgentItemProps } from "./agentItem";
+import { ROW_INTERACTIVE, ROW_SURFACE, StatusBadge } from "@/components/ui";
+import { formatUtc, toNumber } from "@/lib/format";
+import { AgentEmblem } from "./AgentEmblem";
+import {
+  ABOVE_LINK,
+  AgentBadges,
+  StateAction,
+  WaitingLine,
+  formatDay,
+  hasStateAction,
+  rulesHref,
+  type AgentItemProps,
+} from "./agentItem";
+import { emblemVariant, limitMessage, lookFor } from "./agentLook";
+import { spentFor } from "./spendToday";
 
 /** Desktop columns; below lg the row stacks. */
 export const AGENT_GRID =
-  "lg:grid lg:grid-cols-[minmax(0,2.6fr)_minmax(5.5rem,0.6fr)_minmax(0,2fr)_minmax(6rem,0.7fr)_6.5rem] lg:items-center lg:gap-4";
+  "lg:grid lg:grid-cols-[minmax(0,2.6fr)_minmax(5.5rem,0.6fr)_minmax(0,2fr)_minmax(6rem,0.7fr)_8.5rem] lg:items-center lg:gap-4";
 
-function Rules({ agent, rules, canWriteRules, saved, onRetryRules }: AgentItemProps) {
+/** Today's settled figure under the limits, with the same warning the card gives. */
+function Settled({ agent, spend, onRetrySpend, asset, limit }: AgentItemProps & { asset: string; limit: string }) {
+  if (!spend) return null;
+  if (spend.kind === "loading") return <p className="text-xs text-brand-muted">Loading today&apos;s payments…</p>;
+  if (spend.kind === "failed") {
+    return (
+      <p className="flex flex-wrap items-center gap-x-2 text-xs text-bad-ink">
+        Today&apos;s payments couldn&apos;t load.
+        <button
+          type="button"
+          onClick={onRetrySpend}
+          aria-label={`Retry loading today's payments for ${agent.name}`}
+          className={`${ABOVE_LINK} min-h-11 font-semibold underline underline-offset-2 lg:min-h-9`}
+        >
+          Retry
+        </button>
+      </p>
+    );
+  }
+  const spent = spentFor(spend, agent, asset) ?? 0;
+  const near = limitMessage(spent, toNumber(limit));
+  return (
+    <p className="text-xs tabular-nums">
+      <span className="text-brand-muted">
+        Settled today {spent.toFixed(2)} {asset}
+      </span>
+      {near ? <span className="block font-semibold text-warn-ink">{near}</span> : null}
+    </p>
+  );
+}
+
+function Rules(props: AgentItemProps) {
+  const { agent, rules, canWriteRules, saved, onRetryRules } = props;
   if (agent.status === "REVOKED") {
     return <p className="text-sm text-brand-muted">Retired with the agent</p>;
   }
@@ -53,14 +97,16 @@ function Rules({ agent, rules, canWriteRules, saved, onRetryRules }: AgentItemPr
       <p className="text-xs text-brand-muted tabular-nums">
         Review above {approvalThreshold} {asset} · {network}
       </p>
+      <Settled {...props} asset={asset} limit={dailyBudget} />
     </div>
   );
 }
 
 /** One agent on one line: who it is, whether it can pay, its limits, and the next thing to do. */
 export function AgentRow(props: AgentItemProps) {
-  const { agent, frozen, busy, canLifecycle, highlight } = props;
-  const hasToggle = canLifecycle && toggleFor(agent.status) !== null;
+  const { agent, rules, frozen, busy, highlight, saved, arrived } = props;
+  const hasAction = hasStateAction(props);
+  const look = lookFor({ status: agent.status, frozen, rules });
 
   return (
     <li
@@ -69,7 +115,9 @@ export function AgentRow(props: AgentItemProps) {
       className={`relative ${ROW_SURFACE} ${ROW_INTERACTIVE} ${AGENT_GRID} ${highlight ? "agent-new" : ""} focus-within:bg-white`}
     >
       <div className="flex min-w-0 items-center gap-3">
-        <Monogram name={agent.name} tint={tintFor(agent.id)} />
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white">
+          <AgentEmblem id={agent.id} variant={emblemVariant(look)} className="size-9" />
+        </span>
         <div className="min-w-0">
           {/* The link covers the whole row, so a click anywhere opens the agent. */}
           <Link
@@ -80,6 +128,10 @@ export function AgentRow(props: AgentItemProps) {
             {agent.name}
           </Link>
           <p className="truncate font-mono text-xs text-brand-muted">{agent.id}</p>
+          {arrived && !saved ? (
+            <p className="text-xs text-brand-muted">This demo agent exists only on this page.</p>
+          ) : null}
+          <WaitingLine {...props} />
         </div>
       </div>
 
@@ -102,10 +154,10 @@ export function AgentRow(props: AgentItemProps) {
       {/* Stacked rows have no use for a lone chevron, so without a button this appears on desktop only. */}
       <div
         className={`items-center justify-between gap-3 lg:mt-0 lg:flex lg:justify-end ${
-          hasToggle ? "mt-3 flex" : "hidden"
+          hasAction ? "mt-3 flex" : "hidden"
         }`}
       >
-        {hasToggle ? <ToggleButton {...props} /> : <span />}
+        {hasAction ? <StateAction {...props} /> : <span />}
         <span aria-hidden="true" className="text-lg text-brand-muted">
           ›
         </span>

@@ -1,50 +1,90 @@
 import Link from "next/link";
-import { ButtonLink, Card, Meter, Monogram, tintFor } from "@/components/ui";
-import type { Transaction } from "@/features/transactions/types";
+import { ButtonLink, Card, Meter } from "@/components/ui";
+import type { Tint } from "@/components/ui/monogramTint";
 import { formatUtc, toNumber } from "@/lib/format";
-import { ABOVE_LINK, AgentBadges, ToggleButton, formatDay, rulesHref, toggleFor, type AgentItemProps } from "./agentItem";
-import { settledToday } from "./spendToday";
-
-/** Today's payments, loaded once for the whole list. */
-export type SpendState =
-  | { kind: "loading" }
-  | { kind: "ready"; transactions: readonly Transaction[]; day: string }
-  | { kind: "failed" };
-
-type Props = AgentItemProps & {
-  /** Undefined when the role cannot read payments. */
-  spend: SpendState | undefined;
-  onRetrySpend: () => void;
-};
+import { AgentEmblem } from "./AgentEmblem";
+import {
+  ABOVE_LINK,
+  AgentBadges,
+  StateAction,
+  WaitingLine,
+  formatDay,
+  rulesHref,
+  type AgentItemProps,
+} from "./agentItem";
+import { LOOK_MESSAGE, emblemVariant, limitMessage, lookFor, type Look } from "./agentLook";
+import { emblemFor } from "./emblem";
+import { spentFor } from "./spendToday";
 
 const RETRY = `${ABOVE_LINK} min-h-11 font-semibold underline underline-offset-2`;
+/** Outlined, so "New agent" stays the only solid button on the page. */
+const QUIET_ACTION = "!border-brand-indigo/30";
 
-function Quiet({ children }: { children: string }) {
-  return <p className="text-sm leading-relaxed text-brand-muted">{children}</p>;
-}
+/** Flat band colours. A healthy agent takes its emblem's tint; the others are coloured by state. */
+const STATE_BAND: Record<Exclude<Look, "ready">, string> = {
+  revoked: "bg-ink/10",
+  frozen: "bg-bad-soft",
+  paused: "bg-brand-muted/20",
+  "needs-rules": "bg-warn-soft",
+};
+const READY_BAND: Record<Tint, string> = {
+  lilac: "bg-brand-lilac-soft",
+  cyan: "bg-brand-cyan/40",
+  periwinkle: "bg-brand-periwinkle/40",
+  ice: "bg-brand-ice",
+};
 
 function BigFigure({ value, rest }: { value: string; rest: string }) {
   return (
     <>
-      <span className="font-display text-3xl font-semibold tracking-tight text-brand-indigo">{value}</span>{" "}
+      <span className="font-display text-2xl font-semibold tracking-tight text-brand-indigo">{value}</span>{" "}
       <span className="text-sm text-brand-muted">{rest}</span>
     </>
   );
 }
 
+function MissingRules({ agent, canWriteRules, saved, arrived, look }: AgentItemProps & { look: Look }) {
+  // The amber band already says it when this is the whole story; otherwise the panel carries the colour.
+  const panel = look === "needs-rules" ? "" : "rounded-2xl bg-warn-soft px-4 py-3";
+  return (
+    <div className={`flex flex-1 flex-col items-start justify-center gap-2.5 ${panel}`}>
+      <div className="text-sm leading-relaxed text-warn-ink">
+        <p>
+          {arrived ? "Created. " : ""}
+          {look === "needs-rules"
+            ? "It has no budget, so nothing it asks for can settle."
+            : "No spending rules yet, so it has no budget."}
+        </p>
+        {saved ? null : <p>This demo agent exists only on this page.</p>}
+      </div>
+      {canWriteRules && saved ? (
+        <ButtonLink
+          href={rulesHref(agent.id)}
+          variant="secondary"
+          className={`${ABOVE_LINK} ${QUIET_ACTION}`}
+          aria-label={`Set spending rules for ${agent.name}`}
+        >
+          Set spending rules
+        </ButtonLink>
+      ) : null}
+    </div>
+  );
+}
+
 /** The middle of the card: the one thing about this agent's money that matters right now. */
-function Budget({ agent, rules, spend, canWriteRules, saved, onRetryRules, onRetrySpend }: Props) {
-  if (agent.status === "REVOKED") return <Quiet>Retired. It can never ask to pay again.</Quiet>;
-  if (!rules) return <Quiet>Open the agent to see its spending rules.</Quiet>;
+function Budget(props: AgentItemProps & { look: Look }) {
+  const { agent, rules, spend, onRetryRules, onRetrySpend } = props;
+  if (agent.status === "REVOKED") return null;
+  if (!rules) return <p className="text-sm text-brand-muted">Open the agent to see its spending rules.</p>;
   if (rules.kind === "loading") {
     return (
       <div role="status">
         <span className="sr-only">Loading spending rules…</span>
-        <div aria-hidden="true" className="space-y-3 motion-safe:animate-pulse">
+        <div aria-hidden="true" className="space-y-2.5 motion-safe:animate-pulse">
           <div className="h-4 w-24 rounded bg-brand-indigo/10" />
-          <div className="h-8 w-40 rounded bg-brand-indigo/10" />
+          <div className="h-7 w-40 rounded bg-brand-indigo/10" />
           <div className="h-2 rounded-full bg-brand-indigo/10" />
-          <div className="h-14 rounded-xl bg-brand-indigo/10" />
+          <div className="h-9 rounded-lg bg-brand-indigo/10" />
         </div>
       </div>
     );
@@ -59,33 +99,15 @@ function Budget({ agent, rules, spend, canWriteRules, saved, onRetryRules, onRet
       </p>
     );
   }
-  if (rules.kind === "none") {
-    return (
-      <div className="flex flex-1 flex-col items-start justify-center gap-3 rounded-2xl bg-warn-soft px-4 py-4">
-        <div>
-          <p className="font-display text-lg font-semibold tracking-tight text-warn-ink">No spending rules yet</p>
-          <p className="mt-1 text-sm leading-relaxed text-warn-ink">
-            It has no budget, so nothing it asks for can settle.
-          </p>
-        </div>
-        {canWriteRules && saved ? (
-          <ButtonLink href={rulesHref(agent.id)} className={ABOVE_LINK} aria-label={`Set spending rules for ${agent.name}`}>
-            Set spending rules
-          </ButtonLink>
-        ) : null}
-      </div>
-    );
-  }
+  if (rules.kind === "none") return <MissingRules {...props} />;
 
   const { dailyBudget, perTxMax, approvalThreshold, asset } = rules.rules;
   const limit = toNumber(dailyBudget);
-  const spent =
-    spend?.kind === "ready"
-      ? settledToday(spend.transactions, { agentId: agent.id, agentName: agent.name, asset, day: spend.day })
-      : null;
+  const spent = spentFor(spend, agent, asset);
+  const near = spent === null ? null : limitMessage(spent, limit);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       {spent !== null ? (
         <Meter
           label="Settled today"
@@ -111,12 +133,13 @@ function Budget({ agent, rules, spend, canWriteRules, saved, onRetryRules, onRet
           ) : null}
         </div>
       )}
-      <dl className="grid grid-cols-2 gap-2">
+      {near ? <p className="text-sm font-semibold text-warn-ink">{near}</p> : null}
+      <dl className="grid grid-cols-2 gap-3">
         {[
           { label: "Max per payment", value: `${perTxMax} ${asset}` },
           { label: "Review above", value: `${approvalThreshold} ${asset}` },
         ].map((fact) => (
-          <div key={fact.label} className="rounded-xl bg-brand-ice/70 px-3 py-2">
+          <div key={fact.label} className="min-w-0">
             <dt className="text-xs text-brand-muted">{fact.label}</dt>
             <dd className="text-sm font-semibold break-words tabular-nums">{fact.value}</dd>
           </div>
@@ -126,17 +149,12 @@ function Budget({ agent, rules, spend, canWriteRules, saved, onRetryRules, onRet
   );
 }
 
-/** One agent as a card: who it is, how much of today's budget it has used, and the next thing to do. */
-export function AgentTile(props: Props) {
-  const { agent, rules, frozen, canLifecycle, highlight, busy } = props;
-  const stopped =
-    agent.status === "REVOKED"
-      ? null
-      : frozen
-        ? "Frozen: new requests are blocked."
-        : agent.status === "PAUSED"
-          ? "Paused: new requests are refused."
-          : null;
+/** One agent as an ID card: a tinted band saying who and what state, then its money facts. */
+export function AgentTile(props: AgentItemProps) {
+  const { agent, rules, frozen, highlight, busy, shortId } = props;
+  const look = lookFor({ status: agent.status, frozen, rules });
+  const band = look === "ready" ? READY_BAND[emblemFor(agent.id).tint] : STATE_BAND[look];
+  const message = look === "revoked" || look === "frozen" || look === "paused" ? LOOK_MESSAGE[look] : null;
   const network = rules?.kind === "set" ? rules.rules.network : agent.network;
 
   return (
@@ -144,13 +162,13 @@ export function AgentTile(props: Props) {
       <Card
         as="article"
         interactive
-        tone={agent.status === "ACTIVE" ? "default" : "muted"}
-        className={`relative flex w-full min-w-0 flex-col gap-4 focus-within:bg-white ${highlight ? "agent-new" : ""}`}
+        tone={look === "ready" || look === "needs-rules" ? "default" : "muted"}
+        className={`relative flex w-full min-w-0 flex-col overflow-hidden !p-0 focus-within:bg-white ${highlight ? "agent-new" : ""}`}
       >
-        <header className="flex min-w-0 items-start gap-3">
-          <Monogram name={agent.name} size="lg" tint={tintFor(agent.id)} />
+        <header className={`flex min-w-0 items-center gap-3 px-4 py-2 ${band}`}>
+          <AgentEmblem id={agent.id} variant={emblemVariant(look)} className="size-13" />
           <div className="min-w-0 flex-1">
-            <h2 className="font-display text-lg leading-snug font-semibold tracking-tight">
+            <h2 className="font-display text-base leading-tight font-semibold tracking-tight">
               {/* The link covers the whole card, so a click anywhere opens the agent. */}
               <Link
                 href={`/agents/${agent.id}`}
@@ -160,33 +178,44 @@ export function AgentTile(props: Props) {
                 {agent.name}
               </Link>
             </h2>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              <AgentBadges agent={agent} frozen={frozen} />
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              <AgentBadges agent={agent} frozen={frozen} backed />
+              {shortId ? <span className="font-mono text-xs text-ink">{shortId}</span> : null}
             </div>
           </div>
         </header>
 
-        {stopped ? (
-          <p className={`text-sm font-semibold ${frozen ? "text-bad-ink" : "text-warn-ink"}`}>{stopped}</p>
-        ) : null}
+        <div className="flex flex-1 flex-col gap-2.5 px-4 pt-3 pb-2.5">
+          <WaitingLine {...props} />
+          {message ? (
+            <p
+              className={`text-sm font-semibold ${
+                look === "frozen" ? "text-bad-ink" : look === "paused" ? "text-warn-ink" : "text-brand-muted"
+              }`}
+            >
+              {message}
+            </p>
+          ) : null}
 
-        <div className="flex flex-1 flex-col">
-          <Budget {...props} />
+          <div className="flex flex-1 flex-col">
+            <Budget {...props} look={look} />
+          </div>
+
+          <footer className="flex min-h-11 items-center justify-between gap-3 border-t border-ink/5 pt-2.5">
+            <p className="min-w-0 text-xs leading-snug text-brand-muted tabular-nums">
+              <span className="block truncate">{network}</span>
+              <span className="block">
+                Changed{" "}
+                <time dateTime={agent.updatedAt} title={formatUtc(agent.updatedAt)}>
+                  {formatDay(agent.updatedAt)}
+                </time>
+              </span>
+            </p>
+            <span className="shrink-0">
+              <StateAction {...props} />
+            </span>
+          </footer>
         </div>
-
-        <p className="text-xs text-brand-muted tabular-nums">
-          {network} · Changed{" "}
-          <time dateTime={agent.updatedAt} title={formatUtc(agent.updatedAt)}>
-            {formatDay(agent.updatedAt)}
-          </time>
-        </p>
-
-        <footer className="flex min-h-11 items-center justify-between gap-3 border-t border-ink/5 pt-3">
-          {toggleFor(agent.status) && canLifecycle ? <ToggleButton {...props} /> : <span />}
-          <span aria-hidden="true" className="text-sm font-semibold text-brand-indigo">
-            Open →
-          </span>
-        </footer>
       </Card>
     </li>
   );
