@@ -23,14 +23,17 @@ export function summaryFor({
   const missing = agents.filter((agent) => needsRules(agent, rules)).length;
   const frozenCount = live.filter((agent) => frozen.has(agent.id)).length;
   const failed = live.some((agent) => rules[agent.id]?.kind === "failed");
-  if (!missing && !frozenCount && !failed && !freezeUnknown && !stopped) return null;
-
   const payable = agents.filter((agent) => agent.status === "ACTIVE" && !frozen.has(agent.id)).length;
+  const nonePayable = live.length > 0 && payable === 0;
+  if (!missing && !frozenCount && !failed && !freezeUnknown && !stopped && !nonePayable) return null;
+
   const headline = stopped
     ? "All payments are stopped."
     : freezeUnknown
       ? "It isn't known which agents can ask to pay."
-      : `${payable} of ${agents.length} ${agents.length === 1 ? "agent" : "agents"} can ask to pay.`;
+      : payable === 0
+        ? "No agent can ask to pay."
+        : `${payable} of ${agents.length} ${agents.length === 1 ? "agent" : "agents"} can ask to pay.`;
   const detail = [
     frozenCount ? `${frozenCount} frozen.` : "",
     missing ? `${missing} ${missing === 1 ? "needs" : "need"} spending rules.` : "",

@@ -38,36 +38,13 @@ import { DecisionReceipt, type Receipt } from "./DecisionReceipt";
 import { describeApprovalError, type ApprovalFailure } from "./describeApprovalError";
 import { mapApiApproval } from "./mapApiApproval";
 import { loadApprovals } from "./loadApprovals";
+import { currentDemoApprovals, demoApprovalsKey, readSavedDemoApprovals } from "./demoApprovalStore";
 import { createDemoApprovals } from "./mockApprovals";
 import type { ApprovalRequest } from "./types";
 import type { ApprovalViewPreset } from "./viewPresets";
 
 type Pending = PendingDecision | null;
 type Feedback = { tone: "success" | "info" | "warning" | "danger"; text: string } | null;
-
-/** Browser-only demo data is intentionally separate from the real, shared approval store. */
-function savedDemoRows(key: string): ApprovalRequest[] | null {
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return null;
-    const value: unknown = JSON.parse(raw);
-    if (!Array.isArray(value) || value.length === 0) return null;
-    if (!value.every((row) => row &&
-      typeof row.id === "string" &&
-      typeof row.agentName === "string" &&
-      typeof row.providerName === "string" &&
-      typeof row.amount === "string" &&
-      typeof row.expiresAt === "string" &&
-      Array.isArray(row.riskFlags) &&
-      Array.isArray(row.reasonCodes) &&
-      ["PENDING", "APPROVED", "REJECTED", "EXPIRED"].includes(row.status))) {
-      return null;
-    }
-    return value as ApprovalRequest[];
-  } catch {
-    return null;
-  }
-}
 
 export function ApprovalsPage({
   reviewer,
@@ -89,7 +66,7 @@ export function ApprovalsPage({
   const live = api.isConfigured();
   const [demoMode, setDemoMode] = useState(!live);
   const isDemo = demoMode || !live;
-  const demoKey = `aegora:approvals:demo-v2:${workspaceId}`;
+  const demoKey = demoApprovalsKey(workspaceId);
   const modeKey = `aegora:approvals:mode-v1:${workspaceId}`;
   const [demoApprovals, setDemoApprovals] = useState<ApprovalRequest[]>([]);
   const [demoReady, setDemoReady] = useState(false);
@@ -121,7 +98,7 @@ export function ApprovalsPage({
     queueMicrotask(() => {
       if (cancelled) return;
       setDemoReady(false);
-      setDemoApprovals(savedDemoRows(demoKey) ?? createDemoApprovals());
+      setDemoApprovals(currentDemoApprovals(readSavedDemoApprovals(demoKey)));
       try {
         // Arriving from an agent means "show me what is really waiting", so the saved demo view is skipped.
         if (live && !agentFilter && window.localStorage.getItem(modeKey) === "demo") setDemoMode(true);
@@ -137,14 +114,20 @@ export function ApprovalsPage({
     if (!demoReady) return;
     try {
       window.localStorage.setItem(demoKey, JSON.stringify(demoApprovals));
-      window.localStorage.setItem(modeKey, isDemo ? "demo" : "live");
     } catch {
       // Browser storage is optional and never affects real approvals.
     }
-  }, [demoApprovals, demoReady, demoKey, modeKey, isDemo]);
+  }, [demoApprovals, demoReady, demoKey]);
 
   const switchDemoMode = () => {
-    setDemoMode((current) => !current);
+    const next = !demoMode;
+    setDemoMode(next);
+    // Saved only when the person chooses, so a filtered visit from an agent cannot overwrite it.
+    try {
+      window.localStorage.setItem(modeKey, next ? "demo" : "live");
+    } catch {
+      // Remembering the choice is optional.
+    }
     setPending(null);
     setNote("");
     setReceipt(null);
@@ -192,7 +175,7 @@ export function ApprovalsPage({
     agentFilter,
   );
   const filterName = approvals.find((entry) => entry.agentId === agentFilter)?.agentName ?? "this agent";
-  const history = approvals.filter((entry) => entry.status !== "PENDING");
+  const history = forAgent(approvals, agentFilter).filter((entry) => entry.status !== "PENDING");
   const sameAsset = waiting.every((entry) => entry.asset === waiting[0]?.asset);
   const totalWaiting = waiting.reduce((sum, entry) => sum + toNumber(entry.amount), 0);
   const earliestExpiry = [...waiting].sort((a, b) => a.expiresAt.localeCompare(b.expiresAt))[0]?.expiresAt;

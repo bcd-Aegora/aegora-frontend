@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ListHeader } from "@/components/ui/ListRow";
@@ -11,7 +11,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import { paginate, rangeLabel } from "@/components/ui/paginationModel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Term } from "@/components/ui/Term";
-import { createDemoApprovals } from "@/features/approvals/mockApprovals";
+import { currentDemoApprovals, demoApprovalsKey, readSavedDemoApprovals } from "@/features/approvals/demoApprovalStore";
 import { activeAgentIncident, activeWorkspaceIncident } from "@/features/incidents/incidentRules";
 import { reloadIncidents, useIncidentsSnapshot } from "@/features/incidents/incidentsStore";
 import { mapAgentPolicies } from "@/features/policies/mapApiPolicy";
@@ -29,7 +29,7 @@ import { AgentOverview } from "./AgentOverview";
 import { AGENT_GRID, AgentRow } from "./AgentRow";
 import { AgentTile } from "./AgentTile";
 import { AgentToolbar } from "./AgentToolbar";
-import { DEFAULT_QUERY, PAGE_SIZE, holdOrder, isNarrowed, listAgents, networksOf, type ListingQuery } from "./agentListing";
+import { DEFAULT_QUERY, PAGE_SIZE, holdOrder, isNarrowed, listAgents, networksOf, staleNetwork, type ListingQuery } from "./agentListing";
 import { shortIds } from "./agentLook";
 import { validateAgentName } from "./agentName";
 import { needsRules, rulesStateFrom, type RulesById } from "./agentRules";
@@ -64,6 +64,9 @@ const HEADINGS = ["Agent", "Status", "Spending rules", "Last changed"] as const;
 const CARD_GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,17.5rem),1fr))] gap-3";
 
 const DEMO_SPEND: SpendState = { kind: "ready", transactions: INITIAL_TRANSACTIONS, day: DEMO_DAY };
+
+/** Saved demo rows are read when the page is shown; nothing else changes them while it is open. */
+const neverChanges = () => () => {};
 
 const DEMO_RULES: RulesById = Object.fromEntries(
   INITIAL_AGENTS.map((agent) => [
@@ -141,13 +144,18 @@ export function AgentsPage({
   const [spend, setSpend] = useState<SpendState | undefined>(
     !canReadPayments ? undefined : live ? { kind: "loading" } : DEMO_SPEND,
   );
-  const [approvalsWaiting, setApprovalsWaiting] = useState<PendingState | undefined>(() =>
-    !canReadApprovals
-      ? undefined
-      : live
-        ? { kind: "loading" }
-        : { kind: "ready", byAgent: countPending(createDemoApprovals()) },
+  const [liveWaiting, setLiveWaiting] = useState<PendingState>({ kind: "loading" });
+  const savedDemo = useSyncExternalStore(
+    neverChanges,
+    () => readSavedDemoApprovals(demoApprovalsKey(workspaceId)),
+    () => null,
   );
+  const demoWaiting = useMemo<PendingState>(
+    () => ({ kind: "ready", byAgent: countPending(currentDemoApprovals(savedDemo)) }),
+    [savedDemo],
+  );
+  /** Follows the role as it is now: a switch must neither keep the old counts nor leave new ones missing. */
+  const approvalsWaiting = !canReadApprovals ? undefined : live ? liveWaiting : demoWaiting;
   const [name, setName] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
   // The address carries search, filters, sort and page, so coming back shows the same view.
@@ -194,7 +202,7 @@ export function AgentsPage({
         setRules((current) => ({ ...current, [agent.id]: rulesStateFrom(mapAgentPolicies(agent, rows)) }));
       } catch (error) {
         if (isStale()) return;
-        const failure = describeApiError(error, { mode: "loading", subject: "policies" });
+        const failure = describeApiError(error, { mode: "loading", subject: "spending rules" });
         setRules((current) => ({ ...current, [agent.id]: { kind: "failed", failure } }));
       }
     },
@@ -225,12 +233,12 @@ export function AgentsPage({
   const loadWaiting = useCallback(
     async (isStale: () => boolean) => {
       if (isStale()) return;
-      setApprovalsWaiting({ kind: "loading" });
+      setLiveWaiting({ kind: "loading" });
       try {
         const rows = await api.listApprovals("PENDING");
-        if (!isStale()) setApprovalsWaiting({ kind: "ready", byAgent: countPending(rows) });
+        if (!isStale()) setLiveWaiting({ kind: "ready", byAgent: countPending(rows) });
       } catch {
-        if (!isStale()) setApprovalsWaiting({ kind: "failed" });
+        if (!isStale()) setLiveWaiting({ kind: "failed" });
       }
     },
     [api],
@@ -337,15 +345,17 @@ export function AgentsPage({
     const all = listAgents(agents, { ...DEFAULT_QUERY, sort: query.sort }, rules, frozenIds);
     setOrder({ key: orderKey, ids: all.map((agent) => agent.id) });
   }
+  const networks = useMemo(() => networksOf(agents), [agents]);
+  const unknownNetwork = !loading && agents.length > 0 && staleNetwork(query.network, networks);
+  if (unknownNetwork) setQuery((current) => ({ ...current, network: "ALL" }));
   const matches = holdOrder(listAgents(agents, query, rules, frozenIds), order.ids, pinnedId);
   const paged = paginate(matches, page, PAGE_SIZE);
   // The "needs rules" filter cannot be judged until every agent's rules have answered.
   const awaitingRules = query.needsRules && Object.values(rules).some((state) => state.kind === "loading");
   // A shorter list can leave the chosen page past the end; remember the page that is really shown.
   // Not while data is missing, or a page restored from the address would be thrown away.
-  if (!loading && agents.length > 0 && !awaitingRules && paged.page !== page) setPage(paged.page);
+  if (!loading && agents.length > 0 && !awaitingRules && !unknownNetwork && paged.page !== page) setPage(paged.page);
   const visible = paged.items;
-  const networks = useMemo(() => networksOf(agents), [agents]);
   const narrowed = isNarrowed(query);
   const missingRules = agents.filter((agent) => needsRules(agent, rules)).length;
 

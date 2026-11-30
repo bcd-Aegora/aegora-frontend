@@ -136,7 +136,7 @@ function Budget(props: AgentItemProps & { look: Look }) {
       {near ? <p className="text-sm font-semibold text-warn-ink">{near}</p> : null}
       <dl className="grid grid-cols-2 gap-3">
         {[
-          { label: "Max per payment", value: `${perTxMax} ${asset}` },
+          { label: "Per-payment max", value: `${perTxMax} ${asset}` },
           { label: "Review above", value: `${approvalThreshold} ${asset}` },
         ].map((fact) => (
           <div key={fact.label} className="min-w-0">

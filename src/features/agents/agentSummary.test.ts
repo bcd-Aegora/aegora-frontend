@@ -35,6 +35,11 @@ describe("summaryFor", () => {
     );
   });
 
+  it("says so when no agent can ask to pay, even with nothing else to fix", () => {
+    const summary = summaryFor({ ...base, agents: [agent("a", "PAUSED"), agent("b", "REVOKED")] });
+    assert.equal(summary?.headline, "No agent can ask to pay.");
+  });
+
   it("ignores a revoked agent's failed or missing rules", () => {
     const agents = [agent("a", "REVOKED")];
     assert.equal(summaryFor({ ...base, agents, rules: { a: { kind: "none" } } }), null);
