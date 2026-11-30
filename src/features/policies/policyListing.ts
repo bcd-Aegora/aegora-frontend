@@ -129,6 +129,11 @@ export function pageForAgent(
   return Math.floor(index / size) + 1;
 }
 
+/** How many filters are on, apart from search, which has its own visible box. */
+export function activeFilterCount(query: ListingQuery): number {
+  return [query.status !== "ALL", query.attention].filter(Boolean).length;
+}
+
 /** True when search or a filter hides rows. Sort only reorders, so it does not count. */
 export function isNarrowed(query: ListingQuery): boolean {
   return query.status !== "ALL" || query.attention || query.search.trim() !== "";

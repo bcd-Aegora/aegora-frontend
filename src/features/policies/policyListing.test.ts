@@ -6,6 +6,7 @@ import {
   isNarrowed,
   listPolicies,
   needsAttention,
+  activeFilterCount,
   pageForAgent,
   parseOpenAgent,
   parsePage,
@@ -207,6 +208,18 @@ describe("isNarrowed", () => {
     assert.equal(isNarrowed(q({ status: "PAUSED" })), true);
     assert.equal(isNarrowed(q({ attention: true })), true);
     assert.equal(isNarrowed(q({ search: "a" })), true);
+  });
+});
+
+describe("activeFilterCount", () => {
+  it("ignores search and sort", () => {
+    assert.equal(activeFilterCount(DEFAULT_QUERY), 0);
+    assert.equal(activeFilterCount(q({ search: "bot", sort: "recent" })), 0);
+  });
+
+  it("counts status and attention only", () => {
+    assert.equal(activeFilterCount(q({ status: "PAUSED" })), 1);
+    assert.equal(activeFilterCount(q({ status: "ACTIVE", attention: true })), 2);
   });
 });
 
