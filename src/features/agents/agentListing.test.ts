@@ -9,6 +9,7 @@ import {
   isNarrowed,
   listAgents,
   networksOf,
+  staleNetwork,
   type ListingQuery,
 } from "./agentListing";
 import type { RulesById } from "./agentRules";
@@ -180,4 +181,12 @@ describe("activeFilters", () => {
 
 describe("PAGE_SIZE", () => {
   it("fills whole rows of two, three or four cards", () => assert.equal(PAGE_SIZE, 12));
+});
+
+describe("staleNetwork", () => {
+  it("is true only for a chosen network that no agent uses", () => {
+    assert.equal(staleNetwork("foo", ["Base Sepolia"]), true);
+    assert.equal(staleNetwork("Base Sepolia", ["Base Sepolia"]), false);
+    assert.equal(staleNetwork("ALL", []), false);
+  });
 });

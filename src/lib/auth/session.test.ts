@@ -9,6 +9,8 @@ import {
   AUTH_MODE_ERROR,
   OIDC_LOGIN_ERROR,
   SESSION_CONFIG_ERROR,
+  SESSION_LIFETIME_MS,
+  EXAMPLE_SESSION_SECRET,
   sessionFailureMessage,
   SessionSecretError,
 } from "./session";
@@ -162,4 +164,32 @@ test("the sign-in page explains known auth failures", () => {
 
 test("the sign-in page ignores any other error code", () => {
   for (const code of [undefined, "", "other", ["session"]]) assert.equal(sessionFailureMessage(code), null);
+});
+
+test("production refuses secrets that are public or too short", () => {
+  for (const secret of [DEV_SESSION_SECRET_FALLBACK, EXAMPLE_SESSION_SECRET, "x", "a".repeat(31)]) {
+    assert.throws(
+      () => resolveSessionSecret({ NODE_ENV: "production", SESSION_SECRET: secret } as NodeJS.ProcessEnv),
+      (error: unknown) => error instanceof SessionSecretError,
+    );
+  }
+});
+
+test("production accepts a private secret of at least 32 characters", () => {
+  const secret = "q7".repeat(16);
+  assert.equal(resolveSessionSecret({ NODE_ENV: "production", SESSION_SECRET: secret } as NodeJS.ProcessEnv), secret);
+});
+
+test("a session cookie stops working once its lifetime has passed", async () => {
+  const issuedAt = Date.parse("2026-11-30T00:00:00Z");
+  const encoded = await encodeSession(sample, testEnv, issuedAt);
+  assert.deepEqual(await decodeSession(encoded, testEnv, issuedAt + SESSION_LIFETIME_MS - 1), sample);
+  assert.equal(await decodeSession(encoded, testEnv, issuedAt + SESSION_LIFETIME_MS), null);
+});
+
+test("a correctly signed cookie without an expiry is rejected", async () => {
+  const { createHmac } = await import("node:crypto");
+  const payload = Buffer.from(JSON.stringify(sample), "utf8");
+  const signature = createHmac("sha256", testEnv.SESSION_SECRET!).update(payload).digest("base64url");
+  assert.equal(await decodeSession(`${payload.toString("base64url")}.${signature}`, testEnv), null);
 });

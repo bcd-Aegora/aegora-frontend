@@ -110,6 +110,11 @@ export function networksOf(agents: readonly Agent[]): string[] {
   return [...new Set(agents.map((agent) => agent.network))].sort((a, b) => a.localeCompare(b, "en"));
 }
 
+/** True for a network, typed or shared in the address, that no agent uses. It would hide every agent. */
+export function staleNetwork(network: string, networks: readonly string[]): boolean {
+  return network !== "ALL" && !networks.includes(network);
+}
+
 /** How many filters are on, apart from search, which has its own visible box. */
 export function activeFilters(query: ListingQuery): number {
   return [query.status !== "ALL", query.network !== "ALL", query.needsRules].filter(Boolean).length;
