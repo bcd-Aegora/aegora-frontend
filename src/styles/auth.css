@@ -314,82 +314,6 @@
     text-wrap: balance;
   }
 
-  .auth-verdicts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 14px;
-  }
-
-  /* Each decision's own colour, shared by its button, the ring it throws and the light under AERI. */
-  .auth-verdict,
-  .auth-ripple,
-  .auth-mascot {
-    --verdict: var(--ok);
-  }
-
-  /* Dot plus word, the same language as the console's status badges. */
-  .auth-verdict {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 0 18px 0 14px;
-    border: 2px solid transparent;
-    border-radius: 999px;
-    background: #ffffffa6;
-    color: var(--brand-indigo);
-    font-size: 0.85rem;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .auth-verdict[data-verdict="review"],
-  .auth-ripple[data-verdict="review"],
-  .auth-mascot[data-verdict="review"] {
-    --verdict: var(--warn);
-  }
-
-  .auth-verdict[data-verdict="block"],
-  .auth-ripple[data-verdict="block"],
-  .auth-mascot[data-verdict="block"] {
-    --verdict: var(--bad);
-  }
-
-  .auth-verdict > span {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--verdict);
-  }
-
-  .auth-verdict[aria-pressed="true"] {
-    border-color: var(--brand-indigo);
-    background: #ffffff;
-  }
-
-  .auth-verdict:focus-visible {
-    outline: 2px solid var(--brand-indigo);
-    outline-offset: 2px;
-  }
-
-  @media (hover: hover) {
-    .auth-verdict:hover {
-      background: #ffffff;
-    }
-  }
-
-  .auth-ripple[data-verdict] {
-    border-color: var(--verdict);
-    box-shadow:
-      0 0 36px var(--verdict),
-      inset 0 0 36px var(--verdict);
-  }
-
-  .auth-mascot[data-verdict] {
-    filter: drop-shadow(0 26px 30px var(--verdict));
-  }
-
   /* Browser autofill keeps the form's own colours. */
   .auth-sheet input:autofill {
     -webkit-text-fill-color: var(--brand-indigo);
@@ -535,22 +459,7 @@
       scale: 1.8;
     }
 
-    .auth-verdict {
-      transition:
-        background-color 160ms ease,
-        border-color 160ms ease,
-        scale 140ms cubic-bezier(0.23, 1, 0.32, 1);
-    }
-
-    .auth-verdict:active {
-      scale: 0.96;
-    }
-
-    .auth-ripple[data-verdict] {
-      animation: authRipple 800ms cubic-bezier(0.23, 1, 0.32, 1) both;
-    }
-
-    .auth-split[data-flown] .auth-ripple:not([data-verdict]) {
+    .auth-split[data-flown] .auth-ripple {
       animation: authRipple 900ms cubic-bezier(0.23, 1, 0.32, 1) 260ms both;
     }
 
@@ -712,10 +621,6 @@
       font-size: 1.25rem;
     }
 
-    .auth-verdicts {
-      margin-top: 10px;
-    }
-
     .auth-stageTag {
       min-height: 1.6em;
       margin-top: 8px;
@@ -771,11 +676,6 @@
     .auth-caption {
       font-size: clamp(0.98rem, 2.8vw, 1.2rem);
       max-width: 18ch;
-    }
-
-    .auth-verdicts {
-      gap: 6px;
-      margin-top: 10px;
     }
 
     .auth-stageTag {

@@ -89,7 +89,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             </>
           ) : (
             <>
-              Start with boundaries. <strong>Try a decision.</strong>
+              Start with boundaries. <strong>Aegora decides.</strong>
             </>
           )
         }

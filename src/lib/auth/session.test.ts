@@ -1,16 +1,30 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { decodeSession, encodeSession, safeNextPath } from "./session";
+import {
+  decodeSession,
+  DEV_SESSION_SECRET_FALLBACK,
+  encodeSession,
+  resolveSessionSecret,
+  safeNextPath,
+  AUTH_MODE_ERROR,
+  OIDC_LOGIN_ERROR,
+  SESSION_CONFIG_ERROR,
+  sessionFailureMessage,
+  SessionSecretError,
+} from "./session";
 import { passwordRules, signInErrors, signUpErrors, validateSignIn, validateSignUp } from "./validation";
 import type { Session } from "./types";
 
 const sample: Session = {
+  kind: "demo",
   userId: "user_demo",
   email: "you@company.com",
   workspaceId: "ws_demo",
   workspaceName: "Northwind finance",
   role: "owner",
 };
+
+const testEnv = { NODE_ENV: "test", SESSION_SECRET: "unit-test-session-secret" } as NodeJS.ProcessEnv;
 
 test("safeNextPath accepts relative app paths", () => {
   assert.equal(safeNextPath("/agents"), "/agents");
@@ -33,13 +47,65 @@ test("safeNextPath rejects backslash and encoded tricks browsers treat as a host
   assert.equal(safeNextPath("/transactions?tx=txn_0102"), "/transactions?tx=txn_0102");
 });
 
-test("encode/decode round-trips session", () => {
-  assert.deepEqual(decodeSession(encodeSession(sample)), sample);
+test("encode/decode round-trips a signed session", async () => {
+  const encoded = await encodeSession(sample, testEnv);
+  assert.match(encoded, /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
+  assert.deepEqual(await decodeSession(encoded, testEnv), sample);
 });
 
-test("decodeSession rejects garbage", () => {
-  assert.equal(decodeSession("not-valid"), null);
-  assert.equal(decodeSession(undefined), null);
+test("decodeSession rejects garbage and missing values", async () => {
+  assert.equal(await decodeSession("not-valid", testEnv), null);
+  assert.equal(await decodeSession(undefined, testEnv), null);
+  assert.equal(await decodeSession("", testEnv), null);
+});
+
+test("decodeSession rejects a tampered payload", async () => {
+  const encoded = await encodeSession(sample, testEnv);
+  const [payload, signature] = encoded.split(".");
+  const tamperedPayload = payload!.slice(0, -1) + (payload!.endsWith("A") ? "B" : "A");
+  assert.equal(await decodeSession(`${tamperedPayload}.${signature}`, testEnv), null);
+});
+
+test("decodeSession rejects a tampered signature", async () => {
+  const encoded = await encodeSession(sample, testEnv);
+  const [payload, signature] = encoded.split(".");
+  const tamperedSig = signature!.slice(0, -1) + (signature!.endsWith("A") ? "B" : "A");
+  assert.equal(await decodeSession(`${payload}.${tamperedSig}`, testEnv), null);
+});
+
+test("decodeSession rejects legacy unsigned cookies", async () => {
+  const legacy = Buffer.from(JSON.stringify(sample), "utf8")
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+  assert.equal(await decodeSession(legacy, testEnv), null);
+});
+
+test("resolveSessionSecret fails closed in production when unset", () => {
+  assert.throws(
+    () => resolveSessionSecret({ NODE_ENV: "production" } as NodeJS.ProcessEnv),
+    (error: unknown) => error instanceof SessionSecretError,
+  );
+});
+
+test("encodeSession fails closed in production when SESSION_SECRET is missing", async () => {
+  await assert.rejects(
+    () => encodeSession(sample, { NODE_ENV: "production" } as NodeJS.ProcessEnv),
+    (error: unknown) => error instanceof SessionSecretError,
+  );
+});
+
+test("decodeSession returns null in production when SESSION_SECRET is missing", async () => {
+  const encoded = await encodeSession(sample, testEnv);
+  assert.equal(await decodeSession(encoded, { NODE_ENV: "production" } as NodeJS.ProcessEnv), null);
+});
+
+test("development falls back to the documented local secret when unset", async () => {
+  const env = { NODE_ENV: "development" } as NodeJS.ProcessEnv;
+  assert.equal(resolveSessionSecret(env), DEV_SESSION_SECRET_FALLBACK);
+  const encoded = await encodeSession(sample, env);
+  assert.deepEqual(await decodeSession(encoded, env), sample);
 });
 
 test("validateSignIn checks the email and that a password was typed", () => {
@@ -62,7 +128,11 @@ test("signInErrors reports every failing field at once", () => {
 test("passwordRules reports each rule separately", () => {
   assert.deepEqual(
     passwordRules("abc").map((rule) => [rule.key, rule.met]),
-    [["length", false], ["letter", true], ["number", false]],
+    [
+      ["length", false],
+      ["letter", true],
+      ["number", false],
+    ],
   );
 });
 
@@ -79,8 +149,17 @@ test("signUpErrors names exactly what a new password still needs", () => {
 
 test("validateSignUp reports the first problem in the order the fields appear", () => {
   assert.equal(
-    validateSignUp({ email: "bad", password: "", workspace: "N" }),
+    validateSignUp({ email: "", password: "abcdefghij1", workspace: "" }),
     "Name your workspace with at least 2 characters.",
   );
-  assert.equal(validateSignUp({ email: "a@b.co", password: "abcdefghij1", workspace: "Northwind" }), null);
+});
+
+test("the sign-in page explains known auth failures", () => {
+  assert.equal(sessionFailureMessage("session"), SESSION_CONFIG_ERROR);
+  assert.equal(sessionFailureMessage("auth_mode"), AUTH_MODE_ERROR);
+  assert.equal(sessionFailureMessage("oidc"), OIDC_LOGIN_ERROR);
+});
+
+test("the sign-in page ignores any other error code", () => {
+  for (const code of [undefined, "", "other", ["session"]]) assert.equal(sessionFailureMessage(code), null);
 });

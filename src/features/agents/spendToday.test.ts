@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Transaction } from "@/features/transactions/types";
 import { INITIAL_TRANSACTIONS } from "@/features/transactions/mockTransactions";
-import { settledToday } from "./spendToday";
+import { settledToday, spentFor } from "./spendToday";
 
 const tx = (over: Partial<Transaction>): Transaction => ({
   ...INITIAL_TRANSACTIONS[0],
@@ -16,6 +16,21 @@ const tx = (over: Partial<Transaction>): Transaction => ({
 });
 
 const ASK = { agentId: "agt_1", agentName: "Atlas", asset: "USDC", day: "2026-11-30" };
+
+describe("spentFor", () => {
+  const agent = { id: "agt_1", name: "Atlas" };
+
+  it("adds the day's settled payments once they have loaded", () => {
+    const spend = { kind: "ready", transactions: [tx({})], day: "2026-11-30" } as const;
+    assert.equal(spentFor(spend, agent, "USDC"), 2.5);
+  });
+
+  it("is unknown, not zero, while loading, after a failure or without permission", () => {
+    assert.equal(spentFor({ kind: "loading" }, agent, "USDC"), null);
+    assert.equal(spentFor({ kind: "failed" }, agent, "USDC"), null);
+    assert.equal(spentFor(undefined, agent, "USDC"), null);
+  });
+});
 
 describe("settledToday", () => {
   it("adds this agent's settled payments of the day in the same asset", () => {

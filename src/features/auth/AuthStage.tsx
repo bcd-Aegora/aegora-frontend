@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AeriMascot } from "@/components/aeri/AeriMascot";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
-import { stageVoice, VERDICTS, type AuthActivity, type Verdict } from "./stageVoice";
+import { stageVoice, type AuthActivity } from "./stageVoice";
 import type { AuthMode } from "./useAuthFlight";
 
 type AuthStageProps = {
@@ -30,14 +30,18 @@ export function AuthStage({ mode, target, caption, activity = "idle" }: AuthStag
   const gaze = useRef({ x: 0, y: 0, progress: 0 });
   const activityRef = useRef(activity);
   const pulseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => { activityRef.current = activity; }, [activity]);
-  useEffect(() => () => { if (pulseTimer.current) clearTimeout(pulseTimer.current); }, []);
+  useEffect(() => {
+    activityRef.current = activity;
+  }, [activity]);
+  useEffect(
+    () => () => {
+      if (pulseTimer.current) clearTimeout(pulseTimer.current);
+    },
+    [],
+  );
   const reduced = usePrefersReducedMotion();
   const [pulse, setPulse] = useState(false);
-  // A decision belongs to the page it was tried on, so switching starts fresh.
-  const [picked, setPicked] = useState<{ mode: AuthMode; verdict: Verdict } | null>(null);
-  const verdict = picked?.mode === mode ? picked.verdict : null;
-  const voice = stageVoice({ activity, verdict, greeting: pulse });
+  const voice = stageVoice({ activity, greeting: pulse });
 
   const bounce = () => {
     setPulse(true);
@@ -50,8 +54,8 @@ export function AuthStage({ mode, target, caption, activity = "idle" }: AuthStag
     let raf = 0;
     const frame = () => {
       const m = motion.current;
-      gaze.current.x = activityRef.current === "private" ? -2.5 : activityRef.current === "typing" ? -.45 : m.tx / 45;
-      gaze.current.y = activityRef.current === "typing" ? .18 : m.ty / 45;
+      gaze.current.x = activityRef.current === "private" ? -2.5 : activityRef.current === "typing" ? -0.45 : m.tx / 45;
+      gaze.current.y = activityRef.current === "typing" ? 0.18 : m.ty / 45;
       m.ox += (m.tx - m.ox) * 0.15;
       m.oy += (m.ty - m.oy) * 0.15;
       m.tilt += (m.targetTilt - m.tilt) * 0.12;
@@ -67,7 +71,10 @@ export function AuthStage({ mode, target, caption, activity = "idle" }: AuthStag
     };
     document.addEventListener("visibilitychange", sync);
     sync();
-    return () => { cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", sync); };
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener("visibilitychange", sync);
+    };
   }, [reduced]);
 
   const onMove = (event: React.PointerEvent<HTMLElement>) => {
@@ -112,44 +119,21 @@ export function AuthStage({ mode, target, caption, activity = "idle" }: AuthStag
           <div className="scene-dune auth-dune" />
           <div className="scene-water auth-water" />
         </div>
-        {/* Remounts with each new colour or decision, which replays the ripple. */}
-        <span
-          key={`${target}-${verdict}`}
-          className="auth-ripple"
-          data-verdict={verdict ?? undefined}
-          aria-hidden="true"
-        />
-        <button
-          type="button"
-          aria-label="Say hello to AERI"
-          className="auth-mascot"
-          data-verdict={activity === "error" ? undefined : (verdict ?? undefined)}
-          ref={mascotRef}
-          onClick={bounce}
-        >
-          <AeriMascot tone={target === "signup" ? "lilac" : "opal"} mood={voice.mood} pulse={pulse} motion={gaze} renderMode="three" paused={reduced} />
+        {/* Remounts with each colour change, which replays the ripple. */}
+        <span key={target} className="auth-ripple" aria-hidden="true" />
+        <button type="button" aria-label="Say hello to AERI" className="auth-mascot" ref={mascotRef} onClick={bounce}>
+          <AeriMascot
+            tone={target === "signup" ? "lilac" : "opal"}
+            mood={voice.mood}
+            pulse={pulse}
+            motion={gaze}
+            renderMode="three"
+            paused={reduced}
+          />
         </button>
         <div className="auth-stageFooter">
           <p className="auth-caption">{caption}</p>
-          <div className="auth-verdicts" role="group" aria-label="See how AERI shows each decision">
-            {(Object.keys(VERDICTS) as Verdict[]).map((key) => (
-              <button
-                key={key}
-                type="button"
-                className="auth-verdict"
-                data-verdict={key}
-                aria-pressed={verdict === key}
-                onClick={() => {
-                  setPicked(verdict === key ? null : { mode, verdict: key });
-                  bounce();
-                }}
-              >
-                <span aria-hidden="true" />
-                {VERDICTS[key].label}
-              </button>
-            ))}
-          </div>
-          <span className="auth-stageTag" aria-live={verdict ? "polite" : "off"}>
+          <span className="auth-stageTag" aria-live="polite">
             {voice.line}
           </span>
         </div>

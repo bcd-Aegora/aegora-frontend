@@ -5,6 +5,7 @@ export const INITIAL_APPROVALS: readonly ApprovalRequest[] = [
   {
     id: "apr_103",
     transactionId: "txn_0108",
+    agentId: "agt_research",
     agentName: "ResearchBot",
     providerName: "Lumen Reports",
     providerVerified: true,
@@ -23,6 +24,7 @@ export const INITIAL_APPROVALS: readonly ApprovalRequest[] = [
   {
     id: "apr_104",
     transactionId: "txn_0109",
+    agentId: "agt_research",
     agentName: "ResearchBot",
     providerName: "Lumen Reports",
     providerVerified: true,
@@ -41,6 +43,7 @@ export const INITIAL_APPROVALS: readonly ApprovalRequest[] = [
   {
     id: "apr_102",
     transactionId: "txn_0107",
+    agentId: "agt_research",
     agentName: "ResearchBot",
     providerName: "Orbital Search",
     providerVerified: true,
@@ -62,6 +65,7 @@ export const INITIAL_APPROVALS: readonly ApprovalRequest[] = [
   {
     id: "apr_101",
     transactionId: "txn_0103",
+    agentId: "agt_research",
     agentName: "ResearchBot",
     providerName: "Orbital Search",
     providerVerified: true,
@@ -83,6 +87,7 @@ export const INITIAL_APPROVALS: readonly ApprovalRequest[] = [
   {
     id: "apr_100",
     transactionId: "txn_0090",
+    agentId: "agt_research",
     agentName: "ResearchBot",
     providerName: "Lumen Reports",
     providerVerified: true,
@@ -107,6 +112,7 @@ export function createDemoApprovals(now = Date.now()): ApprovalRequest[] {
   const minaRequest: ApprovalRequest = {
     id: "demo_apr_mina_001",
     transactionId: "demo_txn_mina_001",
+    agentId: "agt_mina",
     agentName: "mina",
     providerName: "MarketData",
     providerVerified: true,

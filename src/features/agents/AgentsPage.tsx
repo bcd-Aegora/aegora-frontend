@@ -1,15 +1,19 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ListHeader } from "@/components/ui/ListRow";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Pagination } from "@/components/ui/Pagination";
+import { paginate, rangeLabel } from "@/components/ui/paginationModel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Term } from "@/components/ui/Term";
-import { activeAgentIncident } from "@/features/incidents/incidentRules";
-import { useIncidentsSnapshot } from "@/features/incidents/incidentsStore";
+import { createDemoApprovals } from "@/features/approvals/mockApprovals";
+import { activeAgentIncident, activeWorkspaceIncident } from "@/features/incidents/incidentRules";
+import { reloadIncidents, useIncidentsSnapshot } from "@/features/incidents/incidentsStore";
 import { mapAgentPolicies } from "@/features/policies/mapApiPolicy";
 import { INITIAL_POLICIES } from "@/features/policies/mockPolicies";
 import { mapApiTransactions } from "@/features/transactions/mapTransactions";
@@ -23,12 +27,15 @@ import { mapWithConcurrency } from "@/lib/concurrency";
 import { NoMatchArt } from "./AgentArt";
 import { AgentOverview } from "./AgentOverview";
 import { AGENT_GRID, AgentRow } from "./AgentRow";
-import { AgentTile, type SpendState } from "./AgentTile";
+import { AgentTile } from "./AgentTile";
 import { AgentToolbar } from "./AgentToolbar";
-import { DEFAULT_QUERY, PAGE_SIZE, isNarrowed, listAgents, networksOf, type ListingQuery } from "./agentListing";
+import { DEFAULT_QUERY, PAGE_SIZE, holdOrder, isNarrowed, listAgents, networksOf, type ListingQuery } from "./agentListing";
+import { shortIds } from "./agentLook";
 import { validateAgentName } from "./agentName";
 import { needsRules, rulesStateFrom, type RulesById } from "./agentRules";
+import { summaryFor } from "./agentSummary";
 import { HowItWorks } from "./HowItWorks";
+import { listingFromSearch, listingSearch } from "./listingUrl";
 import { mapApiAgent } from "./mapApiAgent";
 import { INITIAL_AGENTS } from "./mockAgents";
 import {
@@ -38,16 +45,18 @@ import {
   NEW_AGENT_WALLET_PROVIDER,
   NewAgentPanel,
 } from "./NewAgentPanel";
-import { NextStepCard } from "./NextStepCard";
+import { countPending, pendingFor, type PendingState } from "./pendingApprovals";
+import type { SpendState } from "./spendToday";
 import type { Agent, AgentStatus } from "./types";
 import { useAgentLifecycle } from "./useAgentLifecycle";
 import { useAgentView } from "./useAgentView";
+import { rememberListing } from "./useListingHref";
 
 /** How many agents' spending rules are fetched at once. */
 const RULES_CONCURRENCY = 6;
 
 /** How long a freshly created agent's row keeps its highlight ring. */
-const NEW_AGENT_CUE_MS = 2200;
+const NEW_AGENT_CUE_MS = 4200;
 
 const HEADINGS = ["Agent", "Status", "Spending rules", "Last changed"] as const;
 
@@ -75,16 +84,18 @@ function nextId(name: string): string {
 
 function CardSkeleton() {
   return (
-    <li className="glass-thin rounded-[1.35rem] p-4 sm:p-5" aria-hidden="true">
-      <div className="space-y-4 motion-safe:animate-pulse">
-        <div className="flex items-center gap-3">
-          <div className="size-14 rounded-2xl bg-brand-indigo/10" />
+    <li className="glass-thin overflow-hidden rounded-[1.35rem]" aria-hidden="true">
+      <div className="motion-safe:animate-pulse">
+        <div className="flex items-center gap-3 bg-brand-indigo/5 px-4 py-2">
+          <div className="size-13 rounded-2xl bg-brand-indigo/10" />
           <div className="h-4 w-32 rounded bg-brand-indigo/10" />
         </div>
-        <div className="h-8 w-40 rounded bg-brand-indigo/10" />
-        <div className="h-2 rounded-full bg-brand-indigo/10" />
-        <div className="h-14 rounded-xl bg-brand-indigo/10" />
-        <div className="h-11 w-24 rounded-xl bg-brand-indigo/10" />
+        <div className="space-y-2.5 px-4 pt-3 pb-2.5">
+          <div className="h-7 w-40 rounded bg-brand-indigo/10" />
+          <div className="h-2 rounded-full bg-brand-indigo/10" />
+          <div className="h-9 rounded-lg bg-brand-indigo/10" />
+          <div className="h-11 w-24 rounded-xl bg-brand-indigo/10" />
+        </div>
       </div>
     </li>
   );
@@ -120,6 +131,8 @@ export function AgentsPage({
   const canReadRules = can(role, WorkspacePermissions.POLICIES_READ);
   const canWriteRules = can(role, WorkspacePermissions.POLICIES_WRITE);
   const canReadPayments = can(role, WorkspacePermissions.PAYMENTS_READ);
+  const canReadApprovals = can(role, WorkspacePermissions.APPROVALS_READ);
+  const canDecide = can(role, WorkspacePermissions.APPROVALS_DECIDE);
   const [view, setView] = useAgentView();
 
   const [agents, setAgents] = useState<Agent[]>(live ? [] : INITIAL_AGENTS);
@@ -128,13 +141,28 @@ export function AgentsPage({
   const [spend, setSpend] = useState<SpendState | undefined>(
     !canReadPayments ? undefined : live ? { kind: "loading" } : DEMO_SPEND,
   );
+  const [approvalsWaiting, setApprovalsWaiting] = useState<PendingState | undefined>(() =>
+    !canReadApprovals
+      ? undefined
+      : live
+        ? { kind: "loading" }
+        : { kind: "ready", byAgent: countPending(createDemoApprovals()) },
+  );
   const [name, setName] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
-  const [query, setQuery] = useState<ListingQuery>(DEFAULT_QUERY);
-  // How many matching rows are on screen. Any change to the query starts again from one page.
-  const [shown, setShown] = useState(PAGE_SIZE);
+  // The address carries search, filters, sort and page, so coming back shows the same view.
+  const searchParams = useSearchParams();
+  const [opened] = useState(() => listingFromSearch(searchParams.toString()));
+  const [query, setQuery] = useState<ListingQuery>(opened.query);
+  // Any change to the query starts again from the first page.
+  const [page, setPage] = useState(opened.page);
+  const listRef = useRef<HTMLDivElement>(null);
   const [justCreatedId, setJustCreatedId] = useState<string | null>(null);
-  const [nextStep, setNextStep] = useState<{ id: string; name: string } | null>(null);
+  /** The new agent leads the list until it is searched, filtered or sorted. */
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  /** Bumped once all rules have loaded, so the list is ordered again with the full picture. */
+  const [orderStamp, setOrderStamp] = useState(0);
   // The create form is on demand: the list is what people come here for.
   const [creating, setCreating] = useState(false);
   const [creatingBusy, setCreatingBusy] = useState(false);
@@ -147,7 +175,7 @@ export function AgentsPage({
   const agentRowsRef = useRef(new Map<string, ApiAgent>());
   /** Bumped when a load run starts and when it is cleaned up, so late retries can tell they are stale. */
   const runRef = useRef(0);
-  const { incidents } = useIncidentsSnapshot();
+  const { incidents, load: incidentsLoad } = useIncidentsSnapshot();
 
   const lifecycle = useAgentLifecycle({
     api,
@@ -193,6 +221,21 @@ export function AgentsPage({
     [api],
   );
 
+  /** Fetches what is waiting for a person. Never throws, and never holds up the list. */
+  const loadWaiting = useCallback(
+    async (isStale: () => boolean) => {
+      if (isStale()) return;
+      setApprovalsWaiting({ kind: "loading" });
+      try {
+        const rows = await api.listApprovals("PENDING");
+        if (!isStale()) setApprovalsWaiting({ kind: "ready", byAgent: countPending(rows) });
+      } catch {
+        if (!isStale()) setApprovalsWaiting({ kind: "failed" });
+      }
+    },
+    [api],
+  );
+
   useEffect(() => {
     if (!live) return;
     runRef.current += 1;
@@ -212,7 +255,9 @@ export function AgentsPage({
         const wanted = canReadRules ? rows.filter((row) => row.status !== "REVOKED") : [];
         setRules(Object.fromEntries(wanted.map((row) => [row.id, { kind: "loading" as const }])));
         if (canReadPayments) void loadSpend(rows, isStale);
+        if (canReadApprovals) void loadWaiting(isStale);
         await mapWithConcurrency(wanted, RULES_CONCURRENCY, (row) => loadRules(row, isStale));
+        if (!cancelled) setOrderStamp((stamp) => stamp + 1);
       } catch (error) {
         if (!cancelled) {
           setLoadFailure(describeApiError(error, { mode: "loading", subject: "agents" }));
@@ -224,13 +269,32 @@ export function AgentsPage({
       cancelled = true;
       runRef.current += 1;
     };
-  }, [api, live, reloadKey, canReadRules, canReadPayments, loadRules, loadSpend]);
+  }, [
+    api,
+    live,
+    reloadKey,
+    canReadRules,
+    canReadPayments,
+    canReadApprovals,
+    loadRules,
+    loadSpend,
+    loadWaiting,
+  ]);
 
   useEffect(() => {
     if (!justCreatedId) return;
     const timer = setTimeout(() => setJustCreatedId(null), NEW_AGENT_CUE_MS);
     return () => clearTimeout(timer);
   }, [justCreatedId]);
+
+  // State leads and the address follows. Depending on searchParams also repairs the address after
+  // a link back to plain /agents lands on a page that is already showing something else.
+  useEffect(() => {
+    if (window.location.pathname !== "/agents") return;
+    const search = listingSearch(query, page);
+    if (window.location.search !== search) window.history.replaceState(null, "", `/agents${search}`);
+    rememberListing(search);
+  }, [query, page, searchParams]);
 
   const retryRules = (agentId: string) => {
     const row = agentRowsRef.current.get(agentId);
@@ -243,27 +307,47 @@ export function AgentsPage({
     void loadSpend([...agentRowsRef.current.values()], () => runRef.current !== run);
   };
 
+  const retryWaiting = () => {
+    const run = runRef.current;
+    void loadWaiting(() => runRef.current !== run);
+  };
+
   const updateQuery = (patch: Partial<ListingQuery>) => {
+    setPinnedId(null);
     setQuery((current) => ({ ...current, ...patch }));
-    setShown(PAGE_SIZE);
+    setPage(1);
   };
   /** Resets search and filters but keeps the chosen sort: sorting is a preference, not a filter. */
   const clearFilters = () => {
+    setPinnedId(null);
     setQuery((current) => ({ ...DEFAULT_QUERY, sort: current.sort }));
-    setShown(PAGE_SIZE);
+    setPage(1);
   };
 
-  const matches = useMemo(() => listAgents(agents, query, rules), [agents, query, rules]);
-  const visible = matches.slice(0, shown);
+  const frozenIds = useMemo(
+    () =>
+      new Set(agents.filter((agent) => activeAgentIncident(incidents, agent.id) !== null).map((agent) => agent.id)),
+    [agents, incidents],
+  );
+  const repeatedNames = useMemo(() => shortIds(agents), [agents]);
+  // The order is worked out again only for these reasons, so pausing a card does not move it.
+  const orderKey = JSON.stringify([query, orderStamp, incidentsLoad.status === "ready", agents.map((agent) => agent.id)]);
+  const [order, setOrder] = useState<{ key: string; ids: string[] }>({ key: "", ids: [] });
+  if (order.key !== orderKey) {
+    const all = listAgents(agents, { ...DEFAULT_QUERY, sort: query.sort }, rules, frozenIds);
+    setOrder({ key: orderKey, ids: all.map((agent) => agent.id) });
+  }
+  const matches = holdOrder(listAgents(agents, query, rules, frozenIds), order.ids, pinnedId);
+  const paged = paginate(matches, page, PAGE_SIZE);
+  // The "needs rules" filter cannot be judged until every agent's rules have answered.
+  const awaitingRules = query.needsRules && Object.values(rules).some((state) => state.kind === "loading");
+  // A shorter list can leave the chosen page past the end; remember the page that is really shown.
+  // Not while data is missing, or a page restored from the address would be thrown away.
+  if (!loading && agents.length > 0 && !awaitingRules && paged.page !== page) setPage(paged.page);
+  const visible = paged.items;
   const networks = useMemo(() => networksOf(agents), [agents]);
   const narrowed = isNarrowed(query);
-  const remaining = matches.length - visible.length;
   const missingRules = agents.filter((agent) => needsRules(agent, rules)).length;
-  const rulesGap = Object.values(rules).some((state) => state.kind === "loading")
-    ? "loading"
-    : Object.values(rules).some((state) => state.kind === "failed")
-      ? "failed"
-      : null;
 
   const counts = agents.reduce(
     (acc, agent) => {
@@ -272,6 +356,15 @@ export function AgentsPage({
     },
     { ACTIVE: 0, PAUSED: 0, REVOKED: 0 } as Record<AgentStatus, number>,
   );
+  const summary = loading
+    ? null
+    : summaryFor({
+        agents,
+        rules,
+        frozen: frozenIds,
+        freezeUnknown: incidentsLoad.status === "failed",
+        stopped: activeWorkspaceIncident(incidents) !== null,
+      });
 
   // With no agents the form is the whole point of the page, so it opens by itself and cannot be dismissed.
   const emptyFleet = !loading && !loadFailure && agents.length === 0;
@@ -284,16 +377,17 @@ export function AgentsPage({
     newButtonRef.current?.focus();
   };
 
-  /** After creating, show the default view (newest first) and say what to do next. */
+  /** After creating, show the default view with the new agent first, and say what to do next. */
   const finishCreate = (created: Agent) => {
     setAgents((current) => [created, ...current]);
     setRules((current) => (canReadRules ? { ...current, [created.id]: { kind: "none" } } : current));
     setCreating(false);
     setName("");
     setQuery(DEFAULT_QUERY);
-    setShown(PAGE_SIZE);
+    setPage(1);
     setJustCreatedId(created.id);
-    setNextStep({ id: created.id, name: created.name });
+    setPinnedId(created.id);
+    setAnnouncement(`${created.name} created. Next: set its spending rules.`);
   };
 
   const onCreate = async (event: FormEvent<HTMLFormElement>) => {
@@ -342,19 +436,32 @@ export function AgentsPage({
     }
   };
 
+  /** The controls sit below the list, so a new page is brought into view and takes focus. */
+  const goToPage = (next: number) => {
+    setPage(next);
+    listRef.current?.focus({ preventScroll: true });
+    listRef.current?.scrollIntoView({ block: "start" });
+  };
+
   const showGuide = emptyFleet || guideOpen;
   const hasList = agents.length > 0;
 
   /** The same facts and actions, whichever layout draws them. */
   const itemProps = (agent: Agent) => ({
     agent,
+    spend,
+    onRetrySpend: retrySpend,
     rules: rules[agent.id],
-    frozen: activeAgentIncident(incidents, agent.id) !== null,
+    frozen: frozenIds.has(agent.id),
     busy: lifecycle.busyId === agent.id,
     canLifecycle,
     canWriteRules,
     saved: live || INITIAL_AGENTS.some((seed) => seed.id === agent.id),
     highlight: justCreatedId === agent.id,
+    canDecide,
+    arrived: pinnedId === agent.id,
+    shortId: repeatedNames.get(agent.id),
+    waiting: pendingFor(approvalsWaiting, agent.id),
     onSetStatus: (status: AgentStatus) => void lifecycle.setStatus(agent, status),
     onRetryRules: () => retryRules(agent.id),
   });
@@ -366,8 +473,7 @@ export function AgentsPage({
         title="Agents"
         description={
           <>
-            An <Term id="agent" /> is software that can ask to pay. Only active agents can, and only inside their
-            spending rules.
+            An <Term id="agent" /> can ask to pay only while active, and only inside its spending rules.
           </>
         }
         actions={
@@ -394,7 +500,6 @@ export function AgentsPage({
                     closeForm();
                     return;
                   }
-                  setNextStep(null);
                   setCreating(true);
                 }}
               >
@@ -404,6 +509,10 @@ export function AgentsPage({
           </>
         }
       />
+
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
 
       {showGuide ? <HowItWorks id="how-agents-work" /> : null}
 
@@ -427,16 +536,6 @@ export function AgentsPage({
         />
       ) : null}
 
-      {nextStep ? (
-        <NextStepCard
-          agentId={nextStep.id}
-          agentName={nextStep.name}
-          saved={live}
-          canWriteRules={canWriteRules}
-          onDismiss={() => setNextStep(null)}
-        />
-      ) : null}
-
       {!canWrite || !canLifecycle ? (
         <Notice tone="info">
           Your role can view agents but cannot create, pause or revoke them. Switch to Owner to do that.
@@ -454,15 +553,22 @@ export function AgentsPage({
         </Notice>
       ) : null}
 
-      {hasList && !nextStep ? (
-        <AgentOverview
-          active={counts.ACTIVE}
-          total={agents.length}
-          missingRules={missingRules}
-          rulesGap={rulesGap}
-          showingMissing={query.needsRules}
-          onShowMissing={() => updateQuery({ ...DEFAULT_QUERY, sort: query.sort, needsRules: true })}
-        />
+      {incidentsLoad.status === "failed" ? (
+        <Notice tone="warning">
+          <p>Couldn&apos;t check whether any agent is frozen. Frozen labels may be out of date.</p>
+          <Button variant="secondary" className="mt-2" onClick={reloadIncidents}>
+            Retry
+          </Button>
+        </Notice>
+      ) : null}
+
+      {approvalsWaiting?.kind === "failed" ? (
+        <Notice tone="warning">
+          <p>Couldn&apos;t load waiting approvals.</p>
+          <Button variant="secondary" className="mt-2" onClick={retryWaiting}>
+            Retry
+          </Button>
+        </Notice>
       ) : null}
 
       {hasList ? (
@@ -477,10 +583,19 @@ export function AgentsPage({
           onClear={clearFilters}
           view={view}
           onViewChange={setView}
+          summary={
+            summary ? (
+              <AgentOverview
+                summary={summary}
+                showingMissing={query.needsRules}
+                onShowMissing={() => updateQuery({ ...DEFAULT_QUERY, sort: query.sort, needsRules: true })}
+              />
+            ) : null
+          }
         />
       ) : null}
 
-      {loading && !hasList ? (
+      {(loading && !hasList) || (awaitingRules && visible.length === 0) ? (
         <div role="status" aria-live="polite">
           <span className="sr-only">Loading agents from API…</span>
           <ul className={view === "cards" ? CARD_GRID : "space-y-2"}>
@@ -501,14 +616,14 @@ export function AgentsPage({
           }
         />
       ) : (
-        <div>
+        <div ref={listRef} role="region" aria-label="Agent list" tabIndex={-1} className="scroll-mt-40 rounded-[1.35rem] md:scroll-mt-24">
           <p role="status" className="sr-only">
-            Showing {visible.length} of {matches.length} agents
+            Showing {rangeLabel(paged)} of {paged.total} agents
           </p>
           {view === "cards" ? (
             <ul className={CARD_GRID} aria-busy={loading}>
               {visible.map((agent) => (
-                <AgentTile key={agent.id} {...itemProps(agent)} spend={spend} onRetrySpend={retrySpend} />
+                <AgentTile key={agent.id} {...itemProps(agent)} />
               ))}
             </ul>
           ) : (
@@ -524,14 +639,12 @@ export function AgentsPage({
         </div>
       )}
 
-      {remaining > 0 && !loading ? (
-        <div className="flex flex-col items-center gap-2">
+      {paged.pageCount > 1 && !loading ? (
+        <div className="flex flex-col items-center gap-3 sm:flex-row sm:flex-wrap sm:justify-between">
           <p className="text-sm text-brand-muted tabular-nums">
-            Showing {visible.length} of {matches.length}
+            Showing {rangeLabel(paged)} of {paged.total} agents
           </p>
-          <Button variant="secondary" onClick={() => setShown((count) => count + PAGE_SIZE)}>
-            Show {Math.min(PAGE_SIZE, remaining)} more
-          </Button>
+          <Pagination page={paged.page} pageCount={paged.pageCount} onChange={goToPage} label="Agent pages" />
         </div>
       ) : null}
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DEFAULT_QUERY, isNarrowed, listApprovals } from "./approvalListing";
+import { DEFAULT_QUERY, forAgent, isNarrowed, listApprovals } from "./approvalListing";
 import type { ApprovalRequest } from "./types";
 
 const make = (id: string, over: Partial<ApprovalRequest>): ApprovalRequest => ({
@@ -61,4 +61,11 @@ test("does not mutate its input and reports narrowing", () => {
   assert.equal(isNarrowed(DEFAULT_QUERY), false);
   assert.equal(isNarrowed({ ...DEFAULT_QUERY, search: "x" }), true);
   assert.equal(isNarrowed({ ...DEFAULT_QUERY, sort: "EXPIRY" }), false);
+});
+
+test("forAgent keeps one agent's rows, and everything when no agent is asked for", () => {
+  const mixed = [make("x", { agentId: "agt_1" }), make("y", { agentId: "agt_2" }), make("z", {})];
+  assert.equal(forAgent(mixed, "agt_2").map((entry) => entry.id).join(), "y");
+  assert.equal(forAgent(mixed).length, 3);
+  assert.equal(forAgent(mixed, "missing").length, 0);
 });

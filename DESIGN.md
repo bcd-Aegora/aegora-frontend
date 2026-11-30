@@ -48,7 +48,7 @@ Agents, Policies, Approvals and the Service catalog share one set of primitives 
 | `icons` | `SearchIcon`, `SortIcon`, `NetworkIcon`, `CategoryIcon`: one 16px grid, 1.8 stroke |
 | `ListHeader`, `ROW_SURFACE`, `ROW_INTERACTIVE` | Column headings and the row surface; the page supplies only its grid template |
 | `Drawer` | Right-side detail panel on native `<dialog>`; one eased entrance, honours reduced motion |
-| `FigureStrip` | Quiet one-line counts above a list; no big stat cards. Shown only when the list has rows. Used on the catalog and Policies in place of the dark `HeroSummary` panel |
+| `FigureStrip` | Quiet one-line counts above a list; no big stat cards. Shown only when the list has rows. Used on the catalog in place of the dark `HeroSummary` panel. Skip it when the filter chips already carry the counts, as on Spending rules |
 | `Monogram` | Initial tile for a provider or agent, always beside its name |
 | `StatusBadge` | The only status language: dot plus word in a chip. Do not invent dot-only or colour-only variants |
 
@@ -89,7 +89,8 @@ The console has no dark indigo panel. Summary blocks (Payments, Audit, Provider)
 ### Sidebar and responsive navigation
 
 - **768px and wider:** a collapsible left rail (15.5rem, or 4.5rem icon-only). Collapsed items show a flyout label, and `[` toggles it. Between 768 and 1023px it starts collapsed so content keeps room; a choice saved with the toggle always wins.
-- **Under 768px:** the rail becomes a horizontal bar under the header. Items are 44px tall, the row keeps the current page centred in view, and its edges fade to show it scrolls.
+- **Under 768px:** the rail becomes a horizontal bar under the header. Items are 44px tall, the row keeps the current page centred in view, and its edges fade to show it scrolls. The header is only those two rows: the signed-in address moves into the role menu.
+- **Under 640px:** the demo banner shortens to one line ("Demo session · No settlement."), because the sticky header is positioned by the banner's one-line height.
 - **Under 520px:** the header shows only the brand mark, the "Jump to" button is icon-only (with an accessible name), and the workspace name is hidden, so the role switcher and Sign out always fit.
 - Test navigation at 360, 390, 480, 768 and 1024px, including a late item such as Settings.
 
@@ -116,9 +117,19 @@ The console has no dark indigo panel. Summary blocks (Payments, Audit, Provider)
 
 ## Agents
 
-The path is create, set spending rules, first request, and every surface says which step comes next. The list has two views, switched with `ViewSwitch` and remembered in the browser. Cards (the default) lead with what settled today against the daily budget, then the per-payment limits; an agent without rules shows a flat amber panel with the one action, and paused or revoked cards sit on the muted surface. List is one compact row per agent for scanning many. Both show the same status, rules and actions. Each agent keeps one flat tint on its `Monogram` (`tintFor(id)`): identity only, never status. "Settled today" is display arithmetic over settled payments; never present it as the remaining budget, because the backend also counts held money. Its summary is one sentence plus how many agents have no rules; "unknown" rules are never counted as missing. Pause and resume are on the row; revoke lives only on the agent page, beside pause and freeze, with the difference written out. A new agent links straight to its own rules (`/policies?agent=<id>`), and that drawer links back.
+The path is create, set spending rules, first request, and every surface says which step comes next. The list has two views, switched with `ViewSwitch` and remembered in the browser. Cards (the default) are calm ID cards: a flat header band with the agent's emblem, name and badges, then every money fact on the front. A footer holds network and last-changed date beside the one state action; the whole card opens the agent, so there is no separate "Open" control. "New agent" is the page's only solid button: "Set spending rules" on cards is outlined. A healthy agent's band takes its emblem tint; needs rules is amber, paused slate, frozen rose, revoked grey, and words always say the same thing. This is the one place cards carry a coloured band; side borders stay banned. List is one compact row per agent with the same status, limits, today's settled amount and its 80% warning, waiting approvals and actions. "Settled today" is display arithmetic over settled payments; never present it as the remaining budget, because the backend also counts held money.
 
-Spot illustrations (`features/agents/AgentArt.tsx`) share one 120×88 frame, 2px indigo line and flat brand tints, and never draw AERI. Use them where they explain a step (the guide, the setup card, the create form, no-match); at most one explanatory block per screen carries art, apart from the three-step guide.
+The default order is needs attention first (frozen, needs rules, paused), and it holds still while someone acts on a card. Both views show 12 agents to a page, with `Pagination` below the list when there is more than one page; search, filter, sort and creating an agent return to page 1, and changing page moves focus and scroll to the top of the list. Search, filters, sort and page live in the address, and "All agents" on an agent page returns to the last view. The filter bar is two rows: search and status chips, then the one-line summary beside sort and view; on phones everything except search and the summary sits behind "Filters", which counts what is applied. The summary appears only when something needs attention; "unknown" rules are never counted as missing. Waiting approvals show on the item with a link to that agent's queue (`/approvals?agent=<id>`). Pause and resume are on the item; revoke lives only on the agent page, beside pause and freeze, with the difference written out. A new agent slides in first, rings twice and links straight to its own rules (`/policies?agent=<id>`), and that drawer links back.
+
+Emblems (`features/agents/AgentEmblem.tsx`) are six flat geometric shapes in brand tints, derived from the agent ID: identity only, never status, rank or rarity, and never faces. Spot illustrations (`features/agents/AgentArt.tsx`) share one 120×88 frame, 2px indigo line and flat brand tints, and never draw AERI. Use them where they explain a step (the guide, the setup card, the create form, no-match); at most one explanatory block per screen carries art, apart from the three-step guide.
+
+## Spending rules
+
+The page is named "Spending rules" (the URL stays `/policies`; a saved change is a "policy version"). A compact header keeps agents near the top; there is no counts strip. The list sorts agents that need attention first. A row carries one status badge, the version and network, and the three limits with their asset; an agent without rules says so and offers "Set rules", which opens straight into the form.
+
+The drawer reads top to bottom: agent and version, the one action, where a single payment lands, the remaining rules, then folded detail. Why a person cannot edit is stated exactly: "revoked" and "your role" are different messages. Publishing is always two steps, enter limits then review (current and new amounts, asset, network, where payments land, rules carried over, when it takes effect). The browser checks amount format and decides only whether the payment-limit strip can be drawn; it never decides whether limits are acceptable.
+
+The review reads the carried rules from the request that will be sent, including those the rest of the panel does not show (monthly budget, both provider lists, every asset and network, start date). While a publish is in flight the drawer stays open. "The active version is unchanged" appears only when the API refused the publish; after a timeout, lost connection or server error the form closes, the rules reload, and the message says the outcome is unconfirmed. A row someone has just acted on stays listed even if sorting moves it past the page.
 
 ## Sign in and sign up
 
@@ -126,7 +137,7 @@ One frame, two tones, joined by a two-option indigo switch. Colours come from br
 
 Switching is a signature transition: the stage floods the frame (520ms), AERI spins once and changes colour while the new sky blooms behind it, then the stage drains to the opposite side and the new form rises in row by row. The route changes while the form is covered. Phones, tablets and reduced motion skip the flood. Workspace name and email carry across the switch; the password never does.
 
-The stage carries a live decision demo: Allow, Review and Block as dot plus word. Choosing one changes AERI's face and ribbon, throws a ring in that decision's colour and explains the outcome in one line. It is illustration only, and a form error always outranks it. On laptop-height screens (the `short` variant) the introduction line gives way so both buttons stay in view.
+The stage carries AERI and a short line that reacts to form focus, password visibility, errors, and a tap on the mascot. A form error always outranks play.
 
 ## Motion and access
 

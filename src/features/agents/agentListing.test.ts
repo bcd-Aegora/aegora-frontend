@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { DEFAULT_QUERY, PAGE_SIZE, isNarrowed, listAgents, networksOf, type ListingQuery } from "./agentListing";
+import {
+  DEFAULT_QUERY,
+  PAGE_SIZE,
+  activeFilters,
+  attentionRank,
+  holdOrder,
+  isNarrowed,
+  listAgents,
+  networksOf,
+  type ListingQuery,
+} from "./agentListing";
 import type { RulesById } from "./agentRules";
 import type { Agent } from "./types";
 
@@ -26,8 +36,8 @@ const q = (over: Partial<ListingQuery>): ListingQuery => ({ ...DEFAULT_QUERY, ..
 const names = (list: Agent[]) => list.map((a) => a.name);
 
 describe("listAgents", () => {
-  it("defaults to most recently changed first", () => {
-    assert.deepEqual(names(listAgents(FLEET, DEFAULT_QUERY)), ["Alpha", "Delta", "bravo", "Charlie"]);
+  it("sorts by most recently changed when asked", () => {
+    assert.deepEqual(names(listAgents(FLEET, q({ sort: "recent" }))), ["Alpha", "Delta", "bravo", "Charlie"]);
   });
 
   it("sorts by name A-Z ignoring case, and Z-A", () => {
@@ -73,7 +83,7 @@ describe("listAgents", () => {
 
   it("tolerates an invalid updatedAt by sorting it last", () => {
     const list = [agent({ id: "agt_x", name: "Broken", updatedAt: "not a date" }), ...FLEET];
-    assert.equal(listAgents(list, DEFAULT_QUERY).at(-1)?.name, "Broken");
+    assert.equal(listAgents(list, q({ sort: "recent" })).at(-1)?.name, "Broken");
   });
 });
 
@@ -112,8 +122,10 @@ describe("needs spending rules", () => {
     assert.deepEqual(names(listAgents(FLEET, q({ needsRules: true, sort: "name-asc" }), rules)), ["Alpha", "bravo"]);
   });
 
-  it("sorts agents that need rules first, then by name", () => {
-    assert.deepEqual(names(listAgents(FLEET, q({ sort: "setup" }), rules)), ["Alpha", "bravo", "Charlie", "Delta"]);
+  it("sorts by attention by default: needs rules, paused, ready, revoked", () => {
+    assert.equal(DEFAULT_QUERY.sort, "attention");
+    // bravo needs rules; Alpha is paused and also needs rules, so it ranks with them and is newer.
+    assert.deepEqual(names(listAgents(FLEET, DEFAULT_QUERY, rules)), ["Alpha", "bravo", "Delta", "Charlie"]);
   });
 
   it("counts as narrowing the list", () => {
@@ -121,6 +133,51 @@ describe("needs spending rules", () => {
   });
 });
 
+describe("attention order", () => {
+  const frozen = new Set(["agt_d"]);
+
+  it("puts frozen first and revoked last", () => {
+    assert.deepEqual(names(listAgents(FLEET, DEFAULT_QUERY, {}, frozen)), ["Delta", "Alpha", "bravo", "Charlie"]);
+  });
+
+  it("ranks frozen, needs rules, paused, ready, revoked", () => {
+    const [bravo, alpha, charlie, delta] = FLEET;
+    assert.equal(attentionRank(delta, {}, frozen), 0);
+    assert.equal(attentionRank(bravo, { agt_b: { kind: "none" } }, frozen), 1);
+    assert.equal(attentionRank(alpha, {}, frozen), 2);
+    assert.equal(attentionRank(bravo, {}, frozen), 3);
+    assert.equal(attentionRank(charlie, {}, new Set(["agt_c"])), 4);
+  });
+});
+
+describe("holdOrder", () => {
+  const ids = (list: Agent[]) => list.map((a) => a.id);
+  const [bravo, alpha, charlie, delta] = FLEET;
+
+  it("keeps the remembered order whatever order the matches arrive in", () => {
+    assert.deepEqual(ids(holdOrder([bravo, alpha, delta], ["agt_d", "agt_b", "agt_a"])), ["agt_d", "agt_b", "agt_a"]);
+  });
+
+  it("puts the pinned agent first, then agents it has not seen", () => {
+    assert.deepEqual(ids(holdOrder([alpha, charlie, delta], ["agt_a", "agt_d"], "agt_d")), ["agt_d", "agt_c", "agt_a"]);
+  });
+});
+
+describe("activeFilters", () => {
+  it("is zero for the default view, and search and sort do not count", () => {
+    assert.equal(activeFilters(DEFAULT_QUERY), 0);
+    assert.equal(activeFilters({ ...DEFAULT_QUERY, search: "bot", sort: "recent" }), 0);
+  });
+
+  it("counts status, network and needs rules separately", () => {
+    assert.equal(activeFilters({ ...DEFAULT_QUERY, status: "PAUSED" }), 1);
+    assert.equal(
+      activeFilters({ ...DEFAULT_QUERY, status: "ACTIVE", network: "Base Sepolia", needsRules: true }),
+      3,
+    );
+  });
+});
+
 describe("PAGE_SIZE", () => {
-  it("fills whole rows of two or three cards", () => assert.equal(PAGE_SIZE, 24));
+  it("fills whole rows of two, three or four cards", () => assert.equal(PAGE_SIZE, 12));
 });

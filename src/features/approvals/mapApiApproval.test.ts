@@ -39,3 +39,7 @@ test("without lookups the ids are shown, never blank", () => {
   assert.equal(m.providerName, "acme_snapshot");
   assert.equal(m.providerVerified, false);
 });
+
+test("keeps the agent id, so a queue can be filtered to one agent", () => {
+  assert.equal(mapApiApproval(row).agentId, "agent_1");
+});

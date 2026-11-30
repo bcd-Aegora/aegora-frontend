@@ -10,6 +10,8 @@ import type { SessionRole } from "@/lib/auth/types";
 
 type Props = {
   role: SessionRole;
+  /** Who is signed in. Shown in the menu, which is where a phone user finds it. */
+  email: string;
 };
 
 /** The role's initial on its accent colour. Decorative: the role name is always beside it. */
@@ -38,7 +40,7 @@ const OPTIONS = SESSION_ROLES.map((value) => ({
  * Builds FormData explicitly: native form `requestSubmit()` was reaching the
  * server action with an empty body, so the role never changed.
  */
-export function DemoRoleSwitcher({ role }: Props) {
+export function DemoRoleSwitcher({ role, email }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -50,7 +52,7 @@ export function DemoRoleSwitcher({ role }: Props) {
       align="right"
       icon={<RoleMark role={role} small />}
       heading="Switch role"
-      footnote="Demo only"
+      footnote={`Signed in as ${email} · Demo only`}
       busyLabel={pending ? "Switching…" : undefined}
       value={role}
       options={OPTIONS}
