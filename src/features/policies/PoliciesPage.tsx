@@ -1,8 +1,8 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Button, EmptyState, FigureStrip, Notice, PageHeader, StatusBadge, Term } from "@/components/ui";
+import { Button, ButtonLink, EmptyState, Notice, PageHeader, StatusBadge, Term } from "@/components/ui";
 import { ApiClient } from "@/lib/api/client";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
 import type { ApiAgent, ApiPolicyRules } from "@/lib/api/types";
@@ -20,7 +20,7 @@ import {
 } from "./mapApiPolicy";
 import { INITIAL_POLICIES } from "./mockPolicies";
 import { PolicyDrawer, type DrawerFeedback } from "./PolicyDrawer";
-import { PolicyTable } from "./PolicyTable";
+import { PolicyTable, PolicyTableSkeleton } from "./PolicyTable";
 import { PolicyToolbar } from "./PolicyToolbar";
 import {
   applyDraft,
@@ -213,11 +213,15 @@ export function PoliciesPage({
       draft.perTxMax !== baseline.perTxMax ||
       draft.approvalThreshold !== baseline.approvalThreshold);
 
-  const openDrawer = (policy: AgentPolicy, trigger: HTMLElement) => {
+  const openDrawer = (policy: AgentPolicy, trigger: HTMLElement, options?: { edit: boolean }) => {
     triggerRef.current = trigger;
-    setEditing(false);
-    setErrors({});
-    setFeedback(null);
+    if (options?.edit) {
+      startEdit(policy);
+    } else {
+      setEditing(false);
+      setErrors({});
+      setFeedback(null);
+    }
     setOpenId(policy.agentId);
   };
 
@@ -251,11 +255,16 @@ export function PoliciesPage({
     setEditing(true);
   };
 
-  const publish = async (event: FormEvent<HTMLFormElement>, policy: AgentPolicy) => {
-    event.preventDefault();
+  const validateDraft = () => {
     const found = validate(draft);
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    return Object.keys(found).length === 0;
+  };
+
+  const publish = async (policy: AgentPolicy) => {
+    if (!validateDraft()) return;
+    // A message from an earlier attempt must not read as the result of this one.
+    setFeedback(null);
 
     const latest = policy.versions[0];
     const isFirst = latest.version === 0;
@@ -332,16 +341,16 @@ export function PoliciesPage({
       : null;
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-5">
       <PageHeader
-        title="Policies"
+        compact
+        title="Spending rules"
         description={
           <>
-            A <Term id="policy" /> is the spending rules for one agent. Every change is saved as a new{" "}
-            <Term id="policy-version" />, never edited in place.
+            Set what each agent can spend and when a person has to review. Every change is saved as a new{" "}
+            <Term id="policy-version">policy version</Term>.
           </>
         }
-        next="Check the strip to see where a payment lands, then publish a new version if a limit is wrong."
         eyebrow={
           <StatusBadge tone={live ? "success" : "neutral"}>
             {live ? "Live API" : "Demo data · changes are not saved"}
@@ -349,25 +358,14 @@ export function PoliciesPage({
         }
       />
 
-      {!loading && policies.length > 0 ? (
-        <FigureStrip
-          items={[
-            { label: "Policies", value: policies.length },
-            { label: "Active agents", value: counts.ACTIVE },
-            { label: "Paused", value: counts.PAUSED },
-            { label: "Need attention", value: attentionCount },
-          ]}
-        />
-      ) : null}
-
-      <div className="min-h-5" aria-live="polite">
+      {/* Always mounted so messages are announced. */}
+      <div className="space-y-3" aria-live="polite">
         {!canWrite ? (
           <Notice tone="warning">
-            Your current demo role can view policies but cannot publish new versions. Switch to Owner
-            or Finance admin. The API still rejects unauthorized writes.
+            Your current demo role can view spending rules but cannot change them. Switch to Owner or
+            Finance admin. The API still rejects unauthorized writes.
           </Notice>
         ) : null}
-        {loading ? <Notice tone="info">Loading agents from API…</Notice> : null}
         {loadedMessage ? <p className="sr-only">{loadedMessage}</p> : null}
         {feedback && !openPolicy ? <Notice tone={feedback.tone}>{feedback.text}</Notice> : null}
         {loadFailure && !loading ? (
@@ -381,11 +379,6 @@ export function PoliciesPage({
           </Notice>
         ) : null}
       </div>
-
-      {/* Outside the live region: it changes once per agent and must not be announced each time. */}
-      {!loading && stillLoading > 0 ? (
-        <Notice tone="info">Loading policies… {stillLoading} left.</Notice>
-      ) : null}
 
       {policies.length > 0 ? (
         <PolicyToolbar
@@ -401,18 +394,26 @@ export function PoliciesPage({
 
       {policies.length > 0 && (narrowed || matches.length > PAGE_SIZE) ? (
         <p role="status" className="-mt-2 text-sm text-brand-muted">
-          Showing {visible.length} of {matches.length} {matches.length === 1 ? "policy" : "policies"}.
+          Showing {visible.length} of {matches.length} {matches.length === 1 ? "agent" : "agents"}.
         </p>
       ) : null}
 
-      {loadFailure && !loading && policies.length === 0 ? null : policies.length === 0 && !loading ? (
+      {/* Not a live region: it changes once per agent and must not be announced each time. */}
+      {!loading && stillLoading > 0 ? (
+        <p className="-mt-2 text-sm text-brand-muted">Loading spending rules… {stillLoading} left.</p>
+      ) : null}
+
+      {loading ? (
+        <PolicyTableSkeleton />
+      ) : loadFailure && policies.length === 0 ? null : policies.length === 0 ? (
         <EmptyState
-          title="No policies yet"
-          description="Create an agent first, then set its limits here."
+          title="No agents yet"
+          description="Create an agent first, then set its spending rules here."
+          action={<ButtonLink href="/agents">Go to agents</ButtonLink>}
         />
-      ) : visible.length === 0 && policies.length > 0 ? (
+      ) : visible.length === 0 ? (
         <EmptyState
-          title="No policies match"
+          title="No agents match"
           description="Try another status or search, or clear the filters."
           action={
             <Button variant="secondary" onClick={clearFilters}>
@@ -444,6 +445,7 @@ export function PoliciesPage({
           policy={openPolicy}
           state={rowLoad[openPolicy.agentId]}
           canWrite={canWrite}
+          live={live}
           busy={busyId === openPolicy.agentId}
           editing={editing}
           draft={draft}
@@ -453,7 +455,8 @@ export function PoliciesPage({
           onStartEdit={() => startEdit(openPolicy)}
           onCancelEdit={() => setEditing(false)}
           onDraftChange={setDraft}
-          onPublish={(event) => void publish(event, openPolicy)}
+          onValidate={validateDraft}
+          onPublish={() => void publish(openPolicy)}
           onRetry={() => retryRow(openPolicy.agentId)}
           onClose={closeDrawer}
         />

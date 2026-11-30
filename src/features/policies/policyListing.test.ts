@@ -8,6 +8,7 @@ import {
   needsAttention,
   parseOpenAgent,
   parseQuery,
+  rowStatus,
   toSearchString,
   type ListingQuery,
   type RowLoad,
@@ -111,8 +112,12 @@ describe("needsAttention", () => {
 });
 
 describe("listPolicies sorting", () => {
-  it("defaults to most recently published; policy-less rows go last, by name", () => {
-    assert.deepEqual(names(listPolicies(FLEET, DEFAULT_QUERY)), ["alpha", "echo", "bravo", "charlie", "delta"]);
+  it("defaults to needs attention first", () => {
+    assert.deepEqual(names(listPolicies(FLEET, DEFAULT_QUERY)), ["alpha", "delta", "bravo", "charlie", "echo"]);
+  });
+
+  it("sorts by most recently published; policy-less rows go last, by name", () => {
+    assert.deepEqual(names(listPolicies(FLEET, q({ sort: "recent" }))), ["alpha", "echo", "bravo", "charlie", "delta"]);
   });
 
   it("sorts by name A-Z and Z-A", () => {
@@ -130,7 +135,7 @@ describe("listPolicies sorting", () => {
 
   it("treats an unparseable publish date as oldest instead of breaking the order", () => {
     const broken = policy("zulu", {}, { publishedAt: "not-a-date" });
-    assert.deepEqual(names(listPolicies([broken, ...FLEET], DEFAULT_QUERY)).slice(0, 3), ["alpha", "echo", "bravo"]);
+    assert.deepEqual(names(listPolicies([broken, ...FLEET], q({ sort: "recent" }))).slice(0, 3), ["alpha", "echo", "bravo"]);
   });
 });
 
@@ -153,7 +158,7 @@ describe("listPolicies filtering", () => {
   });
 
   it("combines status and search", () => {
-    assert.deepEqual(names(listPolicies(FLEET, q({ status: "ACTIVE", search: "e" }))), ["echo", "delta"]);
+    assert.deepEqual(names(listPolicies(FLEET, q({ status: "ACTIVE", search: "e" }))), ["delta", "echo"]);
   });
 });
 
@@ -235,9 +240,24 @@ describe("URL state", () => {
   });
 
   it("round-trips through URLSearchParams", () => {
-    const query: ListingQuery = { search: "x&y=z", status: "ACTIVE", attention: true, sort: "attention" };
+    const query: ListingQuery = { search: "x&y=z", status: "ACTIVE", attention: true, sort: "recent" };
     const url = new URLSearchParams(toSearchString(query, "agt_9"));
     assert.deepEqual(parseQuery(url), query);
     assert.equal(parseOpenAgent(url), "agt_9");
+  });
+});
+
+describe("rowStatus", () => {
+  const failed: RowLoad = {
+    agt_x: { kind: "failed", failure: { tone: "danger", text: "x", retryable: true } as never },
+  };
+
+  it("gives one status per row: load state first, then the agent, then missing rules", () => {
+    assert.deepEqual(rowStatus(policy("x"), { kind: "loading" }), { tone: "neutral", label: "Loading" });
+    assert.deepEqual(rowStatus(policy("x"), failed.agt_x), { tone: "danger", label: "Couldn't load" });
+    assert.deepEqual(rowStatus(noPolicy("x", { agentStatus: "REVOKED" }), undefined), { tone: "danger", label: "Revoked" });
+    assert.deepEqual(rowStatus(noPolicy("x", { agentStatus: "PAUSED" }), undefined), { tone: "warning", label: "Paused" });
+    assert.deepEqual(rowStatus(noPolicy("x"), undefined), { tone: "warning", label: "No rules" });
+    assert.deepEqual(rowStatus(policy("x"), undefined), { tone: "success", label: "Active" });
   });
 });

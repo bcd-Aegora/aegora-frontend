@@ -1,152 +1,111 @@
-import { Button, Monogram, ROW_INTERACTIVE, ROW_SURFACE, StatusBadge, type StatusTone } from "@/components/ui";
-import { useRef, type ReactNode } from "react";
-import { hasPolicy, type RowState } from "./policyListing";
+import { Button, Monogram, ROW_INTERACTIVE, ROW_SURFACE, StatusBadge } from "@/components/ui";
+import { shortHash } from "@/lib/format";
+import { useRef } from "react";
+import { hasPolicy, rowStatus, type RowState } from "./policyListing";
+import { LIMITS } from "./policyReview";
 import type { AgentPolicy } from "./types";
 
-/** Eight columns on desktop; on mobile the row stacks and the limit cells are hidden. */
+/** Six columns on desktop; on mobile the row stacks and the three limits sit side by side. */
 export const POLICY_GRID =
-  "md:grid md:grid-cols-[minmax(0,2.8fr)_minmax(5.5rem,auto)_minmax(6.5rem,auto)_repeat(3,minmax(0,1fr))_minmax(7rem,auto)_auto] md:items-center md:gap-4";
-
-const AGENT_TONE: Record<AgentPolicy["agentStatus"], StatusTone> = {
-  ACTIVE: "success",
-  PAUSED: "warning",
-  REVOKED: "danger",
-};
-const AGENT_LABEL: Record<AgentPolicy["agentStatus"], string> = {
-  ACTIVE: "Active",
-  PAUSED: "Paused",
-  REVOKED: "Revoked",
-};
+  "md:grid md:grid-cols-[minmax(0,2.2fr)_minmax(8.5rem,1.1fr)_repeat(3,minmax(0,1fr))_minmax(6.5rem,auto)] md:items-center md:gap-4";
 
 type Props = {
   policy: AgentPolicy;
   state: RowState | undefined;
   /** UX only; the backend still enforces policies:write. */
   canWrite: boolean;
-  onOpen: (policy: AgentPolicy, trigger: HTMLElement) => void;
+  /** `edit` opens straight into the form, for an agent that has no rules yet. */
+  onOpen: (policy: AgentPolicy, trigger: HTMLElement, options?: { edit: boolean }) => void;
   onRetry: (agentId: string) => void;
 };
 
-function Money({ label, value, asset, network }: { label: string; value: string; asset: string; network: string }) {
-  return (
-    <div className="hidden md:block">
-      <p className="text-sm font-semibold tabular-nums">
-        <span className="sr-only">{label}: </span>
-        {value} {asset}
-      </p>
-      <p className="text-xs text-brand-muted">{network}</p>
-    </div>
-  );
-}
-
-/** One agent's policy summary. The button is the single keyboard stop; a click on the row does the same. */
+/** One agent's spending rules. The button is the single keyboard stop; a click on the row does the same. */
 export function PolicyRow({ policy, state, canWrite, onOpen, onRetry }: Props) {
   const current = policy.versions[0];
-  const resolved = state === undefined;
-  const real = resolved && hasPolicy(policy);
-  const editable = canWrite && policy.agentStatus !== "REVOKED";
+  const loading = state?.kind === "loading";
+  const failed = state?.kind === "failed";
+  const real = state === undefined && hasPolicy(policy);
+  const canSetRules = state === undefined && !real && canWrite && policy.agentStatus !== "REVOKED";
+  const status = rowStatus(policy, state);
+  const actionLabel = failed ? "Retry" : canSetRules ? "Set rules" : "View";
   /* The action button is the focus target, so a drawer that closes can return focus to it. */
   const actionRef = useRef<HTMLButtonElement>(null);
 
-  let version: ReactNode;
-  if (state?.kind === "loading") {
-    version = <span className="text-sm text-brand-muted">Loading…</span>;
-  } else if (state?.kind === "failed") {
-    version = <StatusBadge tone="danger">Couldn&apos;t load</StatusBadge>;
-  } else if (!real) {
-    version = <StatusBadge tone="warning">No policy</StatusBadge>;
-  } else {
-    version = (
-      <StatusBadge tone={current.status === "ACTIVE" ? "success" : "neutral"}>
-        {`v${current.version} ${current.status === "ACTIVE" ? "active" : "retired"}`}
-      </StatusBadge>
-    );
-  }
-
-  const actionLabel =
-    state?.kind === "failed" ? "Retry" : !real ? (editable ? "Publish first policy" : "View") : "Review";
+  const open = (trigger: HTMLElement) => onOpen(policy, trigger, { edit: canSetRules });
 
   return (
     <li
-      aria-busy={state?.kind === "loading"}
+      aria-busy={loading}
       onClick={(event) => {
-        if (state?.kind === "loading" || state?.kind === "failed") return;
+        if (state) return;
         if ((event.target as HTMLElement).closest("button")) return;
-        const trigger = actionRef.current;
-        if (!trigger) return;
-        onOpen(policy, trigger);
+        if (actionRef.current) open(actionRef.current);
       }}
       className={`${ROW_SURFACE} ${state ? "" : ROW_INTERACTIVE} ${POLICY_GRID}`}
     >
       <div className="flex min-w-0 items-center gap-3">
         <Monogram name={policy.agentName} />
         <div className="min-w-0">
-          <p className="truncate font-semibold tracking-tight">{policy.agentName}</p>
-          <p className="truncate font-mono text-xs text-brand-muted">{policy.agentId}</p>
+          <p className="truncate font-semibold tracking-tight" title={policy.agentName}>
+            {policy.agentName}
+          </p>
+          {/* Both ends of the ID: agents often share a name, and their IDs often share a prefix. */}
+          <p className="truncate font-mono text-xs text-brand-muted" title={policy.agentId}>
+            {shortHash(policy.agentId, 6, 6)}
+          </p>
         </div>
       </div>
-      <div className="mt-2 md:mt-0">
-        <StatusBadge tone={AGENT_TONE[policy.agentStatus]}>{AGENT_LABEL[policy.agentStatus]}</StatusBadge>
+
+      <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 md:mt-0">
+        <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+        {real ? (
+          <span className="text-xs text-brand-muted">
+            v{current.version}
+            {current.status === "ACTIVE" ? "" : " retired"} · {current.rules.network}
+          </span>
+        ) : null}
       </div>
-      <div className="mt-2 md:mt-0">{version}</div>
 
       {real ? (
-        <>
-          <div className="mt-2 md:hidden">
-            <p className="text-sm tabular-nums">
-              Daily {current.rules.dailyBudget} {current.rules.asset} · {current.rules.network}
-            </p>
-          </div>
-          <Money
-            label="Daily budget"
-            value={current.rules.dailyBudget}
-            asset={current.rules.asset}
-            network={current.rules.network}
-          />
-          <Money
-            label="Per-transaction max"
-            value={current.rules.perTxMax}
-            asset={current.rules.asset}
-            network={current.rules.network}
-          />
-          <Money
-            label="Review above"
-            value={current.rules.approvalThreshold}
-            asset={current.rules.asset}
-            network={current.rules.network}
-          />
-          <p className="hidden text-sm md:block">
-            <span className="sr-only">Evidence: </span>
-            {current.anchored ? "On-chain" : "Not committed"}
-          </p>
-        </>
-      ) : (
-        <>
-          {[0, 1, 2, 3].map((i) => (
-            <p key={i} aria-hidden="true" className="hidden text-sm text-brand-muted md:block">
-              —
+        <div className="mt-3 grid grid-cols-3 gap-3 md:contents">
+          {LIMITS.map(({ key, label }) => (
+            <p key={key} className="min-w-0">
+              <span className="block text-xs text-brand-muted md:sr-only">{label}</span>
+              <span className="text-sm font-semibold break-words tabular-nums">
+                {current.rules[key]} {current.rules.asset}
+              </span>
             </p>
           ))}
+        </div>
+      ) : loading ? (
+        <>
+          {LIMITS.map(({ key }) => (
+            <span
+              key={key}
+              aria-hidden="true"
+              className="hidden h-3.5 w-20 max-w-full rounded bg-brand-indigo/10 motion-safe:animate-pulse md:block"
+            />
+          ))}
         </>
+      ) : (
+        <p className="mt-2 text-sm text-brand-muted md:col-span-3 md:mt-0">
+          {failed ? "Spending rules unknown" : "No spending rules yet"}
+        </p>
       )}
 
       <div className="mt-3 md:mt-0 md:justify-self-end">
         <Button
           ref={actionRef}
-          variant="secondary"
-          className="w-full md:w-auto"
-          disabled={state?.kind === "loading"}
+          variant={canSetRules ? "primary" : "secondary"}
+          className="w-full whitespace-nowrap md:w-auto"
+          disabled={loading}
           aria-label={`${actionLabel} for ${policy.agentName}`}
           onClick={(event) => {
-            if (state?.kind === "failed") {
-              onRetry(policy.agentId);
-              return;
-            }
-            onOpen(policy, event.currentTarget);
+            if (failed) onRetry(policy.agentId);
+            else open(event.currentTarget);
           }}
         >
           {actionLabel}
-          {actionLabel === "Publish first policy" ? "…" : ""}
         </Button>
       </div>
     </li>
