@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button, Facts, Field, Notice } from "@/components/ui";
 import type { ApiPolicyRules } from "@/lib/api/types";
 import { LimitScale } from "./LimitScale";
-import { applyDraft, ruleFacts, type Draft, type DraftErrors } from "./policyDraft";
+import { applyDraft, ruleFacts, validate, type Draft, type DraftErrors } from "./policyDraft";
 import { canDrawScale, carriedFacts, hasLimitChange, limitRows, LIMITS } from "./policyReview";
 import type { AgentPolicy } from "./types";
 
@@ -16,6 +16,8 @@ const HELP: Record<keyof Draft, string> = {
 
 /** Rules a new version keeps (or, for the first one, gets) that this form does not edit. */
 const UNEDITED = new Set(["providerRule", "categories", "velocityLimit", "expiresAt"]);
+
+const STEPS = ["Limits", "Review"] as const;
 
 type Props = {
   policy: AgentPolicy;
@@ -30,6 +32,43 @@ type Props = {
   onPublish: () => void;
   onCancel: () => void;
 };
+
+function StepProgress({ current }: { current: 0 | 1 }) {
+  return (
+    <ol aria-label="Publish steps" className="grid grid-cols-2 gap-2">
+      {STEPS.map((label, index) => {
+        const active = current === index;
+        const done = index < current;
+        return (
+          <li
+            key={label}
+            aria-current={active ? "step" : undefined}
+            className={`rounded-xl px-3 py-2 text-sm ${
+              active
+                ? "bg-brand-indigo text-white"
+                : done
+                  ? "bg-brand-ice text-ink"
+                  : "bg-brand-pearl text-brand-muted"
+            }`}
+          >
+            <span className="block text-xs opacity-80">
+              {index + 1} of 2{done ? " · done" : ""}
+            </span>
+            <span className="font-semibold">{label}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function ActionBar({ children }: { children: ReactNode }) {
+  return (
+    <div className="sticky bottom-0 z-10 -mx-5 mt-1 border-t border-ink/10 bg-white/95 px-5 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6">
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </div>
+  );
+}
 
 /** Publishing in two steps: enter the limits, then confirm what changes before anything is sent. */
 export function PublishPolicyForm({
@@ -54,7 +93,7 @@ export function PublishPolicyForm({
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // Each step announces itself by taking focus: the first field, then the review heading. Deferred a
-  // frame so the drawer's dialog is open (and done focusing itself) when the form mounts with it.
+  // frame so the modal dialog is open (and done focusing itself) when the form mounts with it.
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       const target = step === "edit" ? formRef.current?.querySelector("input") : headingRef.current;
@@ -68,16 +107,20 @@ export function PublishPolicyForm({
     if (changed && onValidate()) setStep("review");
   };
 
+  const draftValid = Object.keys(validate(draft)).length === 0;
+  const preview = draftValid ? applyDraft(rules, draft) : null;
+  const showPreview = preview !== null && canDrawScale(preview);
+
   if (step === "edit") {
     return (
       <form ref={formRef} onSubmit={review} noValidate className="grid gap-4">
+        <StepProgress current={0} />
         <div>
           <h3 className="font-display text-lg font-semibold tracking-tight">
             {isFirst ? "Set the first rules" : "Change limits"}
           </h3>
           <p className="mt-1 text-sm text-brand-muted">
-            Step 1 of 2. Amounts are in {rules.asset} on {rules.network}. Nothing is published until you
-            confirm on the next step.
+            Amounts are in {rules.asset} on {rules.network}. Nothing is published until you confirm.
           </p>
         </div>
         {LIMITS.map(({ key, label }) => (
@@ -94,15 +137,21 @@ export function PublishPolicyForm({
             onChange={(e) => onDraftChange({ ...draft, [key]: e.target.value })}
           />
         ))}
+        {showPreview && preview ? (
+          <div className="rounded-2xl bg-brand-pearl/80 p-3">
+            <p className="mb-2 text-xs font-semibold tracking-wide text-brand-muted uppercase">Preview</p>
+            <LimitScale rules={preview} />
+          </div>
+        ) : null}
         {!changed ? <p className="text-sm text-brand-muted">Change at least one limit to continue.</p> : null}
-        <div className="flex flex-wrap gap-2">
+        <ActionBar>
           <Button type="submit" disabled={!changed}>
             {isFirst ? "Review rules" : "Review changes"}
           </Button>
           <Button variant="secondary" onClick={onCancel}>
             Cancel
           </Button>
-        </div>
+        </ActionBar>
       </form>
     );
   }
@@ -113,12 +162,17 @@ export function PublishPolicyForm({
 
   return (
     <div className="grid gap-4">
+      <StepProgress current={1} />
       <div>
-        <h3 ref={headingRef} tabIndex={-1} className="font-display text-lg font-semibold tracking-tight outline-none">
-          Review version {nextVersion} for {policy.agentName}
+        <h3
+          ref={headingRef}
+          tabIndex={-1}
+          className="font-display text-lg font-semibold tracking-tight outline-none"
+        >
+          Review version {nextVersion}
         </h3>
         <p className="mt-1 text-sm text-brand-muted">
-          Step 2 of 2. {rules.asset} on {rules.network}.
+          {rules.asset} on {rules.network}. Confirm the limits before publishing.
         </p>
       </div>
 
@@ -129,15 +183,25 @@ export function PublishPolicyForm({
           </caption>
           <thead className="text-xs text-brand-muted">
             <tr>
-              <th scope="col" className="px-3 py-2 font-semibold">Limit</th>
-              {isFirst ? null : <th scope="col" className="px-3 py-2 font-semibold">Now</th>}
-              <th scope="col" className="px-3 py-2 font-semibold">New</th>
+              <th scope="col" className="px-3 py-2 font-semibold">
+                Limit
+              </th>
+              {isFirst ? null : (
+                <th scope="col" className="px-3 py-2 font-semibold">
+                  Now
+                </th>
+              )}
+              <th scope="col" className="px-3 py-2 font-semibold">
+                New
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-ink/10 border-t border-ink/10">
             {rows.map((row) => (
               <tr key={row.key}>
-                <th scope="row" className="px-3 py-2.5 font-normal text-brand-muted">{row.label}</th>
+                <th scope="row" className="px-3 py-2.5 font-normal text-brand-muted">
+                  {row.label}
+                </th>
                 {isFirst ? null : <td className="px-3 py-2.5 tabular-nums">{row.before}</td>}
                 <td className="px-3 py-2.5 tabular-nums">
                   {isFirst || row.changed ? (
@@ -175,14 +239,14 @@ export function PublishPolicyForm({
         {basedOn ? "" : " This is demo data, so nothing is sent."}
       </p>
 
-      <div className="flex flex-wrap gap-2">
+      <ActionBar>
         <Button disabled={busy} onClick={onPublish}>
           {busy ? "Publishing…" : `Publish version ${nextVersion}`}
         </Button>
         <Button variant="secondary" disabled={busy} onClick={() => setStep("edit")}>
           Back
         </Button>
-      </div>
+      </ActionBar>
     </div>
   );
 }

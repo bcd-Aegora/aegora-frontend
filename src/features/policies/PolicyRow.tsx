@@ -26,9 +26,10 @@ export function PolicyRow({ policy, state, canWrite, onOpen, onRetry }: Props) {
   const failed = state?.kind === "failed";
   const real = state === undefined && hasPolicy(policy);
   const canSetRules = state === undefined && !real && canWrite && policy.agentStatus !== "REVOKED";
+  const needsRules = state === undefined && !real && policy.agentStatus !== "REVOKED";
   const status = rowStatus(policy, state);
   const actionLabel = failed ? "Retry" : canSetRules ? "Set rules" : "View";
-  /* The action button is the focus target, so a drawer that closes can return focus to it. */
+  /* The action button is the focus target, so a modal that closes can return focus to it. */
   const actionRef = useRef<HTMLButtonElement>(null);
 
   const open = (trigger: HTMLElement) => onOpen(policy, trigger, { edit: canSetRules });
@@ -41,7 +42,9 @@ export function PolicyRow({ policy, state, canWrite, onOpen, onRetry }: Props) {
         if ((event.target as HTMLElement).closest("button")) return;
         if (actionRef.current) open(actionRef.current);
       }}
-      className={`${ROW_SURFACE} ${state ? "" : ROW_INTERACTIVE} ${POLICY_GRID}`}
+      className={`${ROW_SURFACE} ${state ? "" : ROW_INTERACTIVE} ${POLICY_GRID} ${
+        needsRules ? "!bg-warn-soft md:hover:!bg-warn-soft" : ""
+      }`}
     >
       <div className="flex min-w-0 items-center gap-3">
         <Monogram name={policy.agentName} />
@@ -61,7 +64,7 @@ export function PolicyRow({ policy, state, canWrite, onOpen, onRetry }: Props) {
         {real ? (
           <span className="text-xs text-brand-muted">
             v{current.version}
-            {current.status === "ACTIVE" ? "" : " retired"} · {current.rules.network}
+            {current.status === "ACTIVE" ? "" : " retired"} · {current.rules.asset} · {current.rules.network}
           </span>
         ) : null}
       </div>
@@ -71,9 +74,7 @@ export function PolicyRow({ policy, state, canWrite, onOpen, onRetry }: Props) {
           {LIMITS.map(({ key, label }) => (
             <p key={key} className="min-w-0">
               <span className="block text-xs text-brand-muted md:sr-only">{label}</span>
-              <span className="text-sm font-semibold break-words tabular-nums">
-                {current.rules[key]} {current.rules.asset}
-              </span>
+              <span className="text-sm font-semibold break-words tabular-nums">{current.rules[key]}</span>
             </p>
           ))}
         </div>
@@ -88,8 +89,12 @@ export function PolicyRow({ policy, state, canWrite, onOpen, onRetry }: Props) {
           ))}
         </>
       ) : (
-        <p className="mt-2 text-sm text-brand-muted md:col-span-3 md:mt-0">
-          {failed ? "Spending rules unknown" : "No spending rules yet"}
+        <p className="mt-2 text-sm text-warn-ink md:col-span-3 md:mt-0">
+          {failed
+            ? "Spending rules unknown"
+            : policy.agentStatus === "REVOKED"
+              ? "No spending rules were set"
+              : "No budget until rules are set"}
         </p>
       )}
 

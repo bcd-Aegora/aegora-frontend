@@ -2,7 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Button, ButtonLink, EmptyState, Notice, PageHeader, StatusBadge, Term } from "@/components/ui";
+import {
+  Button,
+  ButtonLink,
+  EmptyState,
+  Notice,
+  PageHeader,
+  Pagination,
+  StatusBadge,
+  Term,
+} from "@/components/ui";
+import { paginate, rangeLabel } from "@/components/ui/paginationModel";
 import { ApiClient } from "@/lib/api/client";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
 import type { ApiAgent, ApiPolicyRules } from "@/lib/api/types";
@@ -19,7 +29,7 @@ import {
   mergeDisplayIntoApiRules,
 } from "./mapApiPolicy";
 import { INITIAL_POLICIES } from "./mockPolicies";
-import { PolicyDrawer, type DrawerFeedback } from "./PolicyDrawer";
+import { PolicyModal, type ModalFeedback } from "./PolicyModal";
 import { PolicyTable, PolicyTableSkeleton } from "./PolicyTable";
 import { PolicyToolbar } from "./PolicyToolbar";
 import {
@@ -35,10 +45,11 @@ import {
   isNarrowed,
   listPolicies,
   needsAttention,
+  pageForAgent,
   parseOpenAgent,
+  parsePage,
   parseQuery,
   toSearchString,
-  visibleCount,
   type ListingQuery,
   type RowLoad,
 } from "./policyListing";
@@ -49,7 +60,7 @@ import type { AgentPolicy, PolicyVersion } from "./types";
 const LOAD_CONCURRENCY = 6;
 
 /** A message about one agent, so a late result never appears in another agent's panel. */
-type Feedback = (NonNullable<DrawerFeedback> & { agentId: string }) | null;
+type Feedback = (NonNullable<ModalFeedback> & { agentId: string }) | null;
 
 const EMPTY_DRAFT: Draft = { dailyBudget: "", perTxMax: "", approvalThreshold: "" };
 
@@ -87,9 +98,8 @@ export function PoliciesPage({
 
   const [query, setQuery] = useState<ListingQuery>(() => parseQuery(searchParams));
   const [openId, setOpenId] = useState<string | null>(() => parseOpenAgent(searchParams));
-  // How many matching rows are on screen. Any change to the query starts again from one page.
-  const [shown, setShown] = useState(PAGE_SIZE);
-  /** The row last acted on. It stays on screen even if acting on it re-sorts it past the page. */
+  const [page, setPage] = useState(() => parsePage(searchParams));
+  /** The row last acted on. If sorting moves it, we follow it onto the page that still shows it. */
   const [keptId, setKeptId] = useState<string | null>(openId);
 
   const agentsRef = useRef(new Map<string, ApiAgent>());
@@ -168,16 +178,16 @@ export function PoliciesPage({
     };
   }, [api, live, reloadKey, loadAgentPolicy]);
 
-  // Mirror the query and open agent into the URL so a view survives refresh and can be shared.
+  // Mirror the query, page and open agent into the URL so a view survives refresh and can be shared.
   useEffect(() => {
-    const qs = toSearchString(query, openId);
+    const qs = toSearchString(query, openId, page);
     const path = window.location.pathname;
     try {
       window.history.replaceState(null, "", qs ? `${path}?${qs}` : path);
     } catch {
       // URL mirroring is a convenience, losing it must not break the page.
     }
-  }, [query, openId]);
+  }, [query, openId, page]);
 
   // Give focus back to the row that opened the drawer once it has closed. A filter can remove that
   // row (it no longer needs attention), in which case the list takes focus.
@@ -191,23 +201,37 @@ export function PoliciesPage({
 
   const updateQuery = (patch: Partial<ListingQuery>) => {
     setQuery((current) => ({ ...current, ...patch }));
-    setShown(PAGE_SIZE);
+    setPage(1);
     setKeptId(null);
   };
   /** Resets search and filters but keeps the chosen sort: sorting is a preference, not a filter. */
   const clearFilters = () => {
     setQuery((current) => ({ ...DEFAULT_QUERY, sort: current.sort }));
-    setShown(PAGE_SIZE);
+    setPage(1);
     setKeptId(null);
   };
 
   const matches = useMemo(() => listPolicies(policies, query, rowLoad), [policies, query, rowLoad]);
-  const visible = useMemo(
-    () => matches.slice(0, visibleCount(matches, shown, keptId)),
-    [matches, shown, keptId],
-  );
+  // Prefer the page that still shows a row someone just acted on; otherwise clamp into range.
+  const targetPage = (() => {
+    const clamped = paginate(matches, page, PAGE_SIZE).page;
+    if (!keptId || !matches.some((policy) => policy.agentId === keptId)) return clamped;
+    const keepPage = pageForAgent(matches, keptId);
+    const onPage = paginate(matches, clamped, PAGE_SIZE).items.some((policy) => policy.agentId === keptId);
+    return onPage ? clamped : keepPage;
+  })();
+  if (!loading && policies.length > 0 && targetPage !== page) setPage(targetPage);
+  const paged = paginate(matches, targetPage, PAGE_SIZE);
+  const visible = paged.items;
   const narrowed = isNarrowed(query);
-  const remaining = matches.length - visible.length;
+
+  /** The controls sit below the list, so a new page is brought into view and takes focus. */
+  const goToPage = (next: number) => {
+    setKeptId(null);
+    setPage(next);
+    listRef.current?.focus({ preventScroll: true });
+    listRef.current?.scrollIntoView({ block: "start" });
+  };
 
   const counts = useMemo(
     () =>
@@ -296,7 +320,7 @@ export function PoliciesPage({
   };
 
   /** Shows a publish result, and closes the form only if it still belongs to the published agent. */
-  const settle = (agentId: string, result: NonNullable<DrawerFeedback>) => {
+  const settle = (agentId: string, result: NonNullable<ModalFeedback>) => {
     if (openIdRef.current === agentId) setEditing(false);
     setFeedback({ ...result, agentId });
   };
@@ -402,6 +426,22 @@ export function PoliciesPage({
             {live ? "Live API" : "Demo data · changes are not saved"}
           </StatusBadge>
         }
+        next={
+          !loading && attentionCount > 0 && !query.attention ? (
+            <>
+              {attentionCount === 1
+                ? "1 agent needs spending rules or is paused."
+                : `${attentionCount} agents need spending rules or are paused.`}{" "}
+              <button
+                type="button"
+                className="font-semibold text-brand-indigo underline decoration-brand-indigo/30 underline-offset-2 hover:decoration-brand-indigo"
+                onClick={() => updateQuery({ attention: true })}
+              >
+                Show them
+              </button>
+            </>
+          ) : null
+        }
       />
 
       {/* Always mounted so messages are announced. */}
@@ -439,31 +479,25 @@ export function PoliciesPage({
         />
       ) : null}
 
-      {policies.length > 0 && (narrowed || matches.length > PAGE_SIZE) ? (
-        <p role="status" className="-mt-2 text-sm text-brand-muted">
-          Showing {visible.length} of {matches.length} {matches.length === 1 ? "agent" : "agents"}.
-        </p>
-      ) : null}
-
       {/* Not a live region: it changes once per agent and must not be announced each time. */}
       {!loading && stillLoading > 0 ? (
         <p className="-mt-2 text-sm text-brand-muted">Loading spending rules… {stillLoading} left.</p>
       ) : null}
 
-      {/* Takes focus when the row that opened the drawer is no longer listed, even if the list is empty. */}
-      <div ref={listRef} tabIndex={-1} className="outline-none">
+      {/* Takes focus when the row that opened the modal is no longer listed, even if the list is empty. */}
+      <div ref={listRef} tabIndex={-1} className="scroll-mt-40 outline-none md:scroll-mt-24">
         {loading ? (
           <PolicyTableSkeleton />
         ) : loadFailure && policies.length === 0 ? null : policies.length === 0 ? (
           <EmptyState
             title="No agents yet"
-            description="Create an agent first, then set its spending rules here."
+            description="Spending rules belong to an agent. Create one first, then set its daily budget and review threshold here."
             action={<ButtonLink href="/agents">Go to agents</ButtonLink>}
           />
         ) : visible.length === 0 ? (
           <EmptyState
             title="No agents match"
-            description="Try another status or search, or clear the filters."
+            description="Nothing matches these filters. Try another status or search, or clear them."
             action={
               <Button variant="secondary" onClick={clearFilters}>
                 Clear filters
@@ -471,26 +505,33 @@ export function PoliciesPage({
             }
           />
         ) : (
-          <PolicyTable
-            policies={visible}
-            load={rowLoad}
-            canWrite={canWrite}
-            onOpen={openDrawer}
-            onRetry={retryRow}
-          />
+          <>
+            <p role="status" className="sr-only">
+              Showing {rangeLabel(paged)} of {paged.total} agents
+            </p>
+            <PolicyTable
+              policies={visible}
+              load={rowLoad}
+              canWrite={canWrite}
+              onOpen={openDrawer}
+              onRetry={retryRow}
+            />
+          </>
         )}
       </div>
 
-      {remaining > 0 ? (
-        <div className="flex justify-center">
-          <Button variant="secondary" onClick={() => setShown((count) => count + PAGE_SIZE)}>
-            Show {Math.min(PAGE_SIZE, remaining)} more
-          </Button>
+      {paged.pageCount > 1 && !loading ? (
+        <div className="flex flex-col items-center gap-3 sm:flex-row sm:flex-wrap sm:justify-between">
+          <p className="text-sm text-brand-muted tabular-nums">
+            Showing {rangeLabel(paged)} of {paged.total} {paged.total === 1 ? "agent" : "agents"}
+            {narrowed ? " matching filters" : ""}
+          </p>
+          <Pagination page={paged.page} pageCount={paged.pageCount} onChange={goToPage} label="Spending rules pages" />
         </div>
       ) : null}
 
       {openPolicy ? (
-        <PolicyDrawer
+        <PolicyModal
           key={openPolicy.agentId}
           policy={openPolicy}
           state={rowLoad[openPolicy.agentId]}

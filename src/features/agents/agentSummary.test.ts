@@ -22,6 +22,16 @@ describe("summaryFor", () => {
     assert.equal(summary?.headline, "1 of 3 agents can ask to pay.");
     assert.equal(summary?.detail, "1 frozen. 1 needs spending rules.");
     assert.equal(summary?.missing, 1);
+    assert.equal(summary?.attentionHint, true);
+  });
+
+  it("includes waiting payments when known", () => {
+    const summary = summaryFor({
+      ...base,
+      agents: [agent("a"), agent("b")],
+      waiting: { kind: "ready", byAgent: new Map([["a", 2]]) },
+    });
+    assert.equal(summary?.detail, "2 payments waiting.");
   });
 
   it("never counts agents during a workspace stop", () => {
