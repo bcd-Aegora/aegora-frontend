@@ -3,7 +3,11 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { moveIndex, typeaheadIndex } from "./menuNav";
 
-export type MenuOption<T extends string> = { value: T; label: string };
+/**
+ * `description` is a second line under the label, for choices whose name does not explain them.
+ * `icon` is a decorative mark before the label.
+ */
+export type MenuOption<T extends string> = { value: T; label: string; description?: string; icon?: ReactNode };
 
 type Props<T extends string> = {
   /** Names the control, e.g. "Sort". Shown on the pill as "Sort: Recently changed". */
@@ -14,6 +18,14 @@ type Props<T extends string> = {
   icon?: ReactNode;
   /** Keep the label for screen readers only, for when the icon already says what the pill is. */
   hideLabel?: boolean;
+  /** "pill" matches filter chips; "control" matches the square buttons in the console header. */
+  shape?: "pill" | "control";
+  /** A visible title for the open menu. */
+  heading?: string;
+  /** A short caveat under the options. */
+  footnote?: string;
+  /** While set, shown in place of the value and the menu will not open. The button keeps focus. */
+  busyLabel?: string;
   /** Which edge of the pill the menu lines up with. */
   align?: "left" | "right";
   className?: string;
@@ -21,6 +33,11 @@ type Props<T extends string> = {
 
 /** How long typed letters keep counting as one search before the buffer resets. */
 const TYPEAHEAD_RESET_MS = 600;
+
+const SHAPE = {
+  pill: "glass rounded-full border-transparent px-4",
+  control: "rounded-xl border-transparent bg-white px-3 shadow-[0_1px_2px_#192b7814] hover:bg-[#eef2ff]",
+} as const;
 
 function Check() {
   return (
@@ -34,6 +51,7 @@ function Check() {
  * A pill that opens a small listbox. Native <select> cannot be styled to match the chips, so this
  * follows the WAI-ARIA listbox pattern: focus moves to the list, arrows/Home/End move the highlight,
  * Enter or Space picks, Escape closes and returns focus to the pill, and letters jump by label.
+ * Menus with descriptions are wider, so under 640px they pin to the screen edge instead of overflowing it.
  */
 export function MenuSelect<T extends string>({
   label,
@@ -44,9 +62,15 @@ export function MenuSelect<T extends string>({
   hideLabel = false,
   align = "left",
   className = "",
+  shape = "pill",
+  heading,
+  footnote,
+  busyLabel,
 }: Props<T>) {
   const id = useId();
   const listId = `${id}-list`;
+  const headingId = `${id}-heading`;
+  const footnoteId = `${id}-footnote`;
   const [open, setOpen] = useState(false);
   const selectedIndex = Math.max(
     0,
@@ -58,7 +82,11 @@ export function MenuSelect<T extends string>({
   const listRef = useRef<HTMLUListElement>(null);
   const typed = useRef({ text: "", timer: 0 });
 
+  const busy = busyLabel !== undefined;
+  const detailed = options.some((option) => option.description);
+
   const openMenu = () => {
+    if (busy) return;
     setActive(selectedIndex);
     setOpen(true);
   };
@@ -130,6 +158,8 @@ export function MenuSelect<T extends string>({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
+        aria-disabled={busy || undefined}
+        aria-busy={busy || undefined}
         onClick={() => (open ? closeMenu(false) : openMenu())}
         onKeyDown={(event) => {
           if (!open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
@@ -137,7 +167,7 @@ export function MenuSelect<T extends string>({
             openMenu();
           }
         }}
-        className="glass inline-flex min-h-11 w-full items-center gap-2 rounded-full border border-transparent px-4 text-sm text-brand-indigo transition hover:brightness-[1.02] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-indigo md:min-h-10"
+        className={`inline-flex min-h-11 w-full items-center gap-2 border text-sm text-brand-indigo transition hover:brightness-[1.02] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-indigo aria-disabled:cursor-wait aria-disabled:opacity-60 md:min-h-10 ${SHAPE[shape]}`}
       >
         {icon ? (
           <span aria-hidden="true" className="shrink-0 text-brand-muted">
@@ -146,7 +176,7 @@ export function MenuSelect<T extends string>({
         ) : null}
         <span className="min-w-0 flex-1 truncate text-left">
           <span className={hideLabel ? "sr-only" : "text-brand-muted"}>{label}: </span>
-          <span className="font-semibold">{current?.label}</span>
+          <span className="font-semibold">{busyLabel ?? current?.label}</span>
         </span>
         <svg
           aria-hidden="true"
@@ -163,38 +193,73 @@ export function MenuSelect<T extends string>({
       </button>
 
       {open ? (
-        <ul
-          ref={listRef}
-          id={listId}
-          role="listbox"
-          tabIndex={-1}
-          aria-label={label}
-          aria-activedescendant={`${id}-opt-${active}`}
-          onKeyDown={onListKeyDown}
-          className={`glass-strong absolute z-30 mt-2 min-w-full w-max max-w-[min(20rem,calc(100vw-2rem))] rounded-2xl p-1.5 shadow-[var(--shadow-raise-3)] outline-none motion-safe:animate-[pop_160ms_var(--ease)_both] ${
-            align === "right" ? "right-0" : "left-0"
-          }`}
+        <div
+          className={`glass-strong absolute z-30 mt-2 min-w-full rounded-2xl p-1.5 shadow-[var(--shadow-raise-3)] motion-safe:animate-[pop_160ms_var(--ease)_both] ${
+            detailed
+              ? "w-64 max-sm:fixed max-sm:!right-3 max-sm:!left-auto max-sm:min-w-0"
+              : "w-max max-w-[min(20rem,calc(100vw-2rem))]"
+          } ${align === "right" ? "right-0" : "left-0"}`}
         >
-          {options.map((option, index) => {
-            const selected = option.value === value;
-            return (
-              <li
-                key={option.value}
-                id={`${id}-opt-${index}`}
-                role="option"
-                aria-selected={selected}
-                onPointerEnter={() => setActive(index)}
-                onClick={() => choose(index)}
-                className={`flex min-h-11 cursor-pointer items-center justify-between gap-6 rounded-xl px-3 text-sm text-ink md:min-h-10 ${
-                  index === active ? "bg-brand-ice" : ""
-                } ${selected ? "font-semibold" : ""}`}
-              >
-                <span>{option.label}</span>
-                {selected ? <Check /> : null}
-              </li>
-            );
-          })}
-        </ul>
+          {heading ? (
+            <p id={headingId} className="px-3 pt-1.5 pb-1.5 text-xs font-semibold text-brand-muted">
+              {heading}
+            </p>
+          ) : null}
+          <ul
+            ref={listRef}
+            id={listId}
+            role="listbox"
+            tabIndex={-1}
+            aria-label={heading ? undefined : label}
+            aria-labelledby={heading ? headingId : undefined}
+            aria-describedby={footnote ? footnoteId : undefined}
+            aria-activedescendant={`${id}-opt-${active}`}
+            onKeyDown={onListKeyDown}
+            className="outline-none"
+          >
+            {options.map((option, index) => {
+              const selected = option.value === value;
+              const optionId = `${id}-opt-${index}`;
+              return (
+                <li
+                  key={option.value}
+                  id={optionId}
+                  role="option"
+                  aria-selected={selected}
+                  aria-labelledby={`${optionId}-label`}
+                  aria-describedby={option.description ? `${optionId}-description` : undefined}
+                  onPointerEnter={() => setActive(index)}
+                  onClick={() => choose(index)}
+                  className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm text-ink md:min-h-10 ${
+                    index === active ? "bg-brand-ice" : ""
+                  } ${option.description ? "py-1.5" : ""}`}
+                >
+                  {option.icon ? (
+                    <span aria-hidden="true" className="shrink-0">
+                      {option.icon}
+                    </span>
+                  ) : null}
+                  <span className="min-w-0 flex-1">
+                    <span id={`${optionId}-label`} className={`block ${selected ? "font-semibold" : ""}`}>
+                      {option.label}
+                    </span>
+                    {option.description ? (
+                      <span id={`${optionId}-description`} className="block text-xs leading-snug text-brand-muted">
+                        {option.description}
+                      </span>
+                    ) : null}
+                  </span>
+                  {selected ? <Check /> : null}
+                </li>
+              );
+            })}
+          </ul>
+          {footnote ? (
+            <p id={footnoteId} className="mt-1.5 border-t border-ink/10 px-3 pt-2 pb-1 text-xs text-brand-muted">
+              {footnote}
+            </p>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

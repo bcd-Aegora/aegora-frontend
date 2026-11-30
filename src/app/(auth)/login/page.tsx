@@ -1,15 +1,22 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { AuthShell } from "@/features/auth/AuthShell";
+import { AuthForm } from "@/features/auth/AuthForm";
+import { safeNextPath } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Sign in — Aegora",
 };
 
-export default function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const { next, signedOut } = await searchParams;
   return (
-    <Suspense fallback={<main className="auth-split" aria-busy="true" />}>
-      <AuthShell mode="login" />
-    </Suspense>
+    <AuthForm
+      mode="login"
+      next={safeNextPath(typeof next === "string" ? next : null)}
+      signedOut={signedOut === "1"}
+    />
   );
 }

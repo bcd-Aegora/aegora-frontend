@@ -41,3 +41,9 @@ export const CategoryIcon = () => (
     <rect x="9" y="9" width="4.5" height="4.5" rx="1" />
   </svg>
 );
+
+export const ListIcon = () => (
+  <svg {...base}>
+    <path d="M6 4h7.5M6 8h7.5M6 12h7.5M2.5 4h.01M2.5 8h.01M2.5 12h.01" />
+  </svg>
+);

@@ -33,12 +33,23 @@ export function FreezeAgentControl({ agent, role, workspaceId }: { agent: AgentR
       ) : null}
       {allowed ? (
         frozen ? (
-          <Button variant="secondary" onClick={() => setMode("clear")}>
-            Unfreeze {agent.name}
+          <Button
+            variant="secondary"
+            className="w-full md:w-auto"
+            aria-label={`Unfreeze ${agent.name}`}
+            onClick={() => setMode("clear")}
+          >
+            Unfreeze agent
           </Button>
         ) : (
-          <Button variant="danger" disabled={checking} onClick={() => setMode("open")}>
-            Freeze {agent.name}…
+          <Button
+            variant="danger"
+            className="w-full md:w-auto"
+            aria-label={`Freeze ${agent.name}`}
+            disabled={checking}
+            onClick={() => setMode("open")}
+          >
+            Freeze agent…
           </Button>
         )
       ) : null}

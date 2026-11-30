@@ -3,11 +3,13 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import palette from "../../../public/aeri/palette.json";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import type { AeriMood } from "./types";
+import type { AeriMood, AeriTone } from "./types";
 import { NEUTRAL_OFFSETS, createIdleDirector, easeOffsets, type IdleOffsets } from "./idleBehaviors";
 
 export type AeriScene = {
   setMood: (mood: AeriMood) => void;
+  /** Eases the body to another colour; a paused scene changes at once. */
+  setTone: (tone: AeriTone) => void;
   setPointer: (x: number, y: number, hot: boolean, pulse: boolean) => void;
   setProgress: (progress: number) => void;
   /** 0 = off. Scales how often random idle behaviors play (1.5 is "hyperactive"). */
@@ -18,8 +20,19 @@ export type AeriScene = {
 
 const COLORS: Record<AeriMood, string> = { idle: palette.idleRibbon, happy: palette.allow, calm: palette.review, shut: palette.block };
 
+/** `shell` multiplies the model's own blue vertex colours (linear RGB), so values above 1 warm it. */
+type Rgb = [number, number, number];
+const TONES: Record<AeriTone, { shell: Rgb; depth: number; sheen: number; rimLight: number; edgeA: Rgb; edgeB: Rgb; ribbon: string }> = {
+  opal: { shell: [1, 1, 1], depth: 0x4f5fd0, sheen: 0xbfe9ff, rimLight: 0x8ce5ff, edgeA: [0.43, 0.91, 1], edgeB: [0.89, 0.64, 1], ribbon: palette.idleRibbon },
+  // Built from the brand lilac (#cab2f6), lilac-soft and periwinkle (#b3c6fb).
+  lilac: { shell: [1.75, 0.74, 1.04], depth: 0x6f55c4, sheen: 0xece5ff, rimLight: 0xcab2f6, edgeA: [0.7, 0.78, 0.98], edgeB: [0.86, 0.7, 1], ribbon: "#b3c6fb" },
+};
+
+/** One full turn when the tone changes; the colour swaps once AERI is facing away. */
+const SPIN_SECONDS = 1.15, SPIN_SWAP = .36;
+
 /** Loads the authored Blender GLB; procedural geometry remains available during loading or failure. */
-export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, onFailure: () => void): AeriScene | null {
+export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, onFailure: () => void, initialTone: AeriTone = "opal"): AeriScene | null {
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
@@ -71,13 +84,14 @@ export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, 
   // A view-dependent opal rim: actual surface normals keep it correct during rotation.
   const rimMaterial = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { edgeA: { value: new THREE.Vector3() }, edgeB: { value: new THREE.Vector3() } },
     vertexShader: `varying vec3 vNormal; varying vec3 vView;
       void main() { vec4 p = modelViewMatrix * vec4(position, 1.0);
         vNormal = normalize(normalMatrix * normal); vView = -p.xyz;
         gl_Position = projectionMatrix * p; }`,
-    fragmentShader: `varying vec3 vNormal; varying vec3 vView;
+    fragmentShader: `uniform vec3 edgeA; uniform vec3 edgeB; varying vec3 vNormal; varying vec3 vView;
       void main() { float edge = pow(1.0 - abs(dot(normalize(vNormal), normalize(vView))), 3.0);
-        vec3 opal = mix(vec3(0.43,0.91,1.0), vec3(0.89,0.64,1.0), smoothstep(-0.7,0.7,vNormal.x));
+        vec3 opal = mix(edgeA, edgeB, smoothstep(-0.7,0.7,vNormal.x));
         gl_FragColor = vec4(opal, edge * 0.65); }`,
   });
   const opalRim: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> = new THREE.Mesh(shellGeometry, rimMaterial); opalRim.scale.setScalar(1.004); body.add(opalRim);
@@ -121,7 +135,30 @@ export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, 
       }
     }
   }
-  const targetColor = new THREE.Color(COLORS.idle);
+  let mood: AeriMood = "idle", tone: AeriTone = initialTone;
+  /** 0 to 1 through a tone-change spin; 1 means no spin is running. */
+  let spin = 1;
+  const targetColor = new THREE.Color();
+  const targetTone = { shell: new THREE.Color(), depth: new THREE.Color(), sheen: new THREE.Color(), rimLight: new THREE.Color(), edgeA: new THREE.Vector3(), edgeB: new THREE.Vector3() };
+  const retarget = () => {
+    const next = TONES[tone];
+    targetTone.shell.setRGB(...next.shell);
+    targetTone.depth.set(next.depth); targetTone.sheen.set(next.sheen); targetTone.rimLight.set(next.rimLight);
+    targetTone.edgeA.set(...next.edgeA); targetTone.edgeB.set(...next.edgeB);
+    // Only the resting ribbon follows the tone; a decision mood keeps its meaning.
+    targetColor.set(mood === "idle" ? next.ribbon : COLORS[mood]);
+  };
+  /** Moves every tinted part towards its target; 1 jumps straight there. */
+  const tint = (amount: number) => {
+    bandMaterial.color.lerp(targetColor, amount); bandMaterial.emissive.copy(bandMaterial.color);
+    shellMaterial.color.lerp(targetTone.shell, amount);
+    shellMaterial.attenuationColor.lerp(targetTone.depth, amount);
+    shellMaterial.sheenColor.lerp(targetTone.sheen, amount);
+    rim.color.lerp(targetTone.rimLight, amount);
+    rimMaterial.uniforms.edgeA.value.lerp(targetTone.edgeA, amount);
+    rimMaterial.uniforms.edgeB.value.lerp(targetTone.edgeB, amount);
+  };
+  retarget(); tint(1);
   const target = { x: 0, y: 0, progress: 0, hot: false, pulse: false };
   let active = true, intersecting = true, disposed = false, failed = false, frame = 0, last = 0, elapsed = 0;
   let rendered = false, modelDone = false, announced = false;
@@ -198,7 +235,9 @@ export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, 
     base.ry = THREE.MathUtils.lerp(base.ry, turn + target.x * .7 + Math.sin(target.progress * Math.PI * 2) * .12, alpha);
     base.rx = THREE.MathUtils.lerp(base.rx, target.y * .4 + Math.sin(target.progress * Math.PI * 4) * .18, alpha);
     base.rz = THREE.MathUtils.lerp(base.rz, -target.x * .045 + Math.sin(elapsed * .65) * .025, alpha);
-    body.rotation.set(base.rx + idleNow.rotX, base.ry + idleNow.rotY, base.rz + idleNow.rotZ);
+    spin = Math.min(1, spin + dt / SPIN_SECONDS);
+    const spinAngle = spin < 1 ? (spin < .5 ? 4 * spin ** 3 : 1 - (-2 * spin + 2) ** 3 / 2) * Math.PI * 2 : 0;
+    body.rotation.set(base.rx + idleNow.rotX, base.ry + idleNow.rotY + spinAngle, base.rz + idleNow.rotZ);
     body.position.y = Math.sin(elapsed * 1.25) * .035 + (target.hot ? .025 : 0) + idleNow.y;
     const scale = target.pulse ? 1.035 : 1;
     base.sx = THREE.MathUtils.lerp(base.sx, scale, alpha);
@@ -211,7 +250,7 @@ export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, 
     face.scale.y = THREE.MathUtils.lerp(face.scale.y, blink * idleNow.blink * (target.hot ? .92 : 1), Math.min(1, dt * 35));
     face.position.x = THREE.MathUtils.lerp(face.position.x, target.x * .045 + idleNow.faceX, alpha);
     face.position.y = THREE.MathUtils.lerp(face.position.y, -target.y * .035, alpha);
-    bandMaterial.color.lerp(targetColor, alpha); bandMaterial.emissive.copy(bandMaterial.color);
+    if (spin >= SPIN_SWAP) tint(alpha);
     try {
       renderer.render(scene, camera);
       rendered = true; announce();
@@ -232,10 +271,15 @@ export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, 
   canvas.addEventListener("webglcontextlost", lost);
   document.addEventListener("visibilitychange", sync); sync();
   return {
-    setMood(mood) {
-      targetColor.set(COLORS[mood]); expressions.forEach((group, key) => { group.visible = key === mood; });
+    setMood(next) {
+      mood = next; retarget(); expressions.forEach((group, key) => { group.visible = key === mood; });
       // Paused scenes must still acknowledge deliberate expression changes.
-      if (!active && !failed) { bandMaterial.color.copy(targetColor); bandMaterial.emissive.copy(targetColor); renderer.render(scene, camera); }
+      if (!active && !failed) { tint(1); renderer.render(scene, camera); }
+    },
+    setTone(next) {
+      if (next === tone) return;
+      tone = next; spin = active ? 0 : 1; retarget();
+      if (!active && !failed) { tint(1); renderer.render(scene, camera); }
     },
     setPointer(x, y, hot, pulse) { Object.assign(target, { x, y, hot, pulse }); },
     setProgress(progress) { target.progress = progress; },
@@ -243,7 +287,7 @@ export function createAeriScene(canvas: HTMLCanvasElement, onReady: () => void, 
     setActive(next) {
       active = next;
       if (!next && !failed) {
-        base.rx = base.ry = base.rz = 0;
+        base.rx = base.ry = base.rz = 0; spin = 1;
         idle.reset(); Object.assign(idleNow, NEUTRAL_OFFSETS);
         canvas.dataset.idle = "";
         body.rotation.set(0, 0, 0); body.position.y = 0;

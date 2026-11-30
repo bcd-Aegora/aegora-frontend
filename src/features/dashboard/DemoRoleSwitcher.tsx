@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { DEMO_ROLE_PROFILES, SESSION_ROLES, isSessionRole } from "@/lib/auth/demo";
+import { MenuSelect } from "@/components/ui/MenuSelect";
+import { DEMO_ROLE_PROFILES, SESSION_ROLES } from "@/lib/auth/demo";
 import { switchDemoRoleAction } from "@/lib/auth/actions";
 import { ROLE_THEME } from "@/lib/auth/role-theme";
 import type { SessionRole } from "@/lib/auth/types";
@@ -10,6 +11,25 @@ import type { SessionRole } from "@/lib/auth/types";
 type Props = {
   role: SessionRole;
 };
+
+/** The role's initial on its accent colour. Decorative: the role name is always beside it. */
+function RoleMark({ role, small = false }: { role: SessionRole; small?: boolean }) {
+  return (
+    <span
+      className={`grid place-items-center rounded-full font-bold text-white ${small ? "h-5 w-5 text-[0.65rem]" : "h-8 w-8 text-xs"}`}
+      style={{ background: ROLE_THEME[role].accent }}
+    >
+      {DEMO_ROLE_PROFILES[role].label.charAt(0)}
+    </span>
+  );
+}
+
+const OPTIONS = SESSION_ROLES.map((value) => ({
+  value,
+  label: DEMO_ROLE_PROFILES[value].label,
+  description: DEMO_ROLE_PROFILES[value].summary,
+  icon: <RoleMark role={value} />,
+}));
 
 /**
  * Local-only Matrix A role switcher. Updates the demo session subject so the API
@@ -21,43 +41,28 @@ type Props = {
 export function DemoRoleSwitcher({ role }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const accent = ROLE_THEME[role].accent;
 
   return (
-    <div className="flex items-center gap-1.5">
-      <label htmlFor="demo-role" className="sr-only">
-        Demo role
-      </label>
-      <select
-        id="demo-role"
-        name="role"
-        value={role}
-        disabled={pending}
-        onChange={(event) => {
-          const next = event.target.value;
-          if (!isSessionRole(next) || next === role) return;
-          const formData = new FormData();
-          formData.set("role", next);
-          startTransition(async () => {
-            await switchDemoRoleAction(formData);
-            router.refresh();
-          });
-        }}
-        className="min-h-10 rounded-[9px] border bg-white px-2.5 text-xs font-semibold text-brand-indigo outline-none disabled:opacity-60"
-        style={{
-          borderColor: "transparent",
-          boxShadow: pending
-            ? undefined
-            : `0 0 0 3px color-mix(in srgb, ${accent} 10%, transparent)`,
-        }}
-        title="Demo only — switches console role and API subject"
-      >
-        {SESSION_ROLES.map((value) => (
-          <option key={value} value={value}>
-            {DEMO_ROLE_PROFILES[value].label}
-          </option>
-        ))}
-      </select>
-    </div>
+    <MenuSelect
+      label="Role"
+      hideLabel
+      shape="control"
+      align="right"
+      icon={<RoleMark role={role} small />}
+      heading="Switch role"
+      footnote="Demo only"
+      busyLabel={pending ? "Switching…" : undefined}
+      value={role}
+      options={OPTIONS}
+      onChange={(next) => {
+        if (next === role) return;
+        const formData = new FormData();
+        formData.set("role", next);
+        startTransition(async () => {
+          await switchDemoRoleAction(formData);
+          router.refresh();
+        });
+      }}
+    />
   );
 }

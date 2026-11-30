@@ -1,317 +1,340 @@
 "use client";
 
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { BrandWordmark } from "@/components/brand/BrandWordmark";
+import { useEffect, useId, useRef, useState, useTransition, type FormEvent, type KeyboardEvent } from "react";
+import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
 import { enterDemoAction, signInAction, signUpAction } from "@/lib/auth/actions";
 import { DEMO_LOGIN } from "@/lib/auth/demo";
-import { safeNextPath } from "@/lib/auth/session";
-import { validateSignIn, validateSignUp } from "@/lib/auth/validation";
-import { FormEvent, useId, useState } from "react";
+import { AUTH_FIELD_ORDER, signInErrors, signUpErrors, type AuthField } from "@/lib/auth/validation";
+import { useAuthActivity, useAuthDraft } from "./AuthShell";
+import { destinationLabel } from "./destination";
+import { PasswordRules } from "./PasswordRules";
 
 type AuthFormProps = {
   mode: "login" | "signup";
-  onActivity?: (activity: "idle" | "typing" | "private" | "error") => void;
+  /** Already passed through `safeNextPath` on the server. */
+  next: string;
+  signedOut?: boolean;
 };
 
-type Note = { tone: "error" | "info"; text: string } | null;
+type Pending = "form" | "demo" | null;
 
-const inputClass =
-  "auth-input min-h-12 w-full rounded-xl border border-[#cbd2e4] bg-white px-4 py-3 text-base text-ink shadow-[inset_0_1px_2px_#192b780c] outline-none transition placeholder:text-brand-muted/70 focus:border-[#5267ba] focus:shadow-[0_0_0_3px_#5267ba24] aria-[invalid=true]:border-bad sm:text-[0.95rem]";
+const COPY = {
+  login: {
+    title: "Sign in to your workspace",
+    lede: "Open the console where agents propose payments and Aegora decides.",
+    submit: "Sign in",
+    submitting: "Signing in…",
+    demoNote: "Demo build. No funds move.",
+  },
+  signup: {
+    title: "Create your workspace",
+    lede: "Name the workspace, set a password, then explore agents, policies, and decisions.",
+    submit: "Create workspace",
+    submitting: "Creating workspace…",
+    demoNote: "Demo build: no account is created. The workspace name lasts for this browser session.",
+  },
+} as const;
 
-export function AuthForm({ mode, onActivity }: AuthFormProps) {
-  const searchParams = useSearchParams();
-  const passwordId = useId();
-  const noteId = useId();
+/** How long the filled-in demo details stay on screen before the console opens. */
+const DEMO_FILL_PAUSE_MS = 900;
+
+/** The button that is working stays fully legible; only the other one fades. */
+const BUSY = "!cursor-wait !opacity-100";
+
+const TEXT_BUTTON =
+  "inline-flex min-h-11 cursor-pointer items-center rounded-lg border-0 bg-transparent p-0 text-sm font-semibold text-brand-indigo underline underline-offset-4 hover:text-brand-indigo-hover";
+
+function Spinner() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" className="h-4 w-4 motion-safe:animate-spin" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <circle cx="8" cy="8" r="6" opacity="0.3" />
+      <path d="M14 8a6 6 0 0 0-6-6" />
+    </svg>
+  );
+}
+
+export function AuthForm({ mode, next, signedOut = false }: AuthFormProps) {
+  const setActivity = useAuthActivity();
+  const { draft, saveDraft } = useAuthDraft();
+  const copy = COPY[mode];
+  const isSignUp = mode === "signup";
+  const destination = isSignUp ? null : destinationLabel(next);
+
+  const rulesId = useId();
+  const helpId = useId();
+  const workspaceRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+
+  const [values, setValues] = useState(() => ({ ...draft, password: "" }));
+  const [attempted, setAttempted] = useState(false);
+  const [pending, setPending] = useState<Pending>(null);
+  const [failure, setFailure] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
-  const [note, setNote] = useState<Note>(null);
-  const [pending, setPending] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [workspace, setWorkspace] = useState("");
-  const [rules, setRules] = useState({ length: false, letter: false, number: false });
+  const [capsLock, setCapsLock] = useState(false);
+  const [resetHelp, setResetHelp] = useState(false);
+  const [, startTransition] = useTransition();
 
-  const next = safeNextPath(searchParams.get("next"));
+  // Errors appear after a first attempt, then follow the typing so a fixed field clears at once.
+  const errorsFor = isSignUp ? signUpErrors : signInErrors;
+  const errors = attempted ? errorsFor(values) : {};
+  const errorCount = Object.keys(errors).length;
 
-  // After a failed check, mark the fields that need attention so the cue is not colour or one banner alone.
-  const failed = note?.tone === "error";
-  const invalid = {
-    workspace: failed && mode === "signup" && workspace.trim().length === 0,
-    email: failed && !/^\S+@\S+\.\S+$/.test(email.trim()),
-    password: failed && (mode === "login" ? password.length === 0 : password.length < 10),
+  // Start in the first field on pointer devices. On touch screens this would open the keyboard unasked.
+  useEffect(() => {
+    if (!window.matchMedia("(pointer: fine)").matches) return;
+    (isSignUp ? workspaceRef : emailRef).current?.focus({ preventScroll: true });
+  }, [isSignUp]);
+
+  const set = (field: AuthField) => (event: { target: { value: string } }) => {
+    const { value } = event.target;
+    setValues((current) => ({ ...current, [field]: value }));
+    if (field !== "password") saveDraft({ [field]: value });
+    setActivity(field === "password" && showPassword ? "private" : "typing");
   };
-  const describedBy = failed ? noteId : undefined;
 
-  const syncRules = (value: string) => {
-    if (mode !== "signup") return;
-    setRules({
-      length: value.length >= 10,
-      letter: /[a-z]/i.test(value),
-      number: /\d/.test(value),
+  /** Both entry paths share pending, redirect and failure handling. */
+  const enter = (kind: Exclude<Pending, null>, request: () => Promise<{ error: string } | void>) => {
+    setPending(kind);
+    setFailure(null);
+    startTransition(async () => {
+      try {
+        const result = await request();
+        if (result?.error) {
+          setFailure(result.error);
+          setActivity("error");
+          setPending(null);
+        }
+      } catch (error) {
+        // A successful sign-in redirects by throwing; let the router handle that one.
+        const digest = (error as { digest?: unknown } | null)?.digest;
+        if (typeof digest === "string" && digest.startsWith("NEXT_REDIRECT")) throw error;
+        // Anything else is a failed request. Without this the button would say "Signing in…" forever.
+        setFailure("Could not reach the server. You are not signed in. Check your connection and try again.");
+        setActivity("error");
+        setPending(null);
+      }
     });
   };
 
-  const fillDemo = () => {
-    setEmail(DEMO_LOGIN.email);
-    setPassword(DEMO_LOGIN.password);
-    if (mode === "signup") setWorkspace(DEMO_LOGIN.workspaceName);
-    syncRules(DEMO_LOGIN.password);
-    setNote({ tone: "info", text: "Demo credentials filled. Sign in, or use Continue as demo." });
-    onActivity?.("typing");
-  };
-
-  const onForgot = () => {
-    setNote({
-      tone: "info",
-      text: "Password reset stays with the workspace owner. This draft does not send mail.",
-    });
-  };
-
-  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setPending(true);
-    setNote(null);
-
-    const validationError =
-      mode === "login"
-        ? validateSignIn({ email, password })
-        : validateSignUp({ email, password, workspace });
-    if (validationError) {
-      setNote({ tone: "error", text: validationError });
-      onActivity?.("error");
-      setPending(false);
+    if (pending) return;
+    const found = errorsFor(values);
+    const firstInvalid = AUTH_FIELD_ORDER.find((field) => found[field]);
+    if (firstInvalid) {
+      setAttempted(true);
+      setFailure(null);
+      // Focus first: focusing reports "typing", and the error mood must win.
+      const fields = { workspace: workspaceRef, email: emailRef, password: passwordRef };
+      fields[firstInvalid].current?.focus();
+      setActivity("error");
       return;
     }
-
-    const payload = new FormData();
-    payload.set("email", email);
-    payload.set("password", password);
+    const payload = new FormData(event.currentTarget);
     payload.set("next", next);
-    if (mode === "signup") payload.set("workspace", workspace);
+    enter("form", () => (isSignUp ? signUpAction(payload) : signInAction(payload)));
+  };
 
-    try {
-      const result = mode === "login" ? await signInAction(payload) : await signUpAction(payload);
-      if (result?.error) {
-        setNote({ tone: "error", text: result.error });
-        onActivity?.("error");
-        setPending(false);
-      }
-    } catch (error) {
-      // A successful sign-in redirects by throwing; let the router handle that one.
-      const digest = (error as { digest?: unknown } | null)?.digest;
-      if (typeof digest === "string" && digest.startsWith("NEXT_REDIRECT")) throw error;
-      // Anything else is a failed request. Without this the button would say "Signing in…" forever.
-      setNote({ tone: "error", text: "Could not reach the server. You are not signed in. Check your connection and try again." });
-      onActivity?.("error");
-      setPending(false);
-    }
+  /** Fills the form with the demo details, so the visitor sees what is used, then opens the console. */
+  const onDemo = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (pending) return;
+    const payload = new FormData(event.currentTarget);
+    setValues({
+      workspace: DEMO_LOGIN.workspaceName,
+      email: DEMO_LOGIN.email,
+      password: DEMO_LOGIN.password,
+    });
+    setAttempted(false);
+    enter("demo", async () => {
+      await new Promise((resolve) => setTimeout(resolve, DEMO_FILL_PAUSE_MS));
+      return enterDemoAction(payload);
+    });
+  };
+
+  const trackCapsLock = (event: KeyboardEvent<HTMLInputElement>) => {
+    setCapsLock(event.getModifierState("CapsLock"));
   };
 
   return (
-    <section className="auth-pane">
-      <div className="auth-paneTop">
-        <Link className="auth-mark" href="/" aria-label="Aegora home">
-          <BrandWordmark />
-        </Link>
-        <Link className="auth-back" href="/">
-          Back to home
-        </Link>
-      </div>
+    <div className="auth-sheet">
+      {signedOut ? (
+        <Notice tone="success" className="mb-5 !bg-ok-soft !shadow-none">
+          You’re signed out.
+        </Notice>
+      ) : null}
 
-      <div className="auth-sheet">
-        <header className="auth-intro">
-          <h1>{mode === "login" ? "Sign in to your workspace" : "Create your workspace"}</h1>
-          <p className="auth-lede">
-            {mode === "login"
-              ? "Open the console where agents propose payments and Aegora decides."
-              : "Name the workspace, set a password, then explore agents, policies, and decisions."}
-          </p>
-        </header>
+      <header className="mb-6 short:mb-3">
+        <h1 className="text-[1.75rem] leading-[1.1] sm:text-[2rem] short:!text-[1.5rem]">{copy.title}</h1>
+        {/* On short screens the buttons matter more than the introduction. Where you are headed stays. */}
+        <p className={`mt-2.5 max-w-[40ch] text-[0.95rem] leading-normal text-pretty text-brand-muted short:mt-1.5 ${destination ? "" : "short:sr-only"}`}>
+          {destination ? (
+            <>
+              Sign in to continue to <strong className="font-semibold text-brand-indigo">{destination}</strong>.
+            </>
+          ) : (
+            copy.lede
+          )}
+        </p>
+      </header>
 
-        <div className="auth-demoCard">
-          <div className="auth-demoCopy">
-            <strong>{mode === "login" ? "Try the demo" : "Prefer a guided tour?"}</strong>
-            <p>
-              {mode === "login" ? (
-                <>
-                  <code>{DEMO_LOGIN.email}</code>
-                  <span className="auth-demoSep" aria-hidden="true">
-                    ·
-                  </span>
-                  <code>{DEMO_LOGIN.password}</code>
-                </>
-              ) : (
-                "Skip account creation and explore the console with sample data."
-              )}
-            </p>
-          </div>
-          <div className="auth-demoActions">
-            {mode === "login" ? (
-              <button type="button" className="auth-demoFill" onClick={fillDemo}>
-                Fill fields
-              </button>
-            ) : null}
-            <form action={enterDemoAction}>
-              <input type="hidden" name="next" value={next} />
-              <button type="submit" className="auth-demoGo">
-                Continue as demo
-              </button>
-            </form>
-          </div>
-        </div>
+      <form
+        className="grid gap-4 short:gap-2.5"
+        onSubmit={onSubmit}
+        noValidate
+        aria-busy={pending === "form"}
+        onFocusCapture={(event) => {
+          if (!(event.target instanceof HTMLInputElement)) return;
+          setActivity(event.target.name === "password" && showPassword ? "private" : "typing");
+        }}
+        onBlurCapture={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setActivity("idle");
+        }}
+      >
+        {isSignUp ? (
+          <Field
+            ref={workspaceRef}
+            appearance="outlined"
+            className="short:!min-h-11"
+            label="Workspace name"
+            name="workspace"
+            type="text"
+            autoComplete="organization"
+            placeholder="Northwind finance"
+            value={values.workspace}
+            onChange={set("workspace")}
+            error={errors.workspace}
+            readOnly={pending !== null}
+            required
+          />
+        ) : null}
 
-        <div className="auth-divider" role="separator" aria-label="Or continue with email">
-          <span>or continue with email</span>
-        </div>
+        <Field
+          ref={emailRef}
+          appearance="outlined"
+          className="short:!min-h-11"
+          label="Work email"
+          name="email"
+          type="email"
+          autoComplete={isSignUp ? "email" : "username"}
+          inputMode="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="you@company.com"
+          value={values.email}
+          onChange={set("email")}
+          error={errors.email}
+          readOnly={pending !== null}
+          required
+        />
 
-        <form
-          className="auth-form"
-          onSubmit={onSubmit}
-          noValidate
-          aria-busy={pending}
-          aria-describedby={note ? noteId : undefined}
-          onFocusCapture={(event) => {
-            const field = event.target;
-            onActivity?.(
-              field instanceof HTMLInputElement && field.name === "password" && showPassword
-                ? "private"
-                : "typing",
-            );
-          }}
-          onBlurCapture={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onActivity?.("idle");
-          }}
-        >
-          {mode === "signup" ? (
-            <label className="auth-label">
-              Workspace name
-              <input
-                className={inputClass}
-                name="workspace"
-                type="text"
-                autoComplete="organization"
-                placeholder="Northwind finance"
-                aria-invalid={invalid.workspace || undefined}
-                aria-describedby={describedBy}
-                value={workspace}
-                onChange={(event) => setWorkspace(event.target.value)}
-                required
-                autoFocus
-              />
-            </label>
-          ) : null}
-
-          <label className="auth-label">
-            Work email
-            <input
-              className={inputClass}
-              name="email"
-              type="email"
-              autoComplete={mode === "login" ? "username" : "email"}
-              inputMode="email"
-              placeholder="you@company.com"
-              aria-invalid={invalid.email || undefined}
-              aria-describedby={describedBy}
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-              autoFocus={mode === "login"}
-            />
-          </label>
-
-          <div className="auth-fieldBlock">
-            <div className="auth-labelRow">
-              <label htmlFor={passwordId}>Password</label>
-              {mode === "login" ? (
-                <button type="button" className="auth-forgot" onClick={onForgot}>
-                  Forgot password?
-                </button>
-              ) : null}
-            </div>
-            <span className="auth-field">
-              <input
-                id={passwordId}
-                className={`${inputClass} pr-[4.75rem]`}
-                name="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete={mode === "login" ? "current-password" : "new-password"}
-                placeholder={mode === "login" ? "Enter your password" : "At least 10 characters"}
-                value={password}
-                onChange={(event) => {
-                  setPassword(event.target.value);
-                  syncRules(event.target.value);
-                }}
-                required
-                minLength={10}
-                aria-invalid={invalid.password || undefined}
-                aria-describedby={describedBy}
-              />
+        <div className="grid gap-2 short:gap-1.5">
+          <Field
+            ref={passwordRef}
+            appearance="outlined"
+            label="Password"
+            name="password"
+            type={showPassword ? "text" : "password"}
+            autoComplete={isSignUp ? "new-password" : "current-password"}
+            autoCapitalize="none"
+            spellCheck={false}
+            value={values.password}
+            onChange={set("password")}
+            onKeyDown={trackCapsLock}
+            onKeyUp={trackCapsLock}
+            onBlur={() => setCapsLock(false)}
+            error={errors.password}
+            aria-describedby={isSignUp ? rulesId : undefined}
+            readOnly={pending !== null}
+            required
+            className="pr-20 short:!min-h-11"
+            trailing={
               <button
-                className="auth-ghost"
                 type="button"
-                aria-pressed={showPassword}
                 aria-label={showPassword ? "Hide password" : "Show password"}
+                className="min-h-11 min-w-14 cursor-pointer rounded-lg border-0 bg-transparent px-2 text-sm font-semibold text-brand-indigo hover:bg-brand-ice"
                 onClick={() => {
                   setShowPassword((value) => !value);
-                  onActivity?.(showPassword ? "typing" : "private");
+                  setActivity(showPassword ? "typing" : "private");
                 }}
               >
                 {showPassword ? "Hide" : "Show"}
               </button>
-            </span>
-          </div>
-
-          {mode === "signup" ? (
-            <ul className="auth-rules" aria-label="Password requirements">
-              {(
-                [
-                  ["length", "10+ characters"],
-                  ["letter", "A letter"],
-                  ["number", "A number"],
-                ] as const
-              ).map(([key, label]) => (
-                <li key={key} className={rules[key] ? "auth-isMet" : undefined} data-met={rules[key]}>
-                  <span className="auth-ruleMark" aria-hidden="true">
-                    {rules[key] ? "✓" : "·"}
-                  </span>
-                  {label}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-
-          <button className="auth-primary" type="submit" disabled={pending}>
-            {pending
-              ? mode === "login"
-                ? "Signing in…"
-                : "Creating…"
-              : mode === "login"
-                ? "Sign in"
-                : "Create workspace"}
-          </button>
-
-          <p
-            id={noteId}
-            className={note?.tone === "error" ? "auth-note auth-noteError" : "auth-note"}
-            role={note?.tone === "error" ? "alert" : "status"}
-            aria-live="polite"
-          >
-            {note?.text ?? ""}
+            }
+          />
+          <p role="status" className="text-xs font-semibold text-warn-ink empty:hidden">
+            {capsLock ? "Caps Lock is on." : ""}
           </p>
-        </form>
-
-        <div className="auth-footerLinks">
-          {mode === "login" ? (
-            <p className="auth-switch">
-              New to Aegora? <Link href="/signup">Create a workspace</Link>
-            </p>
+          {isSignUp ? (
+            <PasswordRules id={rulesId} password={values.password} />
           ) : (
-            <p className="auth-switch">
-              Already have a workspace? <Link href="/login">Sign in</Link>
+            <div className="justify-self-end">
+              <button
+                type="button"
+                className={TEXT_BUTTON}
+                aria-expanded={resetHelp}
+                aria-controls={helpId}
+                onClick={() => setResetHelp((open) => !open)}
+              >
+                Forgot password?
+              </button>
+            </div>
+          )}
+          {isSignUp ? null : (
+            <p id={helpId} hidden={!resetHelp} className="rounded-xl bg-brand-ice px-3.5 py-3 text-sm leading-relaxed">
+              This demo can’t reset passwords or send email. Ask your workspace owner, or continue as demo.
             </p>
           )}
         </div>
+
+        {failure ? (
+          <Notice tone="danger" className="!bg-bad-soft !shadow-none">
+            {failure}
+          </Notice>
+        ) : null}
+
+        <p role="alert" className="sr-only">
+          {errorCount > 0 ? `${errorCount === 1 ? "1 field needs" : `${errorCount} fields need`} attention.` : ""}
+        </p>
+
+        <Button type="submit" disabled={pending !== null} className={`min-h-12 w-full !text-base short:!min-h-11 ${pending === "form" ? BUSY : ""}`}>
+          {pending === "form" ? (
+            <>
+              <Spinner />
+              {copy.submitting}
+            </>
+          ) : (
+            copy.submit
+          )}
+        </Button>
+      </form>
+
+      <div className="my-4 short:my-1.5 grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-sm text-brand-muted before:h-px before:bg-brand-indigo/15 after:h-px after:bg-brand-indigo/15">
+        or
       </div>
-    </section>
+
+      <form action={enterDemoAction} onSubmit={onDemo}>
+        <input type="hidden" name="next" value={next} />
+        <Button
+          variant="secondary"
+          type="submit"
+          disabled={pending !== null}
+          className={`min-h-12 w-full short:!min-h-11 !bg-brand-ice !text-base !shadow-none hover:!bg-[#d8e6ff] ${pending === "demo" ? BUSY : ""}`}
+        >
+          {pending === "demo" ? (
+            <>
+              <Spinner />
+              Opening demo…
+            </>
+          ) : (
+            "Continue as demo"
+          )}
+        </Button>
+      </form>
+      <p className="mt-2 short:mt-1 short:leading-snug text-center text-xs leading-relaxed text-pretty text-brand-muted">{copy.demoNote}</p>
+    </div>
   );
 }

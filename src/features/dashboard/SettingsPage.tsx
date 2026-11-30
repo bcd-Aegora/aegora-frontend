@@ -1,90 +1,191 @@
+import { Monogram } from "@/components/ui/Monogram";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { describeRole, ROLE_ORDER } from "@/lib/auth/roleCapabilities";
-import type { Session } from "@/lib/auth/types";
+import { DEMO_ROLE_PROFILES } from "@/lib/auth/demo";
+import { permissionsFor, type WorkspacePermission } from "@/lib/auth/permissions";
+import { PERMISSION_COPY, describeRole, ROLE_ORDER } from "@/lib/auth/roleCapabilities";
+import type { Session, SessionRole } from "@/lib/auth/types";
+import { CopyText } from "./CopyText";
 
-const PANEL = "rounded-xl border border-ink/10 bg-white";
+const ABILITY_GROUPS: { label: string; test: (permission: WorkspacePermission) => boolean }[] = [
+  { label: "Agents", test: (permission) => permission.startsWith("agents:") },
+  {
+    label: "Spending rules",
+    test: (permission) => permission.startsWith("policies:") || permission.startsWith("preflight:"),
+  },
+  {
+    label: "Approvals and payments",
+    test: (permission) =>
+      permission.startsWith("approvals:") ||
+      permission.startsWith("payments:") ||
+      permission.startsWith("incidents:"),
+  },
+  { label: "Providers", test: (permission) => permission.startsWith("providers:") },
+];
+
+function groupedAbilities(role: SessionRole) {
+  const permissions = permissionsFor(role);
+  const claimed = new Set<WorkspacePermission>();
+  const groups = ABILITY_GROUPS.flatMap((group) => {
+    const matched = permissions.filter((permission) => group.test(permission));
+    for (const permission of matched) claimed.add(permission);
+    const abilities = matched.map((permission) => PERMISSION_COPY[permission]);
+    return abilities.length > 0 ? [{ label: group.label, abilities }] : [];
+  });
+  const rest = permissions
+    .filter((permission) => !claimed.has(permission))
+    .map((permission) => PERMISSION_COPY[permission]);
+  if (rest.length > 0) groups.push({ label: "Other", abilities: rest });
+  return groups;
+}
+
+function CheckIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      className="mt-0.5 size-4 shrink-0 text-ok-ink"
+      fill="none"
+    >
+      <path
+        d="M3.5 8.2 6.4 11.1 12.5 4.9"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function AbilityGroups({ role }: { role: SessionRole }) {
+  return (
+    <div className="space-y-5">
+      {groupedAbilities(role).map((group) => (
+        <div key={group.label}>
+          <h3 className="text-sm font-semibold text-brand-indigo">{group.label}</h3>
+          <ul className="mt-2 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+            {group.abilities.map((ability) => (
+              <li key={ability} className="flex items-start gap-2.5 text-sm leading-snug text-ink">
+                <CheckIcon />
+                <span>{ability}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function SettingsPage({ session }: { session: Session }) {
-  const rows: [string, string][] = [
-    ["Workspace ID", session.workspaceId],
-    ["Signed in as", session.email],
-    ["Role", session.role],
-  ];
-  const initials =
-    session.workspaceName
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((word) => word[0]?.toUpperCase())
-      .join("") || "A";
+  const mine = describeRole(session.role);
+  const others = ROLE_ORDER.filter((role) => role !== session.role).map((role) => describeRole(role));
+
   return (
-    <section className="space-y-6">
-      <PageHeader title="Settings" description="Your workspace, your session and who can do what." />
+    <section className="space-y-8">
+      <PageHeader
+        title="Settings"
+        eyebrow={<StatusBadge tone="neutral">Demo session</StatusBadge>}
+        description="Who is signed in, and what this role can do on screen."
+        next={`You are signed in as ${mine.label}. The actions below are what this screen will offer.`}
+      />
 
-      <div className={`${PANEL} flex flex-wrap items-center gap-4 p-5 sm:p-6`}>
-        <span
-          aria-hidden="true"
-          className="grid h-14 w-14 shrink-0 place-items-center rounded-lg bg-brand-indigo font-display text-xl font-bold text-white"
-        >
-          {initials}
-        </span>
-        <div className="min-w-[11rem] flex-1">
-          <p className="text-xs font-semibold tracking-wide text-brand-muted uppercase">Workspace</p>
-          <h2 className="font-display text-2xl font-bold tracking-tight break-words text-brand-indigo">
-            {session.workspaceName}
-          </h2>
-          <p className="mt-0.5 text-sm break-words text-brand-muted">{session.email}</p>
-        </div>
-        <StatusBadge tone="neutral">Demo session</StatusBadge>
-      </div>
-
-      <dl className={`${PANEL} divide-y divide-ink/10`}>
-        {rows.map(([label, value]) => (
-          <div key={label} className="grid gap-0.5 px-4 py-3 sm:grid-cols-[11rem_1fr] sm:gap-4">
-            <dt className="text-sm text-brand-muted">{label}</dt>
-            <dd className="min-w-0 text-sm font-semibold break-words">{value}</dd>
+      <article className="glass rounded-2xl p-5 sm:p-6">
+        <div className="flex items-start gap-4">
+          <Monogram name={session.workspaceName} size="lg" />
+          <div className="min-w-0">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-balance break-words text-brand-indigo">
+              {session.workspaceName}
+            </h2>
+            <p className="mt-1 text-sm leading-relaxed text-brand-muted">
+              Signed in as <span className="font-medium break-all text-ink">{session.email}</span>
+            </p>
           </div>
-        ))}
-      </dl>
+        </div>
 
-      <div className="space-y-3">
-        <h2 className="font-display text-lg font-semibold tracking-tight">Who can do what</h2>
-        <p className="text-sm text-brand-muted">
-          Read from the same permission list the console uses. The backend makes the final decision.
-        </p>
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {ROLE_ORDER.map((role) => {
-            const described = describeRole(role);
-            const mine = role === session.role;
-            return (
-              <li key={role} className={`${PANEL} p-4 ${mine ? "ring-1 ring-brand-indigo/40" : ""}`}>
-                <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-                  {described.label}
-                  {mine ? <StatusBadge tone="success">Your role</StatusBadge> : null}
-                </p>
-                <ul className="mt-2 list-disc space-y-0.5 pl-5 text-sm text-brand-muted">
-                  {described.abilities.map((ability) => (
-                    <li key={ability}>{ability}</li>
-                  ))}
-                </ul>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+        <dl className="mt-5 divide-y divide-ink/10 border-t border-ink/10">
+          <div className="grid gap-1 py-3.5 sm:grid-cols-[11rem_1fr] sm:items-center sm:gap-4">
+            <dt className="text-sm text-brand-muted">Role on this screen</dt>
+            <dd className="text-sm font-semibold text-ink">{mine.label}</dd>
+          </div>
+          <div className="grid gap-1 py-1.5 sm:grid-cols-[11rem_1fr] sm:items-center sm:gap-4 sm:py-1">
+            <dt className="text-sm text-brand-muted sm:py-2">Workspace ID</dt>
+            <dd className="min-w-0">
+              <CopyText value={session.workspaceId} name="Workspace ID" />
+            </dd>
+          </div>
+        </dl>
+      </article>
 
-      <section aria-labelledby="members-title" className={`${PANEL} space-y-2 p-5`}>
+      <section aria-labelledby="abilities-title" className="glass-thin rounded-2xl p-5 sm:p-6">
+        <div className="max-w-[68ch]">
+          <h2 id="abilities-title" className="font-display text-lg font-semibold tracking-tight text-balance">
+            What {mine.label} can do
+          </h2>
+          <p className="mt-1.5 text-sm leading-relaxed text-brand-muted">
+            The console offers these actions for this session. The backend still decides whether a request is allowed.
+          </p>
+        </div>
+        <div className="mt-5">
+          <AbilityGroups role={session.role} />
+        </div>
+      </section>
+
+      <section aria-labelledby="other-roles-title" className="space-y-3">
+        <div className="max-w-[68ch]">
+          <h2 id="other-roles-title" className="font-display text-lg font-semibold tracking-tight text-balance">
+            Other roles
+          </h2>
+          <p className="mt-1.5 text-sm leading-relaxed text-brand-muted">
+            Open a role to compare its actions. To preview the console as that role, use Switch role in the header.
+          </p>
+        </div>
+        <div className="glass-thin divide-y divide-ink/10 rounded-2xl">
+          {others.map((role) => (
+            <details key={role.role} name="workspace-roles" className="group">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 px-4 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#596fc2] sm:px-5 [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-ink">{role.label}</span>
+                  <span className="block text-sm text-brand-muted">{DEMO_ROLE_PROFILES[role.role].summary}</span>
+                </span>
+                <span className="ml-auto flex shrink-0 items-center gap-2 text-sm text-brand-muted">
+                  <span className="tabular-nums">{role.abilities.length} actions</span>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 16 16"
+                    className="size-4 motion-safe:transition-transform motion-safe:duration-200 group-open:rotate-180"
+                    fill="none"
+                  >
+                    <path
+                      d="M4 6.5 8 10.5 12 6.5"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </span>
+              </summary>
+              <div className="px-4 pt-1 pb-5 sm:px-5">
+                <AbilityGroups role={role.role} />
+              </div>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <section aria-labelledby="members-title" className="glass-thin rounded-2xl px-5 py-4 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <h2 id="members-title" className="font-display text-lg font-semibold tracking-tight">
             Members and invites
           </h2>
           <StatusBadge tone="neutral">Not available yet</StatusBadge>
         </div>
-        <p className="text-sm text-brand-muted">
+        <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-brand-muted">
           Adding people and changing their roles needs backend support that does not exist yet, so there are no
-          controls here. Until then, roles come from the session you signed in with.
+          controls here. Until then, the role comes from the session you signed in with.
         </p>
       </section>
 

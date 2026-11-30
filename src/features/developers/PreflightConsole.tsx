@@ -1,11 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button, ButtonLink, DecisionBadge, Field, Notice, SectionHeading, SelectField } from "@/components/ui";
+import {
+  Button,
+  ButtonLink,
+  DecisionBadge,
+  Field,
+  Notice,
+  SectionHeading,
+  SelectField,
+} from "@/components/ui";
 import { describePreflightError } from "@/features/preflight/describePreflightError";
 import { ApiClientError, type ApiClient } from "@/lib/api/client";
 import type { ApiAgent, ApiPreflightResult, ApiProvider } from "@/lib/api/types";
-import { REASON_COPY } from "@/lib/domain/decision";
+import { DECISION_META, REASON_COPY } from "@/lib/domain/decision";
 import {
   buildPreflightRequest,
   type PreflightBody,
@@ -145,18 +153,25 @@ export function PreflightConsole({
 
   return (
     <section aria-label="Preflight console" className="space-y-4">
-      <SectionHeading title="Preflight console" hint="Send a real request and read the raw response." />
+      <SectionHeading
+        title="Preflight console"
+        hint="Send a real request for this workspace and read the decision before anything settles."
+      />
+
       {!live ? (
         <Notice tone="info">
           Demo mode. Connect the Aegora API to send real requests. No simulated responses are shown.
         </Notice>
       ) : (
-        <>
-          <Notice tone="warning">
-            Send creates a real payment request in this workspace. A REVIEW result appears in Approvals.
-          </Notice>
+        <Notice tone="warning">
+          Send creates a real payment request in this workspace. A REVIEW result appears in Approvals.
+        </Notice>
+      )}
+
+      {live ? (
+        <div className="glass-strong rounded-2xl p-4 sm:p-6">
           <form
-            className="glass-thin grid gap-4 rounded-xl p-4 sm:grid-cols-2"
+            className="grid gap-4 sm:grid-cols-2"
             onSubmit={(e) => {
               e.preventDefault();
               void send();
@@ -173,7 +188,8 @@ export function PreflightConsole({
               {agents.status === "ready"
                 ? agents.items.map((agent) => (
                     <option key={agent.id} value={agent.id} disabled={agent.status !== "ACTIVE"}>
-                      {agent.name} ({agent.id}){statusSuffix(agent.status)}
+                      {agent.name} ({agent.id})
+                      {statusSuffix(agent.status)}
                     </option>
                   ))
                 : null}
@@ -253,7 +269,12 @@ export function PreflightConsole({
               </div>
             ) : null}
             {noProviders ? (
-              <p className="text-sm text-brand-muted sm:col-span-2">No providers yet. Add one in the service catalog.</p>
+              <p className="text-sm text-brand-muted sm:col-span-2">
+                No providers yet.{" "}
+                <ButtonLink href="/services" variant="link">
+                  Open the service catalog
+                </ButtonLink>
+              </p>
             ) : null}
             {listFailed ? (
               <p className="text-sm text-brand-muted sm:col-span-2">
@@ -271,25 +292,19 @@ export function PreflightConsole({
               </Button>
             </div>
           </form>
-        </>
-      )}
+        </div>
+      ) : null}
 
       {live && result.status !== "idle" ? (
-        <div className="grid gap-3 lg:grid-cols-2">
-          <div className="min-w-0 space-y-2">
-            <h3 className="text-sm font-semibold">Request</h3>
-            <pre className="overflow-x-auto rounded-xl border border-ink/10 bg-white p-3 text-xs">
-              <code className="font-mono">{JSON.stringify(result.request, null, 2)}</code>
-            </pre>
-          </div>
-          <div className="min-w-0 space-y-2">
-            <h3 className="text-sm font-semibold">Response</h3>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="glass min-w-0 space-y-3 rounded-2xl p-4 sm:p-5">
+            <h3 className="font-display text-base font-semibold tracking-tight">Decision</h3>
             {result.status === "sending" ? (
               <p role="status" className="text-sm text-brand-muted">
                 Sending…
               </p>
             ) : result.status === "failed" ? (
-              <div className="space-y-2">
+              <div className="space-y-3">
                 <Notice tone="danger">
                   <p>{result.message}</p>
                   {result.apiError ? null : <p>No response was received.</p>}
@@ -298,24 +313,36 @@ export function PreflightConsole({
                   ) : null}
                 </Notice>
                 {result.apiError ? (
-                  <pre className="overflow-x-auto rounded-xl border border-ink/10 bg-white p-3 text-xs">
-                    <code className="font-mono">{JSON.stringify({ error: result.apiError }, null, 2)}</code>
-                  </pre>
+                  <details className="group">
+                    <summary className="cursor-pointer text-sm font-semibold text-brand-indigo">
+                      Error payload
+                    </summary>
+                    <pre className="mt-2 overflow-x-auto rounded-xl border border-ink/10 bg-white p-3 text-xs">
+                      <code className="font-mono">{JSON.stringify({ error: result.apiError }, null, 2)}</code>
+                    </pre>
+                  </details>
                 ) : null}
               </div>
             ) : (
               <>
-                <pre className="overflow-x-auto rounded-xl border border-ink/10 bg-white p-3 text-xs">
-                  <code className="font-mono">{JSON.stringify(result.response, null, 2)}</code>
-                </pre>
                 <div className="flex flex-wrap items-center gap-2">
                   <DecisionBadge decision={result.response.decision} />
+                  <p className="text-sm text-brand-muted">
+                    {DECISION_META[result.response.decision].summary}
+                  </p>
                 </div>
-                <ul className="list-disc space-y-1 pl-5 text-sm">
-                  {result.response.reasonCodes.map((code) => (
-                    <li key={code}>{REASON_LOOKUP[code] ?? code}</li>
-                  ))}
-                </ul>
+                {result.response.reasonCodes.length > 0 ? (
+                  <ul className="space-y-2">
+                    {result.response.reasonCodes.map((code) => (
+                      <li key={code} className="text-sm leading-snug text-ink">
+                        <span>{REASON_LOOKUP[code] ?? code}</span>
+                        <span className="mt-0.5 block font-mono text-xs text-brand-muted">{code}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-brand-muted">No reason codes on this response.</p>
+                )}
                 {result.response.approvalId && !canReadApprovals ? (
                   <p className="text-sm">
                     A reviewer must decide this in Approvals. Approval id:{" "}
@@ -332,8 +359,22 @@ export function PreflightConsole({
                     See Payments
                   </ButtonLink>
                 </div>
+                <details className="group">
+                  <summary className="cursor-pointer text-sm font-semibold text-brand-indigo">
+                    Raw response
+                  </summary>
+                  <pre className="mt-2 overflow-x-auto rounded-xl border border-ink/10 bg-white p-3 text-xs">
+                    <code className="font-mono">{JSON.stringify(result.response, null, 2)}</code>
+                  </pre>
+                </details>
               </>
             )}
+          </div>
+          <div className="glass-thin min-w-0 space-y-2 rounded-2xl p-4 sm:p-5">
+            <h3 className="font-display text-base font-semibold tracking-tight">Request</h3>
+            <pre className="overflow-x-auto rounded-xl border border-ink/10 bg-white p-3 text-xs leading-relaxed">
+              <code className="font-mono">{JSON.stringify(result.request, null, 2)}</code>
+            </pre>
           </div>
         </div>
       ) : null}

@@ -84,7 +84,7 @@ Console card fills are flat: white by default, a flat tint for muted, attention 
 
 ### No dark panels in the console
 
-The console has no dark indigo panel. Summary blocks (Payments, Audit, Agents, Provider) are a light `glass` card with a smaller indigo headline number, a split bar on a pale track, and a quiet row of figures divided by hairlines. The Approvals request header is a pearl band with indigo text. Counts only need `FigureStrip`; use the light card when a page also needs a bar or a headline total. The dark indigo (`--ink-deep`) stays on marketing and as the drawer backdrop.
+The console has no dark indigo panel. Summary blocks (Payments, Audit, Provider) are a light `glass` card with a smaller indigo headline number, a split bar on a pale track, and a quiet row of figures divided by hairlines. The Approvals request header is a pearl band with indigo text. Counts only need `FigureStrip`; use the light card when a page also needs a bar or a headline total. The dark indigo (`--ink-deep`) stays on marketing and as the drawer backdrop.
 
 ### Sidebar and responsive navigation
 
@@ -113,6 +113,20 @@ The console has no dark indigo panel. Summary blocks (Payments, Audit, Agents, P
 - Don't stack identical large-shadow white cards; vary weight by meaning.
 - Don't show a raw error code or ISO timestamp as the main text.
 - Don't repeat the same demo disclaimer on every screen; say it once where it applies.
+
+## Agents
+
+The path is create, set spending rules, first request, and every surface says which step comes next. The list has two views, switched with `ViewSwitch` and remembered in the browser. Cards (the default) lead with what settled today against the daily budget, then the per-payment limits; an agent without rules shows a flat amber panel with the one action, and paused or revoked cards sit on the muted surface. List is one compact row per agent for scanning many. Both show the same status, rules and actions. Each agent keeps one flat tint on its `Monogram` (`tintFor(id)`): identity only, never status. "Settled today" is display arithmetic over settled payments; never present it as the remaining budget, because the backend also counts held money. Its summary is one sentence plus how many agents have no rules; "unknown" rules are never counted as missing. Pause and resume are on the row; revoke lives only on the agent page, beside pause and freeze, with the difference written out. A new agent links straight to its own rules (`/policies?agent=<id>`), and that drawer links back.
+
+Spot illustrations (`features/agents/AgentArt.tsx`) share one 120×88 frame, 2px indigo line and flat brand tints, and never draw AERI. Use them where they explain a step (the guide, the setup card, the create form, no-match); at most one explanatory block per screen carries art, apart from the three-step guide.
+
+## Sign in and sign up
+
+One frame, two tones, joined by a two-option indigo switch. Colours come from brand tokens only. Sign in: AERI opal blue, a cyan and periwinkle sky, form on the left. Sign up: AERI lilac, a lilac sky, form on the right (side-by-side layouts only). AERI's decision colours do not change with the tone.
+
+Switching is a signature transition: the stage floods the frame (520ms), AERI spins once and changes colour while the new sky blooms behind it, then the stage drains to the opposite side and the new form rises in row by row. The route changes while the form is covered. Phones, tablets and reduced motion skip the flood. Workspace name and email carry across the switch; the password never does.
+
+The stage carries a live decision demo: Allow, Review and Block as dot plus word. Choosing one changes AERI's face and ribbon, throws a ring in that decision's colour and explains the outcome in one line. It is illustration only, and a form error always outranks it. On laptop-height screens (the `short` variant) the introduction line gives way so both buttons stay in view.
 
 ## Motion and access
 

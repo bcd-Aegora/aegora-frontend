@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Button, Drawer, Notice } from "@/components/ui";
+import { Button, ButtonLink, Drawer, Notice } from "@/components/ui";
 import { PolicyCard } from "./PolicyCard";
 import type { Draft, DraftErrors } from "./policyDraft";
 import type { RowState } from "./policyListing";
@@ -62,9 +62,17 @@ export function PolicyDrawer({
       <div className="p-4 sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-3">
           <p className="text-xs font-semibold tracking-wide text-brand-muted uppercase">Policy details</p>
-          <Button variant="secondary" onClick={requestClose}>
-            Close
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* The way back for someone who came from an agent to set its rules. */}
+            {!editing ? (
+              <ButtonLink href={`/agents/${policy.agentId}`} variant="ghost">
+                View agent
+              </ButtonLink>
+            ) : null}
+            <Button variant="secondary" onClick={requestClose}>
+              Close
+            </Button>
+          </div>
         </div>
 
         {confirmingDiscard ? (

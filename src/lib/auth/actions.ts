@@ -66,7 +66,7 @@ export async function signUpAction(formData: FormData): Promise<{ error: string 
 export async function signOutAction(): Promise<void> {
   const store = await cookies();
   store.delete(SESSION_COOKIE);
-  redirect("/login");
+  redirect("/login?signedOut=1");
 }
 
 /** Local Matrix A demo: switch console role + matching backend subject. */

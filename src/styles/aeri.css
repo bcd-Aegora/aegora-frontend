@@ -43,7 +43,14 @@
     width: 100%;
     height: 100%;
     pointer-events: none;
-    transition: opacity 250ms var(--ease-brand, cubic-bezier(0.16, 1, 0.3, 1));
+    transition:
+      opacity 250ms var(--ease-brand, cubic-bezier(0.16, 1, 0.3, 1)),
+      filter 500ms ease;
+  }
+
+  /* The still artwork matches the 3D tone while the model loads, or when it cannot. */
+  .aeri-root[data-tone="lilac"] .aeri-artwork {
+    filter: hue-rotate(42deg);
   }
 
   .aeri-artwork {

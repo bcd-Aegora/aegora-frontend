@@ -1,9 +1,27 @@
 "use client";
 
-import { ClearFilters, FilterChips, MenuSelect, NetworkIcon, SearchBox, SortIcon, Toolbar } from "@/components/ui";
+import {
+  CategoryIcon,
+  ClearFilters,
+  FilterChips,
+  ListIcon,
+  MenuSelect,
+  NetworkIcon,
+  SearchBox,
+  SortIcon,
+  Toolbar,
+  ToggleChip,
+  ViewSwitch,
+} from "@/components/ui";
 import { SORT_OPTIONS, type ListingQuery } from "./agentListing";
+import type { AgentView } from "./agentView";
 import { STATUS_LABEL } from "./statusStyles";
 import type { AgentStatus } from "./types";
+
+const VIEWS = [
+  { value: "cards", label: "Cards", icon: <CategoryIcon /> },
+  { value: "list", label: "List", icon: <ListIcon /> },
+] as const;
 
 const STATUS_FILTERS: readonly (AgentStatus | "ALL")[] = ["ALL", "ACTIVE", "PAUSED", "REVOKED"];
 
@@ -13,17 +31,32 @@ type Props = {
   /** Status counts across ALL loaded agents, so the chips show what each filter would reveal. */
   counts: Record<AgentStatus, number>;
   total: number;
+  /** Agents known to have no spending rules. */
+  missingRules: number;
   /** Distinct networks. The network filter only renders when there is a real choice. */
   networks: readonly string[];
   narrowed: boolean;
   onClear: () => void;
+  view: AgentView;
+  onViewChange: (view: AgentView) => void;
 };
 
-/** Search, sort and filters for the agent list. Controlled: the page owns the state. */
-export function AgentToolbar({ query, onChange, counts, total, networks, narrowed, onClear }: Props) {
+/** Search, sort, filters and layout for the agent list. Controlled: the page owns the state. */
+export function AgentToolbar({
+  query,
+  onChange,
+  counts,
+  total,
+  missingRules,
+  networks,
+  narrowed,
+  onClear,
+  view,
+  onViewChange,
+}: Props) {
   return (
     <Toolbar>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <FilterChips
           label="Filter agents by status"
           value={query.status}
@@ -34,6 +67,11 @@ export function AgentToolbar({ query, onChange, counts, total, networks, narrowe
             count: key === "ALL" ? total : counts[key],
           }))}
         />
+        {missingRules > 0 || query.needsRules ? (
+          <ToggleChip pressed={query.needsRules} onClick={() => onChange({ needsRules: !query.needsRules })}>
+            Needs rules <span className="tabular-nums">{missingRules}</span>
+          </ToggleChip>
+        ) : null}
         {narrowed ? <ClearFilters onClick={onClear} /> : null}
       </div>
 
@@ -69,6 +107,8 @@ export function AgentToolbar({ query, onChange, counts, total, networks, narrowe
             align="right"
           />
         </div>
+
+        <ViewSwitch label="Choose a view" options={VIEWS} value={view} onChange={onViewChange} />
       </div>
     </Toolbar>
   );

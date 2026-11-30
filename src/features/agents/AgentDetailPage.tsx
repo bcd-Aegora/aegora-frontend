@@ -1,47 +1,42 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import {
-  Button,
-  ButtonLink,
-  Card,
-  EmptyState,
-  Facts,
-  Notice,
-  SectionHeading,
-  Stat,
-  StatePanel,
-  StatusBadge,
-} from "@/components/ui";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Button, ButtonLink, Card, EmptyState, Facts, Monogram, Notice, SectionHeading, StatePanel, StatusBadge, tintFor } from "@/components/ui";
 import { PageSkeleton } from "@/components/ui/Skeleton";
+import { canOpen } from "@/features/dashboard/canOpen";
+import { activeAgentIncident } from "@/features/incidents/incidentRules";
+import { useIncidentsSnapshot } from "@/features/incidents/incidentsStore";
+import { mapAgentPolicies } from "@/features/policies/mapApiPolicy";
+import { INITIAL_POLICIES } from "@/features/policies/mockPolicies";
+import type { AgentPolicy } from "@/features/policies/types";
+import { mapApiTransactions } from "@/features/transactions/mapTransactions";
+import { DEMO_DAY, INITIAL_TRANSACTIONS } from "@/features/transactions/mockTransactions";
+import type { Transaction } from "@/features/transactions/types";
 import { ApiClient } from "@/lib/api/client";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
 import { can, WorkspacePermissions } from "@/lib/auth/permissions";
 import type { SessionRole } from "@/lib/auth/types";
-import { formatUtc, shortHash } from "@/lib/format";
-import { FreezeAgentControl } from "@/features/incidents/FreezeAgentControl";
-import { mapAgentPolicies } from "@/features/policies/mapApiPolicy";
-import { INITIAL_POLICIES } from "@/features/policies/mockPolicies";
-import { ruleFacts } from "@/features/policies/policyDraft";
-import type { AgentPolicy } from "@/features/policies/types";
-import { RequestRow } from "@/features/transactions/RequestRow";
-import { mapApiTransactions } from "@/features/transactions/mapTransactions";
-import { DEMO_DAY, INITIAL_TRANSACTIONS } from "@/features/transactions/mockTransactions";
-import type { Transaction } from "@/features/transactions/types";
+import { formatUtc } from "@/lib/format";
+import { AgentActivitySection } from "./AgentActivitySection";
 import { requestsForAgent, summarizeActivity } from "./agentActivity";
-import { AgentActions } from "./AgentActions";
-import { AgentSeal } from "./AgentSeal";
-import { AgentSpend } from "./AgentSpend";
+import { AgentControls } from "./AgentControls";
+import type { DetailsPatch } from "./agentDetails";
+import { AgentDetailsForm } from "./AgentDetailsForm";
+import { activeRules, setupSteps } from "./agentRules";
+import { AgentRulesCard } from "./AgentRulesCard";
+import { AgentSetup } from "./AgentSetup";
 import { CopyId } from "./CopyId";
 import { mapApiAgent } from "./mapApiAgent";
 import { INITIAL_AGENTS } from "./mockAgents";
 import { STATUS_EFFECT, STATUS_LABEL, STATUS_TONE } from "./statusStyles";
-import type { Agent } from "./types";
+import type { Agent, WalletCustody } from "./types";
 import { useAgentLifecycle } from "./useAgentLifecycle";
 
 type Loaded = {
   agent: Agent;
+  /** Names of the workspace's other agents, so a rename cannot duplicate one. */
+  otherNames: string[];
   policy: AgentPolicy | null;
   transactions: Transaction[];
   day: string;
@@ -52,8 +47,14 @@ type State =
   | { kind: "missing" }
   | { kind: "failed"; failure: ApiFailure };
 
-/** How many recent requests the page shows before pointing at the full ledger. */
-const RECENT_LIMIT = 5;
+/** Success messages are confirmation, not state: let them fade. */
+const SAVED_DISMISS_MS = 6000;
+
+const CUSTODY_LABEL: Record<WalletCustody, string> = {
+  TEST_BOUNDED: "Bounded test",
+  SELF_CUSTODY: "Self-custody",
+  CUSTODIAL: "Custodial",
+};
 
 function utcDay(iso = new Date().toISOString()): string {
   return iso.slice(0, 10);
@@ -94,10 +95,15 @@ export function AgentDetailPage({
   const api = useMemo(() => new ApiClient({ workspaceId }), [workspaceId]);
   const live = api.isConfigured();
   const canReadPolicies = can(role, WorkspacePermissions.POLICIES_READ);
+  const canWritePolicies = can(role, WorkspacePermissions.POLICIES_WRITE);
   const canReadAgents = can(role, WorkspacePermissions.AGENTS_READ);
+  const canWriteAgents = can(role, WorkspacePermissions.AGENTS_WRITE);
   const [state, setState] = useState<State>({ kind: "loading" });
   const [reloadKey, setReloadKey] = useState(0);
-  const canLifecycle = can(role, WorkspacePermissions.AGENTS_LIFECYCLE);
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
+  const editButtonRef = useRef<HTMLButtonElement>(null);
+  const { incidents } = useIncidentsSnapshot();
   const lifecycle = useAgentLifecycle({
     api,
     live,
@@ -108,6 +114,12 @@ export function AgentDetailPage({
           : previous,
       ),
   });
+
+  useEffect(() => {
+    if (!saved) return;
+    const timer = setTimeout(() => setSaved(null), SAVED_DISMISS_MS);
+    return () => clearTimeout(timer);
+  }, [saved]);
 
   useEffect(() => {
     if (!canReadAgents) return;
@@ -125,6 +137,7 @@ export function AgentDetailPage({
           kind: "ready",
           data: {
             agent,
+            otherNames: INITIAL_AGENTS.filter((item) => item.id !== agentId).map((item) => item.name),
             policy,
             transactions: [...INITIAL_TRANSACTIONS],
             day: DEMO_DAY,
@@ -160,6 +173,7 @@ export function AgentDetailPage({
             kind: "ready",
             data: {
               agent: mapApiAgent(row),
+              otherNames: agents.filter((item) => item.id !== agentId).map((item) => item.name),
               policy: mapAgentPolicies(row, policyRows),
               transactions,
               day: utcDay(),
@@ -189,6 +203,52 @@ export function AgentDetailPage({
     () => summarizeActivity(requests, ready?.day ?? DEMO_DAY),
     [requests, ready?.day],
   );
+
+  const saveDetails = useCallback(
+    async (patch: DetailsPatch): Promise<string | null> => {
+      if (!ready) return null;
+      const before = ready.agent;
+      let next: Agent;
+      try {
+        next = live
+          ? mapApiAgent(await api.updateAgent(before.id, patch))
+          : {
+              ...before,
+              ...patch,
+              walletLabel: patch.walletLabel ?? before.walletLabel,
+              updatedAt: new Date().toISOString(),
+            };
+      } catch (error) {
+        return describeApiError(error, { mode: "saving", subject: "agents" }).text;
+      }
+      setState((previous) =>
+        previous.kind === "ready" && previous.data.agent.id === next.id
+          ? {
+              kind: "ready",
+              data: {
+                ...previous.data,
+                agent: next,
+                // Rows show the agent's name, so a rename has to reach the ones already loaded.
+                transactions: previous.data.transactions.map((tx) =>
+                  (tx.agentId ? tx.agentId === before.id : tx.agentName === before.name)
+                    ? { ...tx, agentName: next.name }
+                    : tx,
+                ),
+              },
+            }
+          : previous,
+      );
+      setSaved(live ? `Saved changes to ${next.name}.` : `Saved changes to ${next.name} (local demo).`);
+      return null;
+    },
+    [api, live, ready],
+  );
+
+  const closeEditor = () => {
+    setEditing(false);
+    // The button is re-enabled on the next paint; focus it after that.
+    requestAnimationFrame(() => editButtonRef.current?.focus());
+  };
 
   if (!canReadAgents) {
     return (
@@ -240,221 +300,116 @@ export function AgentDetailPage({
     );
   }
 
-  const { agent, policy, transactions, day } = state.data;
-  const current = policy?.versions[0];
-  const history = policy?.versions ?? [];
+  const { agent, otherNames, policy, transactions, day } = state.data;
+  const current = activeRules(policy);
+  const revoked = agent.status === "REVOKED";
+  const frozen = !revoked && activeAgentIncident(incidents, agent.id) !== null;
 
   return (
-    <section className="space-y-6 sm:space-y-8">
+    <section className="space-y-5 sm:space-y-6">
       <BackLink />
 
-      <header className="flex flex-wrap items-start gap-4 sm:gap-5">
-        <AgentSeal name={agent.name} status={agent.status} size="xl" />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-display text-[1.95rem] leading-[1.05] tracking-tight break-words text-ink sm:text-[2.55rem]">
+      <header className="flex flex-wrap items-start gap-4">
+        <Monogram name={agent.name} size="lg" tint={tintFor(agent.id)} />
+        <div className="min-w-0 flex-1 basis-60">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="mr-1 font-display text-[1.75rem] leading-[1.1] tracking-tight break-words text-ink sm:text-[2.2rem]">
               {agent.name}
             </h1>
             <StatusBadge tone={STATUS_TONE[agent.status]}>{STATUS_LABEL[agent.status]}</StatusBadge>
+            {frozen ? <StatusBadge tone="danger">Frozen</StatusBadge> : null}
           </div>
+          <p className="mt-1.5 max-w-2xl text-[0.98rem] leading-relaxed text-brand-muted">
+            {frozen ? "Frozen. New payment requests are blocked until it is unfrozen." : STATUS_EFFECT[agent.status]}
+          </p>
           <div className="-ml-1.5 mt-1">
             <CopyId id={agent.id} />
           </div>
-          <p className="mt-3 max-w-2xl text-[0.98rem] leading-relaxed text-brand-muted">
-            {STATUS_EFFECT[agent.status]}
-          </p>
         </div>
+        {canWriteAgents && !revoked ? (
+          <Button
+            ref={editButtonRef}
+            variant="secondary"
+            aria-expanded={editing}
+            aria-controls="agent-details-form"
+            disabled={editing}
+            onClick={() => setEditing(true)}
+          >
+            Edit details
+          </Button>
+        ) : null}
       </header>
 
-      <StatusNotice agent={agent} />
-      <FreezeAgentControl agent={agent} role={role} workspaceId={workspaceId} />
-
-      {agent.status !== "REVOKED" ? (
-        canLifecycle ? (
-          <AgentActions
-            agent={agent}
-            busy={lifecycle.busyId === agent.id}
-            confirming={lifecycle.confirmingId === agent.id}
-            canLifecycle
-            context={{ policyVersion: current?.status === "ACTIVE" ? current.version : undefined }}
-            onSetStatus={(status) => void lifecycle.setStatus(agent, status)}
-            onAskRevoke={() => lifecycle.askRevoke(agent.id)}
-            onCancelRevoke={lifecycle.cancelRevoke}
-          />
-        ) : (
-          <p className="text-sm text-brand-muted">Only owners can pause, resume or revoke an agent.</p>
-        )
+      {editing ? (
+        <AgentDetailsForm agent={agent} otherNames={otherNames} onSave={saveDetails} onClose={closeEditor} />
       ) : null}
 
       {/* Always in the DOM so screen readers announce the message when it appears. */}
-      <div role="status">
+      <div role="status" className="empty:hidden">
+        {saved ? <Notice tone="success">{saved}</Notice> : null}
+      </div>
+
+      <StatusNotice agent={agent} />
+
+      {/* A paused or frozen agent that already has rules is not "ready for its first request". */}
+      {!revoked && canReadPolicies && (current === null || (agent.status === "ACTIVE" && !frozen)) ? (
+        <AgentSetup
+          steps={setupSteps({ hasRules: current !== null, requestCount: activity.total })}
+          agentId={agent.id}
+          canWriteRules={canWritePolicies}
+          canConnect={canOpen(role, "/developers")}
+        />
+      ) : null}
+
+      <AgentControls
+        agent={agent}
+        role={role}
+        workspaceId={workspaceId}
+        busy={lifecycle.busyId === agent.id}
+        confirming={lifecycle.confirmingId === agent.id}
+        context={{ policyVersion: current?.version }}
+        onSetStatus={(status) => void lifecycle.setStatus(agent, status)}
+        onAskRevoke={() => lifecycle.askRevoke(agent.id)}
+        onCancelRevoke={lifecycle.cancelRevoke}
+      />
+
+      <div role="status" className="empty:hidden">
         {lifecycle.feedback ? <Notice tone={lifecycle.feedback.tone}>{lifecycle.feedback.text}</Notice> : null}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Stat label="Requests" value={activity.total} hint="All time, from the ledger" href="/transactions" />
-        <Stat
-          label="Settled"
-          value={activity.settled}
-          hint={`${activity.settledOnDay.toFixed(2)} ${current?.rules.asset ?? "USDC"} settled today`}
-        />
-        <Stat
-          label="Waiting on a reviewer"
-          value={activity.waiting}
-          hint={[
-            activity.stopped > 0 ? `${activity.stopped} stopped without moving funds` : "Nothing stopped",
-            activity.unknown > 0 ? `${activity.unknown} with settlement unconfirmed` : null,
-          ].filter(Boolean).join(" · ")}
-          href={activity.waiting > 0 ? "/approvals" : undefined}
-          attention={activity.waiting > 0}
-        />
-      </div>
+      <AgentRulesCard
+        agent={agent}
+        policy={policy}
+        transactions={transactions}
+        day={day}
+        canRead={canReadPolicies}
+        canWrite={canWritePolicies}
+      />
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="space-y-4">
-          <SectionHeading title="Wallet" hint="Where this agent's payments would come from." />
-          <Facts
-            items={[
-              { label: "Wallet", value: agent.walletLabel },
-              {
-                label: "Address",
-                value: agent.walletAddress ?? "Not associated yet",
-              },
-              {
-                label: "Custody",
-                value:
-                  agent.walletCustody === "TEST_BOUNDED"
-                    ? "Bounded test"
-                    : agent.walletCustody === "SELF_CUSTODY"
-                      ? "Self-custody"
-                      : agent.walletCustody === "CUSTODIAL"
-                        ? "Custodial"
-                        : "—",
-              },
-              { label: "Wallet provider", value: agent.walletProvider ?? "—" },
-              { label: "Network", value: agent.network },
-              { label: "Last changed", value: <time dateTime={agent.updatedAt}>{formatUtc(agent.updatedAt)}</time> },
-              { label: "Agent ID", value: <span className="font-mono text-xs">{agent.id}</span> },
-            ]}
-          />
-          <p className="text-xs text-brand-muted">
-            Keys never reach this page. The backend signs and settles; this view only shows labels.
-          </p>
-        </Card>
-
-        <Card className="space-y-4">
-          <SectionHeading title="Today's budget" hint="Display only. The backend enforces the real limit." />
-          {agent.status === "REVOKED" ? (
-            <p className="text-sm text-brand-muted">A revoked agent has no budget to spend.</p>
-          ) : (
-            <AgentSpend
-              agentId={agent.id}
-              agentName={agent.name}
-              ledger={{
-                rules: current?.rules ?? null,
-                transactions,
-                day,
-                agentId: agent.id,
-              }}
-            />
-          )}
-          {live ? (
-            <p className="text-xs text-brand-muted">
-              Settled spend is from the workspace ledger. The backend still enforces the real budget.
-            </p>
-          ) : null}
-        </Card>
-      </div>
+      <AgentActivitySection
+        agent={agent}
+        requests={requests}
+        summary={activity}
+        canSeePayments={canOpen(role, "/transactions")}
+        canSeeApprovals={canOpen(role, "/approvals")}
+      />
 
       <Card className="space-y-4">
-        <SectionHeading
-          title="Spending rules"
-          hint={
-            current
-              ? `Version ${current.version} (${current.status.toLowerCase()}), published ${formatUtc(current.publishedAt)} by ${current.publishedBy}.`
-              : undefined
-          }
-          action={
-            can(role, WorkspacePermissions.POLICIES_WRITE) && agent.status !== "REVOKED" ? (
-              <ButtonLink href="/policies" variant="secondary">
-                {current ? "Edit on policies" : "Publish first policy"}
-              </ButtonLink>
-            ) : undefined
-          }
+        <SectionHeading title="Wallet and details" hint="Where this agent's payments would come from." />
+        <Facts
+          columns={3}
+          items={[
+            { label: "Wallet", value: agent.walletLabel },
+            { label: "Public address", value: agent.walletAddress ?? "Not associated yet" },
+            { label: "Network", value: agent.network },
+            { label: "Custody", value: agent.walletCustody ? CUSTODY_LABEL[agent.walletCustody] : "—" },
+            { label: "Wallet provider", value: agent.walletProvider ?? "—" },
+            { label: "Last changed", value: <time dateTime={agent.updatedAt}>{formatUtc(agent.updatedAt)}</time> },
+          ]}
         />
-        {!canReadPolicies ? (
-          <Notice tone="warning">Your role cannot read policies, so the rules are hidden. The backend still applies them.</Notice>
-        ) : current ? (
-          <>
-            <Facts columns={3} items={ruleFacts(current.rules)} />
-            <p className="text-xs text-brand-muted">
-              Policy hash <code className="font-mono">{shortHash(current.hash)}</code>
-              {current.anchored ? " · committed on-chain as evidence" : " · not yet committed on-chain"}
-            </p>
-          </>
-        ) : (
-          <EmptyState
-            title="No policy yet"
-            description="Without a published policy this agent has no budget, and its requests cannot be approved to settle."
-          />
-        )}
-      </Card>
-
-      {history.length > 1 ? (
-        <Card className="space-y-4">
-          <SectionHeading
-            title="Policy history"
-            hint="Versions are immutable. Each decision keeps citing the version that made it."
-          />
-          <ol className="divide-y divide-ink/5">
-            {history.map((version) => (
-              <li key={version.version} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0">
-                <span className="font-display text-base font-semibold tabular-nums">v{version.version}</span>
-                <StatusBadge tone={version.status === "ACTIVE" ? "success" : version.status === "RETIRED" ? "danger" : "neutral"}>
-                  {version.status === "ACTIVE" ? "Active" : version.status === "RETIRED" ? "Retired" : "Superseded"}
-                </StatusBadge>
-                <span className="min-w-0 flex-1 text-sm text-brand-muted">
-                  {formatUtc(version.publishedAt)} · {version.publishedBy}
-                </span>
-                <code className="font-mono text-xs text-brand-muted">{shortHash(version.hash)}</code>
-              </li>
-            ))}
-          </ol>
-        </Card>
-      ) : null}
-
-      <Card className="space-y-2 !p-0">
-        <div className="p-4 pb-2 sm:p-5 sm:pb-2">
-          <SectionHeading
-            title="Recent requests"
-            hint="Each row shows the amount, provider and decision. Open one for its full evidence trail."
-            action={
-              requests.length > RECENT_LIMIT ? (
-                <ButtonLink href="/transactions" variant="secondary">
-                  See all {requests.length}
-                </ButtonLink>
-              ) : undefined
-            }
-          />
-        </div>
-        {requests.length === 0 ? (
-          <div className="p-4 pt-0 sm:p-5 sm:pt-0">
-            <EmptyState
-              title="No requests yet"
-              description={
-                agent.status === "ACTIVE"
-                  ? "When this agent asks to pay, the request and its decision show up here."
-                  : "This agent has not asked to pay, and it cannot while it is not active."
-              }
-            />
-          </div>
-        ) : (
-          <ul className="divide-y divide-ink/5">
-            {requests.slice(0, RECENT_LIMIT).map((tx) => (
-              <RequestRow key={tx.id} tx={tx} variant="compact" />
-            ))}
-          </ul>
-        )}
+        <p className="text-xs text-brand-muted">
+          Keys never reach this page. The backend signs and settles; this view only shows labels.
+        </p>
       </Card>
     </section>
   );

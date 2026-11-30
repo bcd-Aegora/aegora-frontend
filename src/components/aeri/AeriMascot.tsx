@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
-import { AERI_LABELS, type AeriMood } from "./types";
+import { AERI_LABELS, type AeriMood, type AeriTone } from "./types";
 import type { AeriScene } from "./createAeriScene";
 
 export type AeriRenderMode = "auto" | "layered" | "three";
 export type AeriMotion = { x: number; y: number; progress: number };
 type Props = {
   mood?: AeriMood;
+  tone?: AeriTone;
   hot?: boolean;
   pulse?: boolean;
   eyeOffset?: { x: number; y: number };
@@ -35,6 +36,7 @@ function hasWebGL(): boolean {
 
 export function AeriMascot({
   mood = "idle",
+  tone = "opal",
   hot = false,
   pulse = false,
   eyeOffset,
@@ -49,17 +51,18 @@ export function AeriMascot({
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<AeriScene | null>(null);
-  const latest = useRef({ mood, hot, pulse, paused, idleLife, onRendererChange });
+  const latest = useRef({ mood, tone, hot, pulse, paused, idleLife, onRendererChange });
   const [ready, setReady] = useState(false);
   const reduced = usePrefersReducedMotion();
 
   useEffect(() => {
-    latest.current = { mood, hot, pulse, paused, idleLife, onRendererChange };
+    latest.current = { mood, tone, hot, pulse, paused, idleLife, onRendererChange };
     scene.current?.setMood(mood);
+    scene.current?.setTone(tone);
     scene.current?.setPointer(motion?.current.x ?? 0, motion?.current.y ?? 0, hot, pulse);
     scene.current?.setIdleLife(paused || reduced ? 0 : idleLife);
     scene.current?.setActive(!paused && !reduced);
-  }, [mood, hot, pulse, paused, idleLife, onRendererChange, reduced, motion]);
+  }, [mood, tone, hot, pulse, paused, idleLife, onRendererChange, reduced, motion]);
 
   useEffect(() => {
     const device = navigator as Navigator & {
@@ -101,9 +104,11 @@ export function AeriMascot({
               latest.current.onRendererChange?.("unavailable");
             }
           },
+          latest.current.tone,
         );
         scene.current = instance;
         instance?.setMood(latest.current.mood);
+        instance?.setTone(latest.current.tone);
         instance?.setIdleLife(latest.current.paused || reduced ? 0 : latest.current.idleLife);
         instance?.setActive(!latest.current.paused && !reduced);
       })
@@ -169,6 +174,7 @@ export function AeriMascot({
       role="img"
       aria-label={AERI_LABELS[mood]}
       data-mood={mood}
+      data-tone={tone}
       data-hot={hot}
       data-pulse={pulse}
       data-renderer={showThree ? "three" : "layered"}

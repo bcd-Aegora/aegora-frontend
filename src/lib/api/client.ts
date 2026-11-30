@@ -96,6 +96,14 @@ export class ApiClient {
     return this.request("POST", "/v1/agents", input);
   }
 
+  /** Public metadata only. Status changes have their own routes. A wallet address is never a key. */
+  async updateAgent(
+    id: string,
+    patch: { name?: string; walletLabel?: string; walletAddress?: string | null },
+  ): Promise<ApiAgent> {
+    return this.request("PATCH", `/v1/agents/${encodeURIComponent(id)}`, patch);
+  }
+
   async pauseAgent(id: string): Promise<ApiAgent> {
     return this.request("POST", `/v1/agents/${id}/pause`);
   }

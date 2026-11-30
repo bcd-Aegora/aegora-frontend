@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { DEFAULT_QUERY, PAGE_SIZE, isNarrowed, listAgents, networksOf, type ListingQuery } from "./agentListing";
+import type { RulesById } from "./agentRules";
 import type { Agent } from "./types";
 
 const agent = (over: Partial<Agent> & Pick<Agent, "id" | "name">): Agent => ({
@@ -98,6 +99,28 @@ describe("isNarrowed", () => {
   });
 });
 
+describe("needs spending rules", () => {
+  // bravo and Alpha have no rules; Charlie is revoked; Delta is still loading.
+  const rules: RulesById = {
+    agt_b: { kind: "none" },
+    agt_a: { kind: "none" },
+    agt_c: { kind: "none" },
+    agt_d: { kind: "loading" },
+  };
+
+  it("filters to agents that can still be given rules and have none", () => {
+    assert.deepEqual(names(listAgents(FLEET, q({ needsRules: true, sort: "name-asc" }), rules)), ["Alpha", "bravo"]);
+  });
+
+  it("sorts agents that need rules first, then by name", () => {
+    assert.deepEqual(names(listAgents(FLEET, q({ sort: "setup" }), rules)), ["Alpha", "bravo", "Charlie", "Delta"]);
+  });
+
+  it("counts as narrowing the list", () => {
+    assert.equal(isNarrowed(q({ needsRules: true })), true);
+  });
+});
+
 describe("PAGE_SIZE", () => {
-  it("is 12", () => assert.equal(PAGE_SIZE, 12));
+  it("fills whole rows of two or three cards", () => assert.equal(PAGE_SIZE, 24));
 });

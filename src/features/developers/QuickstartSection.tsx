@@ -1,144 +1,121 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Button, ButtonLink, SectionHeading, SelectField } from "@/components/ui";
+import { useState } from "react";
+import { ButtonLink, DecisionBadge, SectionHeading } from "@/components/ui";
+import type { Decision } from "@/lib/domain/decision";
 import type { ApiAgent } from "@/lib/api/types";
+import { CodeBlock } from "./CodeBlock";
 import type { Loaded } from "./loaded";
 import { curlSnippet, fetchSnippet, sampleBody } from "./snippets";
 
-type CopyState = "idle" | "copied" | "failed";
+type SnippetKind = "curl" | "fetch";
 
-function CodeBlock({ label, code }: { label: string; code: string }) {
-  const [state, setState] = useState<CopyState>("idle");
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+const DECISIONS: Decision[] = ["ALLOW", "REVIEW", "BLOCK"];
 
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
-
-  async function copy() {
-    let next: CopyState = "failed";
-    try {
-      if (typeof navigator !== "undefined" && navigator.clipboard) {
-        await navigator.clipboard.writeText(code);
-        next = "copied";
-      }
-    } catch {
-      next = "failed";
-    }
-    setState(next);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setState("idle"), 2000);
-  }
-
-  return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold">{label}</p>
-        <div className="flex items-center gap-2">
-          <span role="status" className="text-xs text-brand-muted">
-            {state === "copied" ? "Copied" : state === "failed" ? "Could not copy" : ""}
-          </span>
-          <Button variant="secondary" onClick={copy} aria-label={`Copy ${label} snippet`}>
-            Copy
-          </Button>
-        </div>
-      </div>
-      <pre className="overflow-x-auto rounded-xl border border-ink/10 bg-white p-3 text-xs">
-        <code className="font-mono">{code}</code>
-      </pre>
-    </div>
-  );
-}
-
-const DECISION_STEPS: { label: string; text: string }[] = [
-  { label: "ALLOW", text: "proceed with the payment." },
-  { label: "REVIEW", text: "wait: a person decides in Approvals; do not retry with a new key." },
-  { label: "BLOCK", text: "stop; read the reason codes below." },
-];
+const DECISION_NEXT: Record<Decision, string> = {
+  ALLOW: "Proceed with the payment.",
+  REVIEW: "Wait for Approvals. Do not retry with a new key.",
+  BLOCK: "Stop. Read the reason codes below.",
+};
 
 export function QuickstartSection({
   live,
   workspaceId,
   agentId,
   agents,
-  onAgentChange,
 }: {
   live: boolean;
   workspaceId: string;
   agentId: string;
   agents: Loaded<ApiAgent>;
-  onAgentChange: (id: string) => void;
 }) {
+  const [kind, setKind] = useState<SnippetKind>("curl");
   const body = sampleBody(agentId || "YOUR_AGENT_ID");
+  const selected =
+    agents.status === "ready" ? agents.items.find((agent) => agent.id === agentId) : undefined;
+  const code = kind === "curl" ? curlSnippet(body, workspaceId) : fetchSnippet(body, workspaceId);
 
   return (
     <section aria-label="Quickstart" className="space-y-4">
-      <SectionHeading title="Quickstart" hint="Three steps from an agent to a decision." />
+      <SectionHeading
+        title="Call it from your agent"
+        hint="Copy a request that matches the agent selected above. The console uses your signed-in session; these snippets need a server credential."
+      />
 
-      <p className="text-sm text-brand-muted">
-        Prefer a guarded wrapper? The sibling package{" "}
-        <code className="font-mono text-xs">@aegora/agent-sdk</code> in{" "}
-        <code className="font-mono text-xs">aegora-backend/packages/aegora-agent-sdk</code> runs
-        validate → preflight → settle only on ALLOW. It never takes signing keys; the backend still
-        owns every policy decision.
-      </p>
-
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold">1. Choose an agent</h3>
-        {!live ? (
-          <p className="text-sm text-brand-muted">
-            Connect the API to list your agents. The snippet below uses a placeholder id.
-          </p>
-        ) : agents.status === "loading" ? (
-          <p role="status" className="text-sm text-brand-muted">
-            Loading agents…
-          </p>
-        ) : agents.status === "failed" ? null : agents.items.length === 0 ? (
-          <div className="glass-thin flex flex-wrap items-center justify-between gap-3 rounded-xl p-3 text-sm">
-            <p>No agents yet.</p>
-            <ButtonLink href="/agents" variant="secondary">
-              Create an agent
-            </ButtonLink>
-          </div>
-        ) : (
-          <SelectField label="Agent for the snippet" value={agentId} onChange={(e) => onAgentChange(e.target.value)}>
-            <option value="">Choose an agent</option>
-            {agents.items.map((agent) => (
-              <option key={agent.id} value={agent.id} disabled={agent.status !== "ACTIVE"}>
-                {agent.name} ({agent.id})
-                {agent.status === "PAUSED" ? " (paused)" : agent.status === "REVOKED" ? " (revoked)" : ""}
-              </option>
-            ))}
-          </SelectField>
-        )}
-      </div>
-
-      <div className="space-y-3">
-        <h3 className="text-sm font-semibold">2. Send a preflight</h3>
-        <CodeBlock label="curl" code={curlSnippet(body, workspaceId)} />
-        <CodeBlock label="fetch" code={fetchSnippet(body, workspaceId)} />
-        <p className="text-sm text-brand-muted">
-          Authentication: API keys are not issued yet. These snippets only work from a server that holds the
-          workspace service credential, sent as <code className="font-mono text-xs">AEGORA_API_TOKEN</code>, with the{" "}
-          <code className="font-mono text-xs">x-workspace-id</code> header. Set{" "}
-          <code className="font-mono text-xs">AEGORA_API_URL</code> to your Aegora API. The console below works through
-          your signed-in session instead.
+      <div className="glass-thin space-y-4 rounded-2xl p-4 sm:p-5">
+        <p className="text-sm leading-relaxed text-brand-muted">
+          {!live ? (
+            <>Connect the API to fill a real agent id. Until then the snippet uses a placeholder.</>
+          ) : agents.status === "loading" ? (
+            <span role="status">Loading agents…</span>
+          ) : agents.status === "failed" ? (
+            <>Agent list failed to load. Fix the error above, then the snippet can use a real id.</>
+          ) : !selected ? (
+            agents.items.length === 0 ? (
+              <span className="inline-flex flex-wrap items-center gap-3">
+                No agents yet.
+                <ButtonLink href="/agents" variant="secondary">
+                  Create an agent
+                </ButtonLink>
+              </span>
+            ) : (
+              <>Choose an agent in the preflight console so the snippet uses a real id.</>
+            )
+          ) : (
+            <>
+              Snippet agent:{" "}
+              <span className="font-medium text-ink">{selected.name}</span>
+              <span className="font-mono text-xs"> ({selected.id})</span>
+            </>
+          )}
         </p>
-      </div>
 
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold">3. Handle the decision</h3>
-        <ul className="space-y-1 text-sm">
-          {DECISION_STEPS.map((step) => (
-            <li key={step.label}>
-              <span className="font-semibold">{step.label}</span>: {step.text}
-            </li>
-          ))}
-        </ul>
+        <div role="tablist" aria-label="Snippet language" className="flex w-fit gap-1 rounded-full bg-brand-ice p-1">
+          {(
+            [
+              ["curl", "curl"],
+              ["fetch", "fetch"],
+            ] as const
+          ).map(([value, label]) => {
+            const selectedTab = kind === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={selectedTab}
+                onClick={() => setKind(value)}
+                className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition md:min-h-8 ${
+                  selectedTab ? "bg-brand-indigo text-white" : "text-brand-indigo hover:bg-white/70"
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
+        <CodeBlock label={kind === "curl" ? "curl" : "fetch"} code={code} />
+
+        <p className="max-w-[68ch] text-sm leading-relaxed text-brand-muted">
+          Send <code className="font-mono text-xs">AEGORA_API_TOKEN</code> as a Bearer token with{" "}
+          <code className="font-mono text-xs">x-workspace-id</code>. Point{" "}
+          <code className="font-mono text-xs">AEGORA_API_URL</code> at your Aegora API. Prefer a
+          wrapper? <code className="font-mono text-xs">@aegora/agent-sdk</code> runs validate →
+          preflight → settle only on ALLOW, and never takes signing keys.
+        </p>
+
+        <div>
+          <p className="text-sm font-semibold text-ink">Handle the decision</p>
+          <ul className="mt-2 grid gap-2 sm:grid-cols-3">
+            {DECISIONS.map((decision) => (
+              <li key={decision} className="rounded-xl bg-white/70 px-3 py-3">
+                <DecisionBadge decision={decision} />
+                <p className="mt-2 text-sm leading-snug text-brand-muted">{DECISION_NEXT[decision]}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );

@@ -2,12 +2,9 @@
 
 import { type FormEvent, useRef } from "react";
 import { Button } from "@/components/ui/Button";
-import { Facts } from "@/components/ui/Facts";
 import { Field } from "@/components/ui/Field";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { AgentSeal } from "./AgentSeal";
+import { CreateAgentArt } from "./AgentArt";
 import { MAX_NAME_LENGTH, availableSuggestions, validateAgentName } from "./agentName";
-import { STATUS_LABEL, STATUS_TONE } from "./statusStyles";
 
 /** Default wallet metadata for a new bounded test agent (public metadata only — no keys). */
 export const NEW_AGENT_WALLET = "Test wallet · bounded";
@@ -34,48 +31,7 @@ type Props = {
   autoFocus?: boolean;
 };
 
-/** Live preview of the card that will be created. Decorative: the hint text states the same facts. */
-function Preview({ name }: { name: string }) {
-  const trimmed = name.trim();
-  return (
-    <div aria-hidden="true" className="space-y-3">
-      <p className="text-[0.7rem] font-semibold tracking-[0.14em] text-brand-muted uppercase">Preview</p>
-      <div
-        data-status="ACTIVE"
-        className="agent-card flex flex-col gap-4 overflow-hidden rounded-[1.25rem] p-4"
-      >
-        <div className="flex items-start gap-3">
-          <AgentSeal name={trimmed} status="ACTIVE" size="lg" />
-          <div className="min-w-0 flex-1">
-            <p
-              className={`font-display text-xl leading-tight font-semibold tracking-tight break-words ${
-                trimmed ? "text-ink" : "text-brand-muted/70"
-              }`}
-            >
-              {trimmed || "Agent name"}
-            </p>
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-              <StatusBadge tone={STATUS_TONE.ACTIVE}>{STATUS_LABEL.ACTIVE}</StatusBadge>
-              <span className="font-mono text-xs text-brand-muted">ID on create</span>
-            </div>
-          </div>
-        </div>
-        <div className="border-t border-ink/5 pt-3">
-          <Facts
-            items={[
-              { label: "Wallet", value: NEW_AGENT_WALLET },
-              { label: "Custody", value: "Bounded test" },
-              { label: "Provider", value: NEW_AGENT_WALLET_PROVIDER },
-              { label: "Network", value: NEW_AGENT_NETWORK },
-            ]}
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** The create-agent form with a live preview, instant name feedback and starter names. */
+/** Step one of the agent flow: a single field, with what it will be created with stated beside it. */
 export function NewAgentPanel({
   name,
   onNameChange,
@@ -96,9 +52,7 @@ export function NewAgentPanel({
   const liveError = check.kind === "duplicate" || check.kind === "long" ? check.message : null;
   const error = liveError ?? fieldError;
   const hint =
-    check.kind === "short"
-      ? check.message
-      : "Starts Active on Base Sepolia with bounded test-wallet metadata (label, custody, provider). Address can be set later. Policy still checks every payment it proposes.";
+    check.kind === "short" ? check.message : "Name it for the job it does, so the audit trail reads clearly later.";
 
   return (
     <form
@@ -113,17 +67,12 @@ export function NewAgentPanel({
       }}
       noValidate
       aria-label="Register a new agent"
-      className="glass grid gap-6 rounded-[1.5rem] p-4 motion-safe:animate-[pop_200ms_var(--ease)_both] sm:p-5 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:gap-8"
+      className="glass grid gap-5 rounded-[1.35rem] p-5 motion-safe:animate-[pop_200ms_var(--ease)_both] sm:p-6 md:grid-cols-[auto_minmax(0,1fr)] md:items-start md:gap-8"
     >
-      <Preview name={name} />
+      <CreateAgentArt className="hidden w-36 md:block" />
 
-      <div className="flex min-w-0 flex-col gap-4">
-        <div>
-          <h2 className="font-display text-xl font-semibold tracking-tight">New agent</h2>
-          <p className="mt-1 text-sm text-brand-muted">
-            Name it for the job it does, so the audit trail reads clearly later.
-          </p>
-        </div>
+      <div className="flex min-w-0 max-w-xl flex-col gap-4">
+        <h2 className="font-display text-xl font-semibold tracking-tight">New agent</h2>
 
         <div>
           <Field
@@ -147,7 +96,7 @@ export function NewAgentPanel({
 
         {suggestions.length > 0 ? (
           <div role="group" aria-label="Name suggestions" className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-brand-muted">Try</span>
+            <span className="text-xs text-brand-muted">Try an example:</span>
             {suggestions.map((suggestion) => (
               <button
                 key={suggestion}
@@ -156,7 +105,7 @@ export function NewAgentPanel({
                   onNameChange(suggestion);
                   formRef.current?.querySelector("input")?.focus();
                 }}
-                className="glass min-h-11 rounded-full border border-transparent px-3.5 text-sm text-brand-indigo transition hover:brightness-[1.02] md:min-h-9"
+                className="min-h-11 rounded-full bg-brand-ice px-3.5 text-sm text-brand-indigo transition hover:brightness-95 md:min-h-9"
               >
                 {suggestion}
               </button>
@@ -164,18 +113,20 @@ export function NewAgentPanel({
           </div>
         ) : null}
 
+        <p className="text-sm leading-relaxed text-brand-muted">
+          It starts <strong className="font-semibold text-ink">active</strong> on{" "}
+          <strong className="font-semibold text-ink">{NEW_AGENT_NETWORK}</strong> with a bounded test wallet. Next
+          you set its spending rules.
+        </p>
+
         {submitError ? (
-          <p role="alert" className="rounded-xl border border-transparent bg-bad-soft px-3.5 py-3 text-sm text-bad-ink">
+          <p role="alert" className="rounded-xl bg-bad-soft px-3.5 py-3 text-sm text-bad-ink">
             {submitError}
           </p>
         ) : null}
 
-        <div className="mt-auto flex flex-wrap gap-2">
-          <Button
-            type="submit"
-            className="flex-1 sm:flex-none"
-            disabled={!check.valid || creating || disabled}
-          >
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" className="flex-1 sm:flex-none" disabled={!check.valid || creating || disabled}>
             {creating ? "Creating…" : "Create agent"}
           </Button>
           {onCancel ? (

@@ -1,10 +1,17 @@
+/* A laptop-height screen with the side-by-side layout. */
+@custom-variant short (@media (min-width: 1025px) and (max-height: 760px));
+
 @layer components {
   .auth-split {
+    --auth-ease: cubic-bezier(0.77, 0, 0.175, 1);
+    --auth-ebb: 660ms;
+    --auth-move: 500ms var(--auth-ease);
+    --auth-gap: clamp(10px, 1.4vw, 18px);
     min-height: 100dvh;
     display: grid;
     grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-    gap: clamp(10px, 1.4vw, 18px);
-    padding: clamp(10px, 1.4vw, 18px);
+    gap: var(--auth-gap);
+    padding: var(--auth-gap);
     background:
       radial-gradient(ellipse at 12% 0%, #dfe8ff 0%, transparent 45%),
       radial-gradient(ellipse at 88% 100%, #e7ddff 0%, transparent 40%),
@@ -12,6 +19,8 @@
   }
 
   .auth-pane {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -23,7 +32,6 @@
       inset 0 -1px 0 #ffffff40,
       0 2px 6px #192b7810,
       0 30px 64px -24px #192b7866;
-    overflow: auto;
   }
 
   .auth-paneTop {
@@ -31,16 +39,21 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 18px 22px 0;
+    padding: 10px 22px 0;
   }
 
   .auth-mark {
     display: inline-flex;
+    align-items: center;
     min-width: 0;
+    min-height: 44px;
   }
 
   .auth-back {
+    display: inline-flex;
     flex-shrink: 0;
+    align-items: center;
+    min-height: 44px;
     font-size: 0.82rem;
     font-weight: 600;
     color: var(--brand-muted);
@@ -48,321 +61,138 @@
     text-underline-offset: 3px;
   }
 
-  .auth-sheet {
-    width: min(100%, 428px);
-    margin: auto;
-    padding: clamp(18px, 3.5vh, 32px) clamp(22px, 4vw, 44px) clamp(28px, 5vh, 44px);
-  }
-
-  .auth-intro {
-    margin-bottom: 20px;
-  }
-
-  .auth-kicker {
-    margin: 0 0 8px;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--brand-indigo);
-  }
-
-  .auth-sheet h1 {
-    margin: 0 0 10px;
-    font-size: clamp(1.85rem, 3.2vw, 2.55rem);
-    line-height: 1.06;
-    letter-spacing: -0.04em;
-  }
-
-  .auth-lede {
-    margin: 0;
-    max-width: 38ch;
-    color: var(--brand-muted);
-    font-size: 0.96rem;
-    line-height: 1.5;
-  }
-
-  .auth-demoCard {
-    display: grid;
-    gap: 12px;
-    margin-bottom: 18px;
-    padding: 14px 16px;
-    border: 1px solid color-mix(in srgb, var(--brand-indigo) 14%, transparent);
-    border-radius: 18px;
-    background:
-      linear-gradient(135deg, #ffffffcc, transparent 55%),
-      color-mix(in srgb, var(--brand-ice) 88%, white);
-  }
-
-  .auth-demoCopy strong {
-    display: block;
-    margin-bottom: 4px;
-    font-size: 0.88rem;
-    color: var(--brand-indigo);
-  }
-
-  .auth-demoCopy p {
-    margin: 0;
-    font-size: 0.8rem;
-    line-height: 1.45;
-    color: var(--brand-muted);
-  }
-
-  .auth-demoCopy code {
-    font-size: 0.78rem;
-    color: var(--brand-indigo);
-  }
-
-  .auth-demoSep {
-    margin: 0 0.35em;
-    opacity: 0.55;
-  }
-
-  .auth-demoActions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .auth-demoFill,
-  .auth-demoGo {
-    min-height: 40px;
-    padding: 0 14px;
-    border-radius: 999px;
-    font: inherit;
-    font-size: 0.82rem;
-    font-weight: 650;
-    cursor: pointer;
-    transition:
-      opacity 160ms ease,
-      transform 160ms ease,
-      box-shadow 160ms ease;
-  }
-
-  .auth-demoFill {
-    border: 1px solid color-mix(in srgb, var(--brand-indigo) 18%, transparent);
-    background: white;
-    color: var(--brand-indigo);
-  }
-
-  .auth-demoGo {
-    border: 0;
-    background: var(--brand-indigo);
-    color: white;
-  }
-
-  .auth-divider {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    gap: 12px;
-    margin: 0 0 18px;
-    color: var(--brand-muted);
-    font-size: 0.75rem;
-    font-weight: 650;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-
-  .auth-divider::before,
-  .auth-divider::after {
-    content: "";
-    height: 1px;
-    background: color-mix(in srgb, var(--brand-indigo) 14%, transparent);
-  }
-
-  .auth-form {
-    display: grid;
-    gap: 14px;
-  }
-
-  .auth-label,
-  .auth-fieldBlock {
-    display: grid;
-    gap: 8px;
-    font-size: 0.9rem;
-    font-weight: 650;
-    color: var(--ink);
-  }
-
-  .auth-labelRow {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .auth-forgot {
-    border: 0;
-    padding: 0;
-    background: transparent;
-    font: inherit;
-    font-size: 0.8rem;
-    font-weight: 650;
-    color: var(--brand-muted);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    cursor: pointer;
-  }
-
-  .auth-field {
-    position: relative;
-  }
-
-  .auth-ghost {
-    position: absolute;
-    top: 50%;
-    right: 8px;
-    min-width: 48px;
-    min-height: 40px;
-    transform: translateY(-50%);
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    color: var(--brand-muted);
-    font: inherit;
-    font-size: 0.82rem;
-    font-weight: 650;
-    cursor: pointer;
-  }
-
-  .auth-ghost:focus-visible,
-  .auth-forgot:focus-visible,
-  .auth-demoFill:focus-visible,
-  .auth-demoGo:focus-visible,
-  .auth-back:focus-visible,
-  .auth-primary:focus-visible {
+  .auth-back:focus-visible {
     outline: 2px solid var(--brand-indigo);
     outline-offset: 2px;
   }
 
-  .auth-rules {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: -2px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .auth-rules li {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 10px;
-    border-radius: 999px;
-    background: rgba(23, 32, 51, 0.06);
-    color: var(--brand-muted);
-    font-size: 0.78rem;
-    transition:
-      background 160ms ease,
-      color 160ms ease;
-  }
-
-  .auth-ruleMark {
-    width: 0.75em;
-    text-align: center;
-    font-weight: 700;
-  }
-
-  .auth-isMet {
-    background: #dcf5ee !important;
-    color: #0b4a3d !important;
-  }
-
-  .auth-primary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    min-height: 52px;
-    margin-top: 4px;
-    border: 1px solid transparent;
-    border-radius: 14px;
-    background: var(--brand-indigo);
-    color: #fff;
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-    transition:
-      transform 180ms ease,
-      box-shadow 180ms ease,
-      filter 180ms ease,
-      opacity 180ms ease;
-  }
-
-  .auth-primary:disabled {
-    cursor: wait;
-    opacity: 0.7;
-    transform: none;
-  }
-
   @media (hover: hover) {
-    .auth-primary:hover:not(:disabled) {
-      background: var(--brand-indigo-hover);
-    }
-
-    .auth-demoFill:hover,
-    .auth-demoGo:hover,
-    .auth-back:hover,
-    .auth-forgot:hover,
-    .auth-ghost:hover {
-      opacity: 0.88;
-    }
-
-    .auth-demoGo:hover {
-      box-shadow: 0 10px 22px #192b7830;
+    .auth-back:hover {
+      color: var(--brand-indigo);
     }
   }
 
-  .auth-note {
-    min-height: 1.35em;
-    margin: 0;
-    font-size: 0.88rem;
-    line-height: 1.4;
-    color: var(--brand-muted);
-  }
-
-  .auth-noteError {
-    color: #8c1f2b;
-  }
-
-  .auth-footerLinks {
-    margin-top: 22px;
-    padding-top: 18px;
-    border-top: 1px solid color-mix(in srgb, var(--brand-indigo) 10%, transparent);
+  /* Top-aligned, so the switch stays put while the two forms differ in height. */
+  .auth-body {
+    width: min(100%, 440px);
+    margin: 0 auto;
+    padding-top: clamp(8px, 4vh, 56px);
   }
 
   .auth-switch {
-    margin: 0;
-    font-size: 0.9rem;
-    color: var(--brand-muted);
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-inline: clamp(22px, 4vw, 40px);
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--brand-ice);
+  }
+
+  /* The sliding pill that links the two pages. */
+  .auth-switch::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc(50% - 4px);
+    border-radius: 999px;
+    background: var(--brand-indigo);
+  }
+
+  .auth-split[data-target="signup"] .auth-switch::before {
+    translate: 100% 0;
   }
 
   .auth-switch a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border-radius: 999px;
+    font-size: 0.875rem;
     font-weight: 700;
     color: var(--brand-indigo);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  }
+
+  .auth-switch a[data-active] {
+    color: #ffffff;
+  }
+
+  .auth-switch a:focus-visible {
+    outline: 2px solid var(--brand-indigo);
+    outline-offset: 2px;
+  }
+
+  .auth-sheet {
+    padding: clamp(18px, 3vh, 28px) clamp(22px, 4vw, 40px) clamp(16px, 3vh, 32px);
   }
 
   .auth-stage {
-    position: relative;
+    position: sticky;
+    z-index: 2;
+    top: var(--auth-gap);
+    align-self: start;
     overflow: hidden;
     min-width: 0;
-    min-height: calc(100dvh - 36px);
+    height: calc(100dvh - 2 * var(--auth-gap));
     border-radius: 28px;
+    /* Sign-in sky: brand cyan and periwinkle on ice. */
     background:
-      radial-gradient(ellipse at 80% 15%, #b6e7ff, transparent 55%),
-      radial-gradient(ellipse at 10% 65%, #c3a7f6, transparent 65%),
-      linear-gradient(145deg, #d9e8ff, #ece1ff);
+      radial-gradient(ellipse 48% 62% at 90% 10%, var(--brand-cyan), transparent),
+      radial-gradient(ellipse 46% 70% at 50% 68%, var(--brand-periwinkle), transparent),
+      linear-gradient(145deg, var(--brand-ice), var(--brand-pearl));
   }
 
-  .auth-split[data-mode="signup"] .auth-stage {
+  /* Sign-up sky: brand lilac. It blooms out from where AERI turns, in the middle of the stage. */
+  .auth-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    clip-path: circle(0% at 50% 52%);
     background:
-      radial-gradient(ellipse at 75% 20%, #b2e9f7, transparent 55%),
-      radial-gradient(ellipse at 20% 75%, #c6a5f7, transparent 60%),
-      #e2e6ff;
+      radial-gradient(ellipse 48% 66% at 6% 66%, var(--brand-lilac), transparent),
+      radial-gradient(ellipse 52% 64% at 46% 6%, var(--brand-lilac), transparent),
+      linear-gradient(145deg, var(--brand-lilac-soft), var(--brand-periwinkle));
+  }
+
+  .auth-split[data-target="signup"] .auth-stage::before {
+    clip-path: circle(150% at 50% 52%);
+  }
+
+  .auth-scene {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* A ring thrown off by the spin. Only visible while it plays. */
+  .auth-ripple {
+    position: absolute;
+    left: 50%;
+    top: 52%;
+    z-index: 2;
+    width: min(380px, 66%);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    box-shadow:
+      0 0 36px #ffffff,
+      inset 0 0 36px #ffffff;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* The ground fades at both sides, so it has no edge while the stage floods. */
+  .auth-ground {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
   }
 
   /* Placement / stage-fit only — shared look is scene-* */
@@ -391,7 +221,7 @@
 
   .auth-water {
     height: 18%;
-    background: linear-gradient(180deg, #ffffff25, #d6e8ff70);
+    background: linear-gradient(180deg, #ffffff00, #d6e8ff70);
   }
 
   .auth-orbitRing {
@@ -402,7 +232,7 @@
     transform: rotate(-23deg);
   }
 
-  .auth-split[data-mode="signup"] .auth-orbitRing {
+  .auth-split[data-target="signup"] .auth-orbitRing {
     transform: rotate(25deg);
   }
 
@@ -447,7 +277,7 @@
     left: 50%;
     top: 52%;
     z-index: 3;
-    width: min(470px, 78%);
+    width: min(470px, 78%, 62dvh);
     aspect-ratio: 1;
     translate: -50% -50%;
     border: 0;
@@ -481,19 +311,292 @@
     font-size: clamp(1.25rem, 2vw, 1.9rem);
     letter-spacing: -0.04em;
     line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  .auth-verdicts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  /* Each decision's own colour, shared by its button, the ring it throws and the light under AERI. */
+  .auth-verdict,
+  .auth-ripple,
+  .auth-mascot {
+    --verdict: var(--ok);
+  }
+
+  /* Dot plus word, the same language as the console's status badges. */
+  .auth-verdict {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px 0 14px;
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: #ffffffa6;
+    color: var(--brand-indigo);
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .auth-verdict[data-verdict="review"],
+  .auth-ripple[data-verdict="review"],
+  .auth-mascot[data-verdict="review"] {
+    --verdict: var(--warn);
+  }
+
+  .auth-verdict[data-verdict="block"],
+  .auth-ripple[data-verdict="block"],
+  .auth-mascot[data-verdict="block"] {
+    --verdict: var(--bad);
+  }
+
+  .auth-verdict > span {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--verdict);
+  }
+
+  .auth-verdict[aria-pressed="true"] {
+    border-color: var(--brand-indigo);
+    background: #ffffff;
+  }
+
+  .auth-verdict:focus-visible {
+    outline: 2px solid var(--brand-indigo);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) {
+    .auth-verdict:hover {
+      background: #ffffff;
+    }
+  }
+
+  .auth-ripple[data-verdict] {
+    border-color: var(--verdict);
+    box-shadow:
+      0 0 36px var(--verdict),
+      inset 0 0 36px var(--verdict);
+  }
+
+  .auth-mascot[data-verdict] {
+    filter: drop-shadow(0 26px 30px var(--verdict));
+  }
+
+  /* Browser autofill keeps the form's own colours. */
+  .auth-sheet input:autofill {
+    -webkit-text-fill-color: var(--brand-indigo);
+    box-shadow: inset 0 0 0 100px var(--brand-pearl);
+  }
+
+  .auth-sheet input:autofill:focus {
+    box-shadow:
+      inset 0 0 0 100px var(--brand-pearl),
+      0 0 0 3px #5267ba33;
   }
 
   .auth-stageTag {
     display: block;
+    font-weight: 600;
     min-height: 2.6em;
     margin-top: 10px;
-    color: #526492;
+    color: var(--brand-indigo);
     font-size: 0.8rem;
   }
 
+  /*
+   * Side by side: both share one row. The stage spans the whole frame and is clipped to one side,
+   * so it can flood across the form. Sign up mirrors sign in.
+   */
+  @media (min-width: 1025px) {
+    .auth-pane {
+      grid-area: 1 / 1;
+    }
+
+    .auth-split[data-mode="signup"] .auth-pane {
+      translate: calc(100% * 1.08 / 0.92 + var(--auth-gap)) 0;
+    }
+
+    .auth-stage {
+      --cut: calc(46% + var(--auth-gap) * 0.54);
+      grid-area: 1 / 1 / 2 / -1;
+      clip-path: inset(0 0 0 var(--cut) round 28px);
+    }
+
+    .auth-split[data-mode="signup"] .auth-stage {
+      clip-path: inset(0 var(--cut) 0 0 round 28px);
+    }
+
+    .auth-scene {
+      right: auto;
+      width: calc((100% - var(--auth-gap)) * 0.54);
+      translate: calc(100% * 0.46 / 0.54 + var(--auth-gap)) 0;
+    }
+
+    .auth-split[data-mode="signup"] .auth-scene {
+      translate: 0 0;
+    }
+
+    .auth-split[data-phase="cover"] .auth-scene {
+      translate: calc(100% * 0.23 / 0.54 + var(--auth-gap) / 2) 0;
+    }
+
+    /* The stage is one screen tall: while it floods, a longer form must not show beneath it. */
+    .auth-split:not([data-phase="idle"]) .auth-pane {
+      clip-path: inset(0 0 max(0px, 100% - 100dvh + 2 * var(--auth-gap)) 0 round 28px);
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
-    .auth-sheet {
-      animation: welcomeIn 560ms var(--ease) both;
+    .auth-switch::before {
+      transition: translate 420ms var(--auth-ease);
+    }
+
+    .auth-switch a {
+      transition: color 250ms ease;
+    }
+
+    .auth-stage::before {
+      transition: clip-path 900ms var(--auth-ease);
+    }
+
+    .auth-orbitRing {
+      transition: transform 1100ms var(--auth-ease);
+    }
+
+    /* Back and forward buttons: no flood, the panels simply glide across. */
+    .auth-split[data-phase="idle"] .auth-pane,
+    .auth-split[data-phase="idle"] .auth-scene {
+      transition: translate var(--auth-move);
+    }
+
+    .auth-split[data-phase="idle"] .auth-stage {
+      transition: clip-path var(--auth-move);
+    }
+
+    /* Flood: the stage's inner edge bulges across the form, taking AERI to the middle. */
+    .auth-split[data-phase="cover"][data-mode="login"] .auth-stage {
+      animation: authFloodLeft var(--auth-cover) both;
+    }
+
+    .auth-split[data-phase="cover"][data-mode="signup"] .auth-stage {
+      animation: authFloodRight var(--auth-cover) both;
+    }
+
+    /* Ebb: it drains to the opposite side and uncovers the other form. */
+    .auth-split[data-phase="reveal"][data-mode="signup"] .auth-stage {
+      animation: authEbbLeft var(--auth-ebb) both;
+    }
+
+    .auth-split[data-phase="reveal"][data-mode="login"] .auth-stage {
+      animation: authEbbRight var(--auth-ebb) both;
+    }
+
+    .auth-split[data-phase="cover"] .auth-scene {
+      transition: translate var(--auth-cover) var(--auth-ease);
+    }
+
+    .auth-split[data-phase="reveal"] .auth-scene {
+      transition: translate var(--auth-ebb) var(--auth-ease);
+    }
+
+    .auth-mascot {
+      transition:
+        scale var(--auth-ebb) var(--auth-ease),
+        filter 400ms ease;
+    }
+
+    .auth-split[data-phase="cover"] .auth-mascot {
+      scale: 1.28;
+      transition-duration: var(--auth-cover);
+    }
+
+    .scene-pearl.auth-pearlOne,
+    .scene-pearl.auth-pearlTwo {
+      transition:
+        translate var(--auth-ebb) var(--auth-ease),
+        scale var(--auth-ebb) var(--auth-ease);
+    }
+
+    .auth-split[data-phase="cover"] .auth-pearlOne {
+      translate: 70px -90px;
+      scale: 1.5;
+    }
+
+    .auth-split[data-phase="cover"] .auth-pearlTwo {
+      translate: -80px 60px;
+      scale: 1.8;
+    }
+
+    .auth-verdict {
+      transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        scale 140ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    .auth-verdict:active {
+      scale: 0.96;
+    }
+
+    .auth-ripple[data-verdict] {
+      animation: authRipple 800ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    }
+
+    .auth-split[data-flown] .auth-ripple:not([data-verdict]) {
+      animation: authRipple 900ms cubic-bezier(0.23, 1, 0.32, 1) 260ms both;
+    }
+
+    /* The stage's words leave before it moves and return once it has settled. */
+    .auth-stageHeading,
+    .auth-stageFooter {
+      transition: opacity 320ms ease 260ms;
+    }
+
+    .auth-split[data-phase="cover"] .auth-stageHeading,
+    .auth-split[data-phase="cover"] .auth-stageFooter {
+      opacity: 0;
+      transition: opacity 160ms ease;
+    }
+
+    /* First visit, and layouts without the flood. */
+    .auth-split:not([data-flown]) .auth-sheet,
+    .auth-split:not([data-flown]) .auth-stageHeading h2 {
+      animation: welcomeIn 300ms cubic-bezier(0.23, 1, 0.32, 1) 120ms both;
+    }
+
+    /* After the flood, the new form rises in row by row as it is uncovered. */
+    .auth-split[data-phase="reveal"] .auth-sheet > header,
+    .auth-split[data-phase="reveal"] .auth-sheet > form:first-of-type > *,
+    .auth-split[data-phase="reveal"] .auth-sheet > form:first-of-type ~ * {
+      animation: welcomeIn 380ms cubic-bezier(0.23, 1, 0.32, 1) var(--rise-delay, 180ms) both;
+    }
+
+    .auth-sheet > form:first-of-type > :nth-child(1) {
+      --rise-delay: 225ms;
+    }
+
+    .auth-sheet > form:first-of-type > :nth-child(2) {
+      --rise-delay: 270ms;
+    }
+
+    .auth-sheet > form:first-of-type > :nth-child(3) {
+      --rise-delay: 315ms;
+    }
+
+    .auth-sheet > form:first-of-type > :nth-child(n + 4) {
+      --rise-delay: 360ms;
+    }
+
+    .auth-sheet > form:first-of-type ~ * {
+      --rise-delay: 420ms;
     }
 
     @keyframes welcomeIn {
@@ -504,6 +607,73 @@
       to {
         opacity: 1;
         transform: translateY(0);
+      }
+    }
+
+    @keyframes authFloodLeft {
+      from {
+        clip-path: inset(0 0 0 var(--cut) round 28px 28px 28px 28px / 28px 28px 28px 28px);
+        animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.45);
+      }
+      55% {
+        clip-path: inset(0 0 0 16% round 42% 28px 28px 42% / 50% 28px 28px 50%);
+        animation-timing-function: cubic-bezier(0.15, 0.55, 0.45, 1);
+      }
+      to {
+        clip-path: inset(0 0 0 0 round 28px 28px 28px 28px / 28px 28px 28px 28px);
+      }
+    }
+
+    @keyframes authFloodRight {
+      from {
+        clip-path: inset(0 var(--cut) 0 0 round 28px 28px 28px 28px / 28px 28px 28px 28px);
+        animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.45);
+      }
+      55% {
+        clip-path: inset(0 16% 0 0 round 28px 42% 42% 28px / 28px 50% 50% 28px);
+        animation-timing-function: cubic-bezier(0.15, 0.55, 0.45, 1);
+      }
+      to {
+        clip-path: inset(0 0 0 0 round 28px 28px 28px 28px / 28px 28px 28px 28px);
+      }
+    }
+
+    @keyframes authEbbLeft {
+      from {
+        clip-path: inset(0 0 0 0 round 28px 28px 28px 28px / 28px 28px 28px 28px);
+        animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.45);
+      }
+      45% {
+        clip-path: inset(0 16% 0 0 round 28px 42% 42% 28px / 28px 50% 50% 28px);
+        animation-timing-function: cubic-bezier(0.15, 0.55, 0.3, 1);
+      }
+      to {
+        clip-path: inset(0 var(--cut) 0 0 round 28px 28px 28px 28px / 28px 28px 28px 28px);
+      }
+    }
+
+    @keyframes authEbbRight {
+      from {
+        clip-path: inset(0 0 0 0 round 28px 28px 28px 28px / 28px 28px 28px 28px);
+        animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.45);
+      }
+      45% {
+        clip-path: inset(0 0 0 16% round 42% 28px 28px 42% / 50% 28px 28px 50%);
+        animation-timing-function: cubic-bezier(0.15, 0.55, 0.3, 1);
+      }
+      to {
+        clip-path: inset(0 0 0 var(--cut) round 28px 28px 28px 28px / 28px 28px 28px 28px);
+      }
+    }
+
+    @keyframes authRipple {
+      from {
+        opacity: 0.95;
+        scale: 0.35;
+      }
+      to {
+        opacity: 0;
+        scale: 2.2;
       }
     }
   }
@@ -521,40 +691,58 @@
     }
 
     .auth-mascot {
-      width: min(380px, 62%);
+      width: min(380px, 62%, 48dvh);
+      top: 50%;
+    }
+
+    .auth-body {
+      padding-top: 4px;
     }
 
     .auth-sheet {
-      padding-block: 18px 26px;
+      padding-block: 10px;
     }
 
-    .auth-intro {
-      margin-bottom: 16px;
+    .auth-paneTop {
+      padding-top: 6px;
+    }
+
+    .auth-caption {
+      max-width: none;
+      font-size: 1.25rem;
+    }
+
+    .auth-verdicts {
+      margin-top: 10px;
+    }
+
+    .auth-stageTag {
+      min-height: 1.6em;
+      margin-top: 8px;
     }
   }
 
   /* Form first on tablet/phone so the task is immediately actionable. */
   @media (max-width: 1024px) {
     .auth-split {
+      --auth-gap: 10px;
       grid-template-columns: 1fr;
-      min-height: auto;
-      padding: 10px;
-      gap: 10px;
+      grid-template-rows: 1fr auto;
     }
 
     .auth-pane {
       order: 0;
-      min-height: min(100dvh - 220px, 100%);
     }
 
     .auth-stage {
+      position: relative;
+      top: auto;
       order: 1;
-      min-height: 200px;
-      max-height: 240px;
+      height: 330px;
     }
 
     .auth-stageHeading {
-      top: 12%;
+      top: 6%;
       left: 6%;
       right: 42%;
     }
@@ -570,14 +758,14 @@
 
     .auth-mascot {
       width: min(168px, 38vw);
-      left: 74%;
-      top: 52%;
+      left: 76%;
+      top: 38%;
     }
 
     .auth-stageFooter {
       left: 6%;
-      right: 46%;
-      bottom: 12%;
+      right: 6%;
+      bottom: 14px;
     }
 
     .auth-caption {
@@ -585,9 +773,15 @@
       max-width: 18ch;
     }
 
+    .auth-verdicts {
+      gap: 6px;
+      margin-top: 10px;
+    }
+
     .auth-stageTag {
-      font-size: 0.7rem;
-      min-height: 0;
+      font-size: 0.75rem;
+      min-height: 2.6em;
+      margin-top: 8px;
     }
 
     .auth-pearlOne,
@@ -597,23 +791,17 @@
     }
 
     .auth-paneTop {
-      padding: 16px 16px 0;
+      padding: 8px 16px 0;
     }
 
     .auth-sheet {
-      margin: 0 auto;
-      padding: 16px 18px 28px;
-    }
-
-    .auth-demoCard {
-      margin-bottom: 16px;
+      padding: 12px 18px 24px;
     }
   }
 
   @media (max-width: 480px) {
     .auth-split {
-      padding: 8px;
-      gap: 8px;
+      --auth-gap: 8px;
     }
 
     .auth-pane,
@@ -621,30 +809,8 @@
       border-radius: 22px;
     }
 
-    .auth-stage {
-      min-height: 176px;
-      max-height: 196px;
-    }
-
     .auth-mascot {
       width: min(140px, 42vw);
-    }
-
-    .auth-demoActions {
-      flex-direction: column;
-    }
-
-    .auth-demoFill,
-    .auth-demoGo {
-      width: 100%;
-    }
-
-    .auth-sheet h1 {
-      font-size: clamp(1.65rem, 8vw, 2.05rem);
-    }
-
-    .auth-divider {
-      margin-bottom: 16px;
     }
   }
 }

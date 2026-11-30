@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Button, Notice, PageHeader, PermissionDenied, SectionHeading } from "@/components/ui";
+import { Button, Notice, PageHeader, PermissionDenied, SectionHeading, StatusBadge } from "@/components/ui";
 import { ApiClient } from "@/lib/api/client";
 import { describeApiError } from "@/lib/api/describeApiError";
 import type { ApiAgent, ApiProvider } from "@/lib/api/types";
@@ -68,12 +68,18 @@ export function DevelopersPage({ workspaceId, role }: { workspaceId: string; rol
   const failures = [agents, providers].flatMap((l) => (l.status === "failed" ? [l.failure] : []));
 
   return (
-    <section className="space-y-8">
+    <section className="space-y-10">
       <PageHeader
         title="Developers"
-        description="Everything you need to connect an agent: a quickstart, a real preflight console, and every decision and reason code explained."
-        next="Pick an agent, send a preflight, and read the response."
+        eyebrow={
+          <StatusBadge tone={live ? "success" : "neutral"}>
+            {live ? "Live API" : "Demo mode · API not connected"}
+          </StatusBadge>
+        }
+        description="Send a preflight for an agent, then copy the same call into your code."
+        next="Pick an agent, send a preflight, and read the decision before you settle."
       />
+
       {failures.length > 0 ? (
         <Notice tone={failures.some((f) => f.tone === "danger") ? "danger" : failures[0].tone}>
           <p>{failures.map((f) => f.text).join(" ")}</p>
@@ -84,13 +90,7 @@ export function DevelopersPage({ workspaceId, role }: { workspaceId: string; rol
           ) : null}
         </Notice>
       ) : null}
-      <QuickstartSection
-        live={live}
-        workspaceId={workspaceId}
-        agentId={selectedAgentId}
-        agents={agents}
-        onAgentChange={setAgentId}
-      />
+
       <PreflightConsole
         api={api}
         live={live}
@@ -100,15 +100,21 @@ export function DevelopersPage({ workspaceId, role }: { workspaceId: string; rol
         agentId={selectedAgentId}
         onAgentChange={setAgentId}
       />
+
+      <QuickstartSection live={live} workspaceId={workspaceId} agentId={selectedAgentId} agents={agents} />
+
       <ReasonCodesSection />
-      <section aria-label="API keys and webhooks" className="space-y-4">
-        <SectionHeading title="API keys and webhooks" hint="Coming with backend support." />
+
+      <section aria-label="API keys and webhooks" className="space-y-3">
+        <SectionHeading title="API keys and webhooks" hint="Not available until the backend issues them." />
         <div className="grid gap-3 sm:grid-cols-2">
           <LockedSection title="API keys">
-            The backend does not issue API keys yet. Until it does, requests use your signed-in workspace session and the workspace id header shown in the quickstart. Nothing here creates or stores a key.
+            The backend does not issue API keys yet. Until it does, requests use your signed-in workspace
+            session and the workspace id header shown in the snippet. Nothing here creates or stores a key.
           </LockedSection>
           <LockedSection title="Webhooks">
-            The backend does not send webhooks yet. For now, check Approvals and Payments in the console, or poll the audit timeline for a payment.
+            The backend does not send webhooks yet. For now, check Approvals and Payments in the console, or
+            poll the audit timeline for a payment.
           </LockedSection>
         </div>
       </section>

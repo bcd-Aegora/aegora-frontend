@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { decodeSession, encodeSession, safeNextPath } from "./session";
-import { validateSignIn, validateSignUp } from "./validation";
+import { passwordRules, signInErrors, signUpErrors, validateSignIn, validateSignUp } from "./validation";
 import type { Session } from "./types";
 
 const sample: Session = {
@@ -42,19 +42,45 @@ test("decodeSession rejects garbage", () => {
   assert.equal(decodeSession(undefined), null);
 });
 
-test("validateSignIn enforces email and password rules", () => {
-  assert.equal(validateSignIn({ email: "bad", password: "abcdefghij1" }), "Use a work email.");
-  assert.equal(validateSignIn({ email: "a@b.co", password: "short1a" }), "Password needs 10 characters, a letter, and a number.");
-  assert.equal(validateSignIn({ email: "a@b.co", password: "abcdefghij1" }), null);
+test("validateSignIn checks the email and that a password was typed", () => {
+  assert.equal(validateSignIn({ email: "", password: "x" }), "Enter your work email.");
+  assert.equal(validateSignIn({ email: "bad", password: "x" }), "Enter an email like you@company.com.");
+  assert.equal(validateSignIn({ email: "a@b.co", password: "" }), "Enter your password.");
 });
 
-test("validateSignUp requires workspace name", () => {
-  assert.equal(
-    validateSignUp({ email: "a@b.co", password: "abcdefghij1", workspace: "N" }),
-    "Name the workspace.",
+test("validateSignIn does not apply new-password rules to an existing password", () => {
+  assert.equal(validateSignIn({ email: "a@b.co", password: "short" }), null);
+});
+
+test("signInErrors reports every failing field at once", () => {
+  assert.deepEqual(signInErrors({ email: "", password: "" }), {
+    email: "Enter your work email.",
+    password: "Enter your password.",
+  });
+});
+
+test("passwordRules reports each rule separately", () => {
+  assert.deepEqual(
+    passwordRules("abc").map((rule) => [rule.key, rule.met]),
+    [["length", false], ["letter", true], ["number", false]],
   );
+});
+
+test("signUpErrors names exactly what a new password still needs", () => {
+  const base = { email: "a@b.co", workspace: "Northwind" };
+  assert.equal(signUpErrors({ ...base, password: "" }).password, "Choose a password.");
+  assert.equal(signUpErrors({ ...base, password: "abcdefghijk" }).password, "Your password still needs a number.");
   assert.equal(
-    validateSignUp({ email: "a@b.co", password: "abcdefghij1", workspace: "Northwind" }),
-    null,
+    signUpErrors({ ...base, password: "abc" }).password,
+    "Your password still needs 10 or more characters and a number.",
   );
+  assert.deepEqual(signUpErrors({ ...base, password: "abcdefghij1" }), {});
+});
+
+test("validateSignUp reports the first problem in the order the fields appear", () => {
+  assert.equal(
+    validateSignUp({ email: "bad", password: "", workspace: "N" }),
+    "Name your workspace with at least 2 characters.",
+  );
+  assert.equal(validateSignUp({ email: "a@b.co", password: "abcdefghij1", workspace: "Northwind" }), null);
 });

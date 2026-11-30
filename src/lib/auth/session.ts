@@ -4,7 +4,8 @@ import { isSessionRole } from "./demo";
 /** Demo stub cookie — not production security. Replace when backend auth lands. */
 export const SESSION_COOKIE = "aegora_session";
 
-const DEFAULT_NEXT = "/overview";
+/** Where sign-in lands when no safe destination was asked for. */
+export const DEFAULT_NEXT = "/overview";
 
 function utf8Encode(text: string): Uint8Array {
   return new TextEncoder().encode(text);
