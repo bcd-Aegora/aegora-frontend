@@ -8,9 +8,9 @@ function isDashboardPath(pathname: string): boolean {
   return DASHBOARD_PREFIXES.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const session = decodeSession(request.cookies.get(SESSION_COOKIE)?.value);
+  const session = await decodeSession(request.cookies.get(SESSION_COOKIE)?.value);
   const authed = Boolean(session);
 
   if (isDashboardPath(pathname) && !authed) {

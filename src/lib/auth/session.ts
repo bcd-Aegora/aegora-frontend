@@ -1,11 +1,22 @@
 import type { Session, SessionRole } from "./types";
 import { isSessionRole } from "./demo";
 
-/** Demo stub cookie — not production security. Replace when backend auth lands. */
+/** Demo stub cookie — HMAC-signed; not a substitute for OIDC (ADR-0012). */
 export const SESSION_COOKIE = "aegora_session";
 
 /** Where sign-in lands when no safe destination was asked for. */
 export const DEFAULT_NEXT = "/overview";
+
+/** Documented local-only fallback when SESSION_SECRET is unset outside production. */
+export const DEV_SESSION_SECRET_FALLBACK =
+  "aegora-local-demo-session-secret-not-for-production";
+
+export class SessionSecretError extends Error {
+  constructor(message = "SESSION_SECRET is required in production") {
+    super(message);
+    this.name = "SessionSecretError";
+  }
+}
 
 function utf8Encode(text: string): Uint8Array {
   return new TextEncoder().encode(text);
@@ -38,6 +49,15 @@ function base64UrlToBytes(base64url: string): Uint8Array {
   return bytes;
 }
 
+function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a[i]! ^ b[i]!;
+  }
+  return diff === 0;
+}
+
 /**
  * Only same-site app paths may be used as a post-login redirect target. Browsers treat a
  * backslash like a slash, so "/\evil.com" would otherwise become "//evil.com". Requiring the
@@ -51,14 +71,36 @@ export function safeNextPath(raw: string | null | undefined): string {
   return raw;
 }
 
-export function encodeSession(session: Session): string {
-  return bytesToBase64Url(utf8Encode(JSON.stringify(session)));
+/** Resolve the HMAC secret. Production fails closed when unset. */
+export function resolveSessionSecret(
+  env: NodeJS.ProcessEnv = process.env,
+): string {
+  const configured = env.SESSION_SECRET?.trim() ?? "";
+  if (configured.length > 0) return configured;
+  if (env.NODE_ENV === "production") {
+    throw new SessionSecretError();
+  }
+  return DEV_SESSION_SECRET_FALLBACK;
 }
 
-export function decodeSession(raw: string | undefined): Session | null {
-  if (!raw) return null;
+async function hmacSha256(secret: string, payload: Uint8Array): Promise<Uint8Array> {
+  // Copy into a fresh ArrayBuffer-backed view so TypeScript accepts BufferSource under DOM libs.
+  const secretBytes = new Uint8Array(utf8Encode(secret));
+  const payloadBytes = new Uint8Array(payload);
+  const key = await crypto.subtle.importKey(
+    "raw",
+    secretBytes,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, payloadBytes);
+  return new Uint8Array(signature);
+}
+
+function parseSessionPayload(json: string): Session | null {
   try {
-    const parsed = JSON.parse(utf8Decode(base64UrlToBytes(raw))) as Partial<Session>;
+    const parsed = JSON.parse(json) as Partial<Session>;
     if (
       typeof parsed.userId !== "string" ||
       typeof parsed.email !== "string" ||
@@ -76,6 +118,46 @@ export function decodeSession(raw: string | undefined): Session | null {
       workspaceName: parsed.workspaceName,
       role: parsed.role as SessionRole,
     };
+  } catch {
+    return null;
+  }
+}
+
+/** Cookie value: `base64url(payload).base64url(hmac)`. */
+export async function encodeSession(
+  session: Session,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<string> {
+  const secret = resolveSessionSecret(env);
+  const payload = utf8Encode(JSON.stringify(session));
+  const signature = await hmacSha256(secret, payload);
+  return `${bytesToBase64Url(payload)}.${bytesToBase64Url(signature)}`;
+}
+
+export async function decodeSession(
+  raw: string | undefined,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<Session | null> {
+  if (!raw) return null;
+  const dot = raw.indexOf(".");
+  // Legacy unsigned cookies (no signature segment) fail closed.
+  if (dot <= 0 || dot === raw.length - 1) return null;
+
+  let secret: string;
+  try {
+    secret = resolveSessionSecret(env);
+  } catch {
+    return null;
+  }
+
+  try {
+    const payloadPart = raw.slice(0, dot);
+    const signaturePart = raw.slice(dot + 1);
+    const payload = base64UrlToBytes(payloadPart);
+    const provided = base64UrlToBytes(signaturePart);
+    const expected = await hmacSha256(secret, payload);
+    if (!timingSafeEqual(provided, expected)) return null;
+    return parseSessionPayload(utf8Decode(payload));
   } catch {
     return null;
   }
