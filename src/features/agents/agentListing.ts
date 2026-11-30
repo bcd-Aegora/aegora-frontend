@@ -1,5 +1,14 @@
+import { attentionReasonFor } from "./agentAttention";
 import { needsRules, type RulesById } from "./agentRules";
+import type { PendingState } from "./pendingApprovals";
+import type { SpendState } from "./spendToday";
 import type { Agent, AgentStatus } from "./types";
+
+/** Optional signals that refine "needs attention first" to match the spotlight. */
+export type AttentionContext = {
+  waiting?: PendingState;
+  spend?: SpendState;
+};
 
 /** Agents on one page: fills whole rows of two, three or four cards. */
 export const PAGE_SIZE = 12;
@@ -60,12 +69,29 @@ function matchesSearch(agent: Agent, search: string): boolean {
   return agent.name.toLowerCase().includes(needle) || agent.id.toLowerCase().includes(needle);
 }
 
-/** Lower comes first: frozen, needs rules, paused, everything else, then revoked. */
-export function attentionRank(agent: Agent, rules: RulesById, frozen: ReadonlySet<string>): number {
-  if (agent.status === "REVOKED") return 4;
-  if (frozen.has(agent.id)) return 0;
-  if (needsRules(agent, rules)) return 1;
-  return agent.status === "PAUSED" ? 2 : 3;
+/**
+ * Lower comes first — same order as the attention spotlight:
+ * frozen, needs rules, waiting, near-limit, paused, ready, revoked.
+ */
+export function attentionRank(
+  agent: Agent,
+  rules: RulesById,
+  frozen: ReadonlySet<string>,
+  context: AttentionContext = {},
+): number {
+  if (agent.status === "REVOKED") return 6;
+  const reason = attentionReasonFor(agent, {
+    frozen,
+    rules,
+    waiting: context.waiting,
+    spend: context.spend,
+  });
+  if (reason === "frozen") return 0;
+  if (reason === "needs-rules") return 1;
+  if (reason === "waiting") return 2;
+  if (reason === "near-limit") return 3;
+  if (reason === "paused") return 4;
+  return 5;
 }
 
 /** Filter, search and sort. Returns a new array; the input is never mutated. */
@@ -74,11 +100,13 @@ export function listAgents(
   query: ListingQuery,
   rules: RulesById = {},
   frozen: ReadonlySet<string> = new Set(),
+  context: AttentionContext = {},
 ): Agent[] {
   const compare =
     query.sort === "attention"
       ? (a: Agent, b: Agent) =>
-          attentionRank(a, rules, frozen) - attentionRank(b, rules, frozen) || COMPARE.recent(a, b)
+          attentionRank(a, rules, frozen, context) - attentionRank(b, rules, frozen, context) ||
+          COMPARE.recent(a, b)
       : COMPARE[query.sort];
   return agents
     .filter(

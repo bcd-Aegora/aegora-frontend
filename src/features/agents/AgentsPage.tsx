@@ -29,7 +29,7 @@ import { AGENT_GRID, AgentRow } from "./AgentRow";
 import { AgentTile } from "./AgentTile";
 import { AgentToolbar } from "./AgentToolbar";
 import { AttentionSpotlight, scrollToAttention } from "./AttentionSpotlight";
-import { ATTENTION_SPOTLIGHT, attentionFor } from "./agentAttention";
+import { attentionFor } from "./agentAttention";
 import { DEFAULT_QUERY, PAGE_SIZE, holdOrder, isNarrowed, listAgents, networksOf, staleNetwork, type ListingQuery } from "./agentListing";
 import { rulesHref } from "./agentItem";
 import { shortIds } from "./agentLook";
@@ -341,17 +341,28 @@ export function AgentsPage({
     [agents, incidents],
   );
   const repeatedNames = useMemo(() => shortIds(agents), [agents]);
+  const attentionContext = useMemo(
+    () => ({ waiting: approvalsWaiting, spend }),
+    [approvalsWaiting, spend],
+  );
   // The order is worked out again only for these reasons, so pausing a card does not move it.
-  const orderKey = JSON.stringify([query, orderStamp, incidentsLoad.status === "ready", agents.map((agent) => agent.id)]);
+  const orderKey = JSON.stringify([
+    query,
+    orderStamp,
+    incidentsLoad.status === "ready",
+    agents.map((agent) => agent.id),
+    approvalsWaiting?.kind,
+    spend?.kind,
+  ]);
   const [order, setOrder] = useState<{ key: string; ids: string[] }>({ key: "", ids: [] });
   if (order.key !== orderKey) {
-    const all = listAgents(agents, { ...DEFAULT_QUERY, sort: query.sort }, rules, frozenIds);
+    const all = listAgents(agents, { ...DEFAULT_QUERY, sort: query.sort }, rules, frozenIds, attentionContext);
     setOrder({ key: orderKey, ids: all.map((agent) => agent.id) });
   }
   const networks = useMemo(() => networksOf(agents), [agents]);
   const unknownNetwork = !loading && agents.length > 0 && staleNetwork(query.network, networks);
   if (unknownNetwork) setQuery((current) => ({ ...current, network: "ALL" }));
-  const matches = holdOrder(listAgents(agents, query, rules, frozenIds), order.ids, pinnedId);
+  const matches = holdOrder(listAgents(agents, query, rules, frozenIds, attentionContext), order.ids, pinnedId);
   const paged = paginate(matches, page, PAGE_SIZE);
   // The "needs rules" filter cannot be judged until every agent's rules have answered.
   const awaitingRules = query.needsRules && Object.values(rules).some((state) => state.kind === "loading");
@@ -624,12 +635,8 @@ export function AgentsPage({
             if (target) void lifecycle.setStatus(target, "ACTIVE");
           }}
           onShowRest={() => {
-            const missing = attention.some((item) => item.reason === "needs-rules");
-            updateQuery({
-              ...DEFAULT_QUERY,
-              sort: "attention",
-              needsRules: missing && attention.length > ATTENTION_SPOTLIGHT,
-            });
+            // Keep the full fleet visible; only reset filters and sort like the spotlight.
+            updateQuery({ ...DEFAULT_QUERY, sort: "attention" });
             listRef.current?.scrollIntoView({ block: "start" });
           }}
         />

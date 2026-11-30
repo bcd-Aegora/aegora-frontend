@@ -42,6 +42,7 @@ import {
 import {
   DEFAULT_QUERY,
   PAGE_SIZE,
+  hasPolicy,
   isNarrowed,
   listPolicies,
   needsAttention,
@@ -303,6 +304,17 @@ export function PoliciesPage({
     clearFeedback(policy.agentId);
     setEditing(true);
   };
+
+  /** Deep links from Agents “Set spending rules” open straight into the first-rules form once. */
+  const deepLinkEditDone = useRef(false);
+  useEffect(() => {
+    if (deepLinkEditDone.current || !openId || !canWrite || editing || loading) return;
+    const policy = policies.find((row) => row.agentId === openId);
+    if (!policy) return;
+    if (rowLoad[openId]?.kind === "loading") return;
+    deepLinkEditDone.current = true;
+    if (!hasPolicy(policy) && policy.agentStatus !== "REVOKED") startEdit(policy);
+  }, [openId, canWrite, editing, loading, policies, rowLoad]);
 
   const validateDraft = () => {
     const found = validate(draft);
