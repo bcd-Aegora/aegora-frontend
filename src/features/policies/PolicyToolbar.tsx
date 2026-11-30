@@ -26,7 +26,7 @@ export function PolicyToolbar({ query, onChange, counts, total, attentionCount, 
     <Toolbar>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <FilterChips
-          label="Filter policies by agent status"
+          label="Filter by agent status"
           value={query.status}
           onChange={(status) => onChange({ status })}
           options={STATUS_FILTERS.map((key) => ({
@@ -43,7 +43,7 @@ export function PolicyToolbar({ query, onChange, counts, total, attentionCount, 
 
       <div className="flex w-full flex-col gap-3 md:w-auto md:flex-row md:items-center">
         <SearchBox
-          label="Search policies by agent name, agent ID or policy hash"
+          label="Search by agent name, agent ID or policy hash"
           value={query.search}
           onChange={(search) => onChange({ search })}
           placeholder="Search agent or hash"

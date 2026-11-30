@@ -6,14 +6,14 @@ export type DraftErrors = Partial<Record<keyof Draft, string>>;
 
 export function ruleFacts(rules: PolicyRules) {
   return [
-    { label: "Daily budget", value: `${rules.dailyBudget} ${rules.asset}` },
-    { label: "Per-transaction max", value: `${rules.perTxMax} ${rules.asset}` },
-    { label: "Review above", value: `${rules.approvalThreshold} ${rules.asset}` },
-    { label: "Asset · network", value: `${rules.asset} · ${rules.network}` },
-    { label: "Providers", value: rules.providerRule },
-    { label: "Categories", value: rules.categories },
-    { label: "Velocity", value: rules.velocityLimit },
-    { label: "Expires", value: rules.expiresAt ? formatUtc(rules.expiresAt) : "No expiry" },
+    { key: "dailyBudget", label: "Daily budget", value: `${rules.dailyBudget} ${rules.asset}` },
+    { key: "perTxMax", label: "Per-payment max", value: `${rules.perTxMax} ${rules.asset}` },
+    { key: "approvalThreshold", label: "Review above", value: `${rules.approvalThreshold} ${rules.asset}` },
+    { key: "asset", label: "Asset · network", value: `${rules.asset} · ${rules.network}` },
+    { key: "providerRule", label: "Providers", value: rules.providerRule },
+    { key: "categories", label: "Categories", value: rules.categories },
+    { key: "velocityLimit", label: "Velocity", value: rules.velocityLimit },
+    { key: "expiresAt", label: "Expires", value: rules.expiresAt ? formatUtc(rules.expiresAt) : "No expiry" },
   ];
 }
 
