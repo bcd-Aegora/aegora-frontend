@@ -160,6 +160,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/preflight/decision-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Count preflight decisions in the workspace for one UTC day */
+        get: operations["PreflightController_decisionCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/preflight": {
         parameters: {
             query?: never;
@@ -655,6 +672,14 @@ export interface components {
             expiresAt: string | null;
             createdBySubject: string;
             createdAt: string;
+        };
+        DecisionCountsResponseDto: {
+            /** @description UTC day, YYYY-MM-DD */
+            day: string;
+            allow: number;
+            review: number;
+            block: number;
+            total: number;
         };
         CreatePreflightDto: {
             agentId: string;
@@ -1179,6 +1204,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PolicyResponseDto"];
+                };
+            };
+        };
+    };
+    PreflightController_decisionCounts: {
+        parameters: {
+            query?: {
+                /** @description UTC day to count. Defaults to today. */
+                day?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionCountsResponseDto"];
                 };
             };
         };

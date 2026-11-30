@@ -29,7 +29,12 @@ import { buildAttention } from "./buildAttention";
 import { canOpen } from "./canOpen";
 import { FirstRunChecklist } from "./FirstRunChecklist";
 import { firstRunComplete, firstRunSteps } from "./firstRunSteps";
-import { countDecisions, formatDecisionMix } from "./countDecisions";
+import {
+  countDecisions,
+  decisionFigure,
+  fromApiDecisionCounts,
+  type DecisionCounts,
+} from "./countDecisions";
 import { formatTotals, sumByAsset } from "./sumByAsset";
 
 function utcDay(iso = new Date().toISOString()): string {
@@ -42,6 +47,8 @@ type OverviewData = {
   services: Service[];
   policies: AgentPolicy[];
   policyFailures: number;
+  /** Live mode only; null when the counts did not load. */
+  decisionCounts: DecisionCounts | null;
   day: string;
   now: Date;
 };
@@ -67,6 +74,7 @@ export function OverviewPage({
           services: INITIAL_SERVICES,
           policies: INITIAL_POLICIES,
           policyFailures: 0,
+          decisionCounts: null,
           day: DEMO_DAY,
           now: new Date(`${DEMO_DAY}T23:59:59Z`),
         },
@@ -82,12 +90,15 @@ export function OverviewPage({
       setLoadFailure(null);
       try {
         await api.bootstrapDemo();
-        const [agentRows, providers, serviceRows, txs, receipts] = await Promise.all([
+        const day = utcDay();
+        const [agentRows, providers, serviceRows, txs, receipts, decisionCounts] = await Promise.all([
           api.listAgents(),
           api.listProviders(),
           api.listServices(),
           api.listTransactions(),
           api.listReceipts(),
+          // One figure must not take the page down: without it the strip shows a dash and a notice.
+          api.getDecisionCounts(day).then(fromApiDecisionCounts, () => null),
         ]);
         const agents = agentRows.map(mapApiAgent);
         const transactions = mapApiTransactions({
@@ -111,7 +122,8 @@ export function OverviewPage({
             services,
             policies,
             policyFailures,
-            day: utcDay(),
+            decisionCounts,
+            day,
             now: new Date(),
           });
         }
@@ -145,7 +157,7 @@ export function OverviewPage({
 
   const { agents, transactions, services, policies, policyFailures, day, now } = data;
   const today = transactions.filter((tx) => tx.requestedAt.startsWith(day));
-  const decisionToday = countDecisions(today);
+  const decisionToday = live ? data.decisionCounts : countDecisions(today);
   const settled = today.filter((tx) => tx.outcome === "SETTLED");
   const settledTotals = sumByAsset(settled);
 
@@ -238,7 +250,11 @@ export function OverviewPage({
     <div className="space-y-8">
       <PageHeader title="Overview" description="What needs you, and what your agents asked to pay today." eyebrow={sourceBadge} />
 
-      {asOf ? <p className="text-xs text-brand-muted tabular-nums">As of {asOf} UTC (latest request)</p> : null}
+      {asOf ? (
+        <p className="text-xs text-brand-muted tabular-nums">
+          As of {asOf} UTC (latest {live ? "payment" : "request"})
+        </p>
+      ) : null}
 
       {attention.length > 0 ? (
         <section className="space-y-3">
@@ -296,6 +312,10 @@ export function OverviewPage({
         </Notice>
       ) : null}
 
+      {live && !decisionToday ? (
+        <Notice tone="warning">Couldn&apos;t load today&apos;s decision counts. Reload to try again.</Notice>
+      ) : null}
+
       {policyFailures > 0 ? (
         <Notice tone="warning">
           Couldn&apos;t check budgets and expiry for {policyFailures} agent{policyFailures === 1 ? "" : "s"}.{" "}
@@ -308,15 +328,17 @@ export function OverviewPage({
           { label: "Active agents", value: activeAgents },
           { label: "Spent today", value: formatTotals(settledTotals, latestRow?.asset ?? null) },
           { label: "Waiting for approval", value: approvalsKnown ? approvals.pending.length : "—" },
-          {
-            label: `Decisions today (${decisionToday.total})`,
-            value: formatDecisionMix(decisionToday),
-          },
+          decisionFigure(decisionToday),
         ]}
       />
 
       <section className="space-y-3 rounded-xl border border-ink/10 bg-white p-4 shadow-[0_1px_2px_#192b7814] sm:p-5">
         {points.length > 0 ? <ActivityChart points={points} asset={chartAsset} /> : null}
+        {live && points.length > 0 ? (
+          <p className="text-xs text-brand-muted">
+            The chart shows payments only. Blocked and unpaid requests are not plotted.
+          </p>
+        ) : null}
         <SectionHeading
           title="Recent requests"
           hint="Newest first. Each row shows how far it got."
