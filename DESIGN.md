@@ -131,6 +131,14 @@ The drawer reads top to bottom: agent and version, the one action, where a singl
 
 The review reads the carried rules from the request that will be sent, including those the rest of the panel does not show (monthly budget, both provider lists, every asset and network, start date). While a publish is in flight the drawer stays open. "The active version is unchanged" appears only when the API refused the publish; after a timeout, lost connection or server error the form closes, the rules reload, and the message says the outcome is unconfirmed. A row someone has just acted on stays listed even if sorting moves it past the page.
 
+## Spending rules
+
+The page is named "Spending rules" (the URL stays `/policies`; a saved change is a "policy version"). A compact header keeps agents near the top; there is no counts strip. The list sorts agents that need attention first. A row carries one status badge, the version and network, and the three limits with their asset; an agent without rules says so and offers "Set rules", which opens straight into the form.
+
+The drawer reads top to bottom: agent and version, the one action, where a single payment lands, the remaining rules, then folded detail. Why a person cannot edit is stated exactly: "revoked" and "your role" are different messages. Publishing is always two steps, enter limits then review (current and new amounts, asset, network, where payments land, rules carried over, when it takes effect). The browser checks amount format and decides only whether the payment-limit strip can be drawn; it never decides whether limits are acceptable.
+
+The review reads the carried rules from the request that will be sent, including those the rest of the panel does not show (monthly budget, both provider lists, every asset and network, start date). While a publish is in flight the drawer stays open. "The active version is unchanged" appears only when the API refused the publish; after a timeout, lost connection or server error the form closes, the rules reload, and the message says the outcome is unconfirmed. A row someone has just acted on stays listed even if sorting moves it past the page.
+
 ## Sign in and sign up
 
 One frame, two tones, joined by a two-option indigo switch. Colours come from brand tokens only. Sign in: AERI opal blue, a cyan and periwinkle sky, form on the left. Sign up: AERI lilac, a lilac sky, form on the right (side-by-side layouts only). AERI's decision colours do not change with the tone.
