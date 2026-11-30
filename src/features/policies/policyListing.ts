@@ -9,11 +9,11 @@ export type StatusFilter = "ALL" | AgentPolicy["agentStatus"];
 export type SortKey = "recent" | "name-asc" | "name-desc" | "budget" | "attention";
 
 export const SORT_OPTIONS: readonly { value: SortKey; label: string }[] = [
+  { value: "attention", label: "Needs attention first" },
   { value: "recent", label: "Recently published" },
   { value: "name-asc", label: "Name A–Z" },
   { value: "name-desc", label: "Name Z–A" },
   { value: "budget", label: "Daily budget (high to low)" },
-  { value: "attention", label: "Needs attention first" },
 ];
 
 export type ListingQuery = {
@@ -23,7 +23,7 @@ export type ListingQuery = {
   sort: SortKey;
 };
 
-export const DEFAULT_QUERY: ListingQuery = { search: "", status: "ALL", attention: false, sort: "recent" };
+export const DEFAULT_QUERY: ListingQuery = { search: "", status: "ALL", attention: false, sort: "attention" };
 
 /** Per-agent load state while policies stream in. An agent with no entry has finished loading. */
 export type RowState = { kind: "loading" } | { kind: "failed"; failure: ApiFailure };
@@ -45,6 +45,19 @@ export function needsAttention(policy: AgentPolicy, load: RowLoad = {}): boolean
   if (state === "failed") return true;
   if (policy.agentStatus === "REVOKED") return false;
   return policy.agentStatus === "PAUSED" || !hasPolicy(policy);
+}
+
+/** The one badge a row shows. Load state comes first, because then nothing else is known. */
+export function rowStatus(
+  policy: AgentPolicy,
+  state: RowState | undefined,
+): { tone: "success" | "warning" | "danger" | "neutral"; label: string } {
+  if (state?.kind === "loading") return { tone: "neutral", label: "Loading" };
+  if (state?.kind === "failed") return { tone: "danger", label: "Couldn't load" };
+  if (policy.agentStatus === "REVOKED") return { tone: "danger", label: "Revoked" };
+  if (policy.agentStatus === "PAUSED") return { tone: "warning", label: "Paused" };
+  if (!hasPolicy(policy)) return { tone: "warning", label: "No rules" };
+  return { tone: "success", label: "Active" };
 }
 
 const byName = (a: AgentPolicy, b: AgentPolicy) =>
@@ -99,6 +112,14 @@ export function listPolicies(
         matchesSearch(policy, query.search),
     )
     .sort(compare[query.sort]);
+}
+
+/**
+ * How many rows to show: the page size, stretched to include the row someone just acted on. Acting on a
+ * row can re-sort it (it no longer needs attention), and it must not drop off the page under them.
+ */
+export function visibleCount(matches: readonly AgentPolicy[], shown: number, keepId: string | null): number {
+  return Math.max(shown, matches.findIndex((policy) => policy.agentId === keepId) + 1);
 }
 
 /** True when search or a filter hides rows. Sort only reorders, so it does not count. */

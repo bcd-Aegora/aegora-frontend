@@ -48,7 +48,7 @@ Agents, Policies, Approvals and the Service catalog share one set of primitives 
 | `icons` | `SearchIcon`, `SortIcon`, `NetworkIcon`, `CategoryIcon`: one 16px grid, 1.8 stroke |
 | `ListHeader`, `ROW_SURFACE`, `ROW_INTERACTIVE` | Column headings and the row surface; the page supplies only its grid template |
 | `Drawer` | Right-side detail panel on native `<dialog>`; one eased entrance, honours reduced motion |
-| `FigureStrip` | Quiet one-line counts above a list; no big stat cards. Shown only when the list has rows. Used on the catalog and Policies in place of the dark `HeroSummary` panel |
+| `FigureStrip` | Quiet one-line counts above a list; no big stat cards. Shown only when the list has rows. Used on the catalog in place of the dark `HeroSummary` panel. Skip it when the filter chips already carry the counts, as on Spending rules |
 | `Monogram` | Initial tile for a provider or agent, always beside its name |
 | `StatusBadge` | The only status language: dot plus word in a chip. Do not invent dot-only or colour-only variants |
 
@@ -122,6 +122,14 @@ The path is create, set spending rules, first request, and every surface says wh
 The default order is needs attention first (frozen, needs rules, paused), and it holds still while someone acts on a card. Both views show 12 agents to a page, with `Pagination` below the list when there is more than one page; search, filter, sort and creating an agent return to page 1, and changing page moves focus and scroll to the top of the list. Search, filters, sort and page live in the address, and "All agents" on an agent page returns to the last view. The filter bar is two rows: search and status chips, then the one-line summary beside sort and view; on phones everything except search and the summary sits behind "Filters", which counts what is applied. The summary appears only when something needs attention; "unknown" rules are never counted as missing. Waiting approvals show on the item with a link to that agent's queue (`/approvals?agent=<id>`). Pause and resume are on the item; revoke lives only on the agent page, beside pause and freeze, with the difference written out. A new agent slides in first, rings twice and links straight to its own rules (`/policies?agent=<id>`), and that drawer links back.
 
 Emblems (`features/agents/AgentEmblem.tsx`) are six flat geometric shapes in brand tints, derived from the agent ID: identity only, never status, rank or rarity, and never faces. Spot illustrations (`features/agents/AgentArt.tsx`) share one 120×88 frame, 2px indigo line and flat brand tints, and never draw AERI. Use them where they explain a step (the guide, the setup card, the create form, no-match); at most one explanatory block per screen carries art, apart from the three-step guide.
+
+## Spending rules
+
+The page is named "Spending rules" (the URL stays `/policies`; a saved change is a "policy version"). A compact header keeps agents near the top; there is no counts strip. The list sorts agents that need attention first. A row carries one status badge, the version and network, and the three limits with their asset; an agent without rules says so and offers "Set rules", which opens straight into the form.
+
+The drawer reads top to bottom: agent and version, the one action, where a single payment lands, the remaining rules, then folded detail. Why a person cannot edit is stated exactly: "revoked" and "your role" are different messages. Publishing is always two steps, enter limits then review (current and new amounts, asset, network, where payments land, rules carried over, when it takes effect). The browser checks amount format and decides only whether the payment-limit strip can be drawn; it never decides whether limits are acceptable.
+
+The review reads the carried rules from the request that will be sent, including those the rest of the panel does not show (monthly budget, both provider lists, every asset and network, start date). While a publish is in flight the drawer stays open. "The active version is unchanged" appears only when the API refused the publish; after a timeout, lost connection or server error the form closes, the rules reload, and the message says the outcome is unconfirmed. A row someone has just acted on stays listed even if sorting moves it past the page.
 
 ## Sign in and sign up
 
