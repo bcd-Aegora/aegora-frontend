@@ -7,7 +7,7 @@ export type DraftErrors = Partial<Record<keyof Draft, string>>;
 export function ruleFacts(rules: PolicyRules) {
   return [
     { key: "dailyBudget", label: "Daily budget", value: `${rules.dailyBudget} ${rules.asset}` },
-    { key: "perTxMax", label: "Per-transaction max", value: `${rules.perTxMax} ${rules.asset}` },
+    { key: "perTxMax", label: "Per-payment max", value: `${rules.perTxMax} ${rules.asset}` },
     { key: "approvalThreshold", label: "Review above", value: `${rules.approvalThreshold} ${rules.asset}` },
     { key: "asset", label: "Asset · network", value: `${rules.asset} · ${rules.network}` },
     { key: "providerRule", label: "Providers", value: rules.providerRule },

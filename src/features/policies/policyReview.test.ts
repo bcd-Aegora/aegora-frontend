@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { canDrawScale, hasLimitChange, limitRows } from "./policyReview";
+import { ApiClientError } from "@/lib/api/client";
+import { defaultApiRules } from "./mapApiPolicy";
+import { canDrawScale, carriedFacts, hasLimitChange, limitRows, publishWasRejected } from "./policyReview";
 import type { PolicyRules } from "./types";
 
 const rules = {
@@ -42,5 +44,62 @@ describe("canDrawScale", () => {
     assert.equal(canDrawScale(rules), true);
     assert.equal(canDrawScale({ ...rules, approvalThreshold: "10" }), false);
     assert.equal(canDrawScale({ ...rules, approvalThreshold: "11" }), false);
+  });
+});
+
+describe("carriedFacts", () => {
+  const edited = ["dailyBudgetBaseUnits", "perTransactionMaxBaseUnits", "approvalThresholdBaseUnits"];
+
+  it("accounts for every rule the form does not edit, so none is carried unseen", () => {
+    const rules = defaultApiRules();
+    const carried = Object.keys(rules).filter((key) => !edited.includes(key)).sort();
+    assert.deepEqual(carriedFacts(rules).map((fact) => fact.key).sort(), carried);
+  });
+
+  it("shows the monthly budget, both provider lists, every asset and network, and the start date", () => {
+    const facts = carriedFacts({
+      ...defaultApiRules(),
+      monthlyBudgetBaseUnits: "50000000",
+      allowedAssets: ["USDC", "EURC"],
+      allowedNetworks: ["eip155:84532", "eip155:8453"],
+      providerAllowlist: ["prov_a"],
+      providerDenylist: ["prov_b"],
+      activeFrom: "2026-11-10T00:00:00.000Z",
+    });
+    const value = (key: string) => facts.find((fact) => fact.key === key)?.value;
+    assert.equal(value("monthlyBudgetBaseUnits"), "50 USDC");
+    assert.equal(value("allowedAssets"), "USDC, EURC");
+    assert.equal(value("allowedNetworks"), "Base Sepolia, Base");
+    assert.equal(value("providerAllowlist"), "prov_a");
+    assert.equal(value("providerDenylist"), "prov_b");
+    assert.match(String(value("activeFrom")), /Nov 10, 2026/);
+  });
+
+  it("says plainly when a rule is unset", () => {
+    const facts = carriedFacts({ ...defaultApiRules(), allowedCategories: [], velocityLimitPerHour: null });
+    const value = (key: string) => facts.find((fact) => fact.key === key)?.value;
+    assert.equal(value("monthlyBudgetBaseUnits"), "None");
+    assert.equal(value("providerAllowlist"), "No allow list");
+    assert.equal(value("providerDenylist"), "No deny list");
+    assert.equal(value("allowedCategories"), "Any");
+    assert.equal(value("velocityLimitPerHour"), "No velocity limit");
+    assert.equal(value("activeFrom"), "No start date");
+    assert.equal(value("expiresAt"), "No expiry");
+  });
+});
+
+describe("publishWasRejected", () => {
+  const failure = (status: number) => new ApiClientError(status, { code: "X", message: "x", correlationId: "c" });
+
+  it("is true only when the API refused the request", () => {
+    for (const status of [400, 401, 403, 404, 409, 422, 429]) assert.equal(publishWasRejected(failure(status)), true);
+  });
+
+  it("is false when the version may have been saved anyway", () => {
+    for (const status of [408, 500, 502, 503, 504]) assert.equal(publishWasRejected(failure(status)), false);
+    const timeout = new Error("timed out");
+    timeout.name = "TimeoutError";
+    assert.equal(publishWasRejected(timeout), false);
+    assert.equal(publishWasRejected(new TypeError("fetch failed")), false);
   });
 });

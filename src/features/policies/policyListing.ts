@@ -114,6 +114,14 @@ export function listPolicies(
     .sort(compare[query.sort]);
 }
 
+/**
+ * How many rows to show: the page size, stretched to include the row someone just acted on. Acting on a
+ * row can re-sort it (it no longer needs attention), and it must not drop off the page under them.
+ */
+export function visibleCount(matches: readonly AgentPolicy[], shown: number, keepId: string | null): number {
+  return Math.max(shown, matches.findIndex((policy) => policy.agentId === keepId) + 1);
+}
+
 /** True when search or a filter hides rows. Sort only reorders, so it does not count. */
 export function isNarrowed(query: ListingQuery): boolean {
   return query.status !== "ALL" || query.attention || query.search.trim() !== "";

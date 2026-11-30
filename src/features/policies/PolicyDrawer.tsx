@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button, ButtonLink, Drawer, Notice } from "@/components/ui";
+import type { ApiPolicyRules } from "@/lib/api/types";
 import { PolicyCard } from "./PolicyCard";
 import type { Draft, DraftErrors } from "./policyDraft";
 import type { RowState } from "./policyListing";
@@ -18,7 +19,9 @@ type Props = {
   state: RowState | undefined;
   /** UX only; the backend still enforces policies:write. */
   canWrite: boolean;
-  live: boolean;
+  /** The API rules a new version would be built on; null in demo mode. */
+  basedOn: ApiPolicyRules | null;
+  /** A publish for this agent is in flight. */
   busy: boolean;
   editing: boolean;
   draft: Draft;
@@ -48,7 +51,7 @@ export function PolicyDrawer({
   policy,
   state,
   canWrite,
-  live,
+  basedOn,
   busy,
   editing,
   draft,
@@ -67,10 +70,19 @@ export function PolicyDrawer({
   const discardRef = useReveal(confirmingDiscard);
   const feedbackRef = useReveal(feedback);
 
-  /** Closing with unsaved edits asks first; otherwise it closes straight away. */
+  /**
+   * Closing with unsaved edits asks first. While a publish is in flight the panel stays: it can no
+   * longer be discarded, and the API client gives up on a request after a few seconds.
+   */
   const requestClose = () => {
+    if (busy) return;
     if (editing && dirty) setConfirmingDiscard(true);
     else onClose();
+  };
+  /** Any step forward or back in the form answers an unanswered "discard?" question. */
+  const andDismiss = (action: () => void) => () => {
+    setConfirmingDiscard(false);
+    action();
   };
 
   return (
@@ -85,13 +97,13 @@ export function PolicyDrawer({
                 View agent
               </ButtonLink>
             ) : null}
-            <Button variant="secondary" onClick={requestClose}>
+            <Button variant="secondary" disabled={busy} onClick={requestClose}>
               Close
             </Button>
           </div>
         </div>
 
-        {confirmingDiscard ? (
+        {confirmingDiscard && editing && !busy ? (
           <div ref={discardRef}>
             <Notice tone="warning" className="mb-4">
               <p>You have unsaved changes. Close and discard them?</p>
@@ -128,19 +140,19 @@ export function PolicyDrawer({
           <PolicyCard
             policy={policy}
             canWrite={canWrite}
-            onStartEdit={onStartEdit}
+            onStartEdit={andDismiss(onStartEdit)}
             form={
               editing ? (
                 <PublishPolicyForm
                   policy={policy}
-                  live={live}
+                  basedOn={basedOn}
                   busy={busy}
                   draft={draft}
                   errors={errors}
                   onDraftChange={onDraftChange}
                   onValidate={onValidate}
-                  onPublish={onPublish}
-                  onCancel={onCancelEdit}
+                  onPublish={andDismiss(onPublish)}
+                  onCancel={andDismiss(onCancelEdit)}
                 />
               ) : null
             }

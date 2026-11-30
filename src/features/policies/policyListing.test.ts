@@ -10,6 +10,7 @@ import {
   parseQuery,
   rowStatus,
   toSearchString,
+  visibleCount,
   type ListingQuery,
   type RowLoad,
 } from "./policyListing";
@@ -259,5 +260,19 @@ describe("rowStatus", () => {
     assert.deepEqual(rowStatus(noPolicy("x", { agentStatus: "PAUSED" }), undefined), { tone: "warning", label: "Paused" });
     assert.deepEqual(rowStatus(noPolicy("x"), undefined), { tone: "warning", label: "No rules" });
     assert.deepEqual(rowStatus(policy("x"), undefined), { tone: "success", label: "Active" });
+  });
+});
+
+describe("visibleCount", () => {
+  const matches = [policy("a"), policy("b"), policy("c"), policy("d")];
+
+  it("keeps the page size when the kept row is already on screen, absent or unset", () => {
+    assert.equal(visibleCount(matches, 2, "agt_a"), 2);
+    assert.equal(visibleCount(matches, 2, "agt_zzz"), 2);
+    assert.equal(visibleCount(matches, 2, null), 2);
+  });
+
+  it("stretches to include a row that re-sorting moved past the page", () => {
+    assert.equal(visibleCount(matches, 2, "agt_d"), 4);
   });
 });

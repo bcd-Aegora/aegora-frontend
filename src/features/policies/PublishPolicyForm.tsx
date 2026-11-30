@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button, Facts, Field, Notice } from "@/components/ui";
+import type { ApiPolicyRules } from "@/lib/api/types";
 import { LimitScale } from "./LimitScale";
 import { applyDraft, ruleFacts, type Draft, type DraftErrors } from "./policyDraft";
-import { canDrawScale, hasLimitChange, limitRows, LIMITS } from "./policyReview";
+import { canDrawScale, carriedFacts, hasLimitChange, limitRows, LIMITS } from "./policyReview";
 import type { AgentPolicy } from "./types";
 
 const HELP: Record<keyof Draft, string> = {
@@ -18,8 +19,8 @@ const UNEDITED = new Set(["providerRule", "categories", "velocityLimit", "expire
 
 type Props = {
   policy: AgentPolicy;
-  /** False in demo mode, where publishing stays in the browser. */
-  live: boolean;
+  /** The API rules the new version is built on; null in demo mode, where publishing stays in the browser. */
+  basedOn: ApiPolicyRules | null;
   busy: boolean;
   draft: Draft;
   errors: DraftErrors;
@@ -33,7 +34,7 @@ type Props = {
 /** Publishing in two steps: enter the limits, then confirm what changes before anything is sent. */
 export function PublishPolicyForm({
   policy,
-  live,
+  basedOn,
   busy,
   draft,
   errors,
@@ -108,7 +109,7 @@ export function PublishPolicyForm({
 
   const next = applyDraft(rules, draft);
   const rows = limitRows(rules, draft);
-  const unedited = ruleFacts(rules).filter((fact) => UNEDITED.has(fact.key));
+  const unedited = basedOn ? carriedFacts(basedOn) : ruleFacts(rules).filter((fact) => UNEDITED.has(fact.key));
 
   return (
     <div className="grid gap-4">
@@ -171,7 +172,7 @@ export function PublishPolicyForm({
         Requests evaluated after you publish use version {nextVersion}. Earlier decisions keep citing the
         version that decided them.
         {policy.agentStatus === "PAUSED" ? " This agent is paused, so payments stay refused until it is resumed." : ""}
-        {live ? "" : " This is demo data, so nothing is sent."}
+        {basedOn ? "" : " This is demo data, so nothing is sent."}
       </p>
 
       <div className="flex flex-wrap gap-2">
