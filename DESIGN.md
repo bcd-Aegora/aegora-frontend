@@ -89,7 +89,8 @@ The console has no dark indigo panel. Summary blocks (Payments, Audit, Provider)
 ### Sidebar and responsive navigation
 
 - **768px and wider:** a collapsible left rail (15.5rem, or 4.5rem icon-only). Collapsed items show a flyout label, and `[` toggles it. Between 768 and 1023px it starts collapsed so content keeps room; a choice saved with the toggle always wins.
-- **Under 768px:** the rail becomes a horizontal bar under the header. Items are 44px tall, the row keeps the current page centred in view, and its edges fade to show it scrolls.
+- **Under 768px:** the rail becomes a horizontal bar under the header. Items are 44px tall, the row keeps the current page centred in view, and its edges fade to show it scrolls. The header is only those two rows: the signed-in address moves into the role menu.
+- **Under 640px:** the demo banner shortens to one line ("Demo session · No settlement."), because the sticky header is positioned by the banner's one-line height.
 - **Under 520px:** the header shows only the brand mark, the "Jump to" button is icon-only (with an accessible name), and the workspace name is hidden, so the role switcher and Sign out always fit.
 - Test navigation at 360, 390, 480, 768 and 1024px, including a late item such as Settings.
 

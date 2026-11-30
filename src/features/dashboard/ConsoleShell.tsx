@@ -82,7 +82,8 @@ type Props = {
 
 /**
  * Console chrome tuned to landing craft: pearl opal ground, indigo ink, quiet role accents.
- * Username lives in the sidebar (preferred). Header keeps workspace + tools only.
+ * Username lives in the sidebar. Header keeps workspace + tools only, so on a phone (no sidebar)
+ * the signed-in address is shown in the role menu.
  */
 export function ConsoleShell({ session, children }: Props) {
   const live = new ApiClient().isConfigured();
@@ -136,12 +137,16 @@ export function ConsoleShell({ session, children }: Props) {
         Skip to content
       </a>
 
+      {/* One line at every width: the sticky header below is placed by this height. */}
       <p className="console-demo-banner px-4 py-1.5 text-center text-xs">
         <strong className="font-semibold">Demo session</strong>
         {" · "}
-        {live
-          ? "API connected. Role switcher maps to Matrix A. No settlement."
-          : "Illustrative data only — no payment is ever sent."}
+        <span className="sm:hidden">{live ? "No settlement." : "No payment is sent."}</span>
+        <span className="hidden sm:inline">
+          {live
+            ? "API connected. Role switcher maps to Matrix A. No settlement."
+            : "Illustrative data only — no payment is ever sent."}
+        </span>
       </p>
 
       <div className="console-shell">
@@ -215,33 +220,22 @@ export function ConsoleShell({ session, children }: Props) {
                   </p>
                 </div>
               </div>
-              <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+              <div className="flex shrink-0 items-center gap-2 max-[399px]:gap-1.5 sm:gap-3">
                 <StopPaymentsControl role={session.role} workspaceId={session.workspaceId} />
-                <DemoRoleSwitcher role={session.role} />
+                <DemoRoleSwitcher role={session.role} email={session.email} />
                 <CommandPalette role={session.role} />
                 <span className="console-network-chip hidden items-center gap-1.5 lg:inline-flex">
                   <span className="stage-dot" aria-hidden="true" />
                   Base Sepolia
                 </span>
                 <form action={signOutAction}>
-                  <Button variant="secondary" type="submit" className="min-h-10 px-3.5">
+                  <Button variant="secondary" type="submit" className="min-h-10 px-3.5 max-[399px]:!px-2.5">
                     Sign out
                   </Button>
                 </form>
               </div>
             </div>
             <div className="border-t border-ink/5 md:hidden">
-              <div className="flex items-center gap-2 px-3 pt-2">
-                <span className="console-user-avatar console-user-avatar--sm" aria-hidden="true">
-                  {userInitials}
-                </span>
-                <div className="min-w-0 leading-tight">
-                  <p className="truncate text-xs font-semibold text-brand-indigo">{userName}</p>
-                  <p className="truncate text-[0.65rem] text-brand-muted">
-                    {theme.label} · {session.email}
-                  </p>
-                </div>
-              </div>
               <ConsoleNav key={`bar-${session.role}`} variant="bar" role={session.role} />
             </div>
           </header>
