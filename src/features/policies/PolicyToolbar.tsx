@@ -3,30 +3,21 @@
 import { useState } from "react";
 import {
   Button,
-  CategoryIcon,
   ClearFilters,
   FilterChips,
-  ListIcon,
   MenuSelect,
   SearchBox,
   SortIcon,
   Toolbar,
   ToggleChip,
-  ViewSwitch,
 } from "@/components/ui";
 import { SORT_OPTIONS, activeFilterCount, type ListingQuery, type StatusFilter } from "./policyListing";
-import type { PolicyView } from "./policyView";
 import type { AgentPolicy } from "./types";
 
 type AgentStatus = AgentPolicy["agentStatus"];
 
 const STATUS_FILTERS: readonly StatusFilter[] = ["ALL", "ACTIVE", "PAUSED", "REVOKED"];
 const STATUS_LABEL: Record<AgentStatus, string> = { ACTIVE: "Active", PAUSED: "Paused", REVOKED: "Revoked" };
-
-const VIEWS = [
-  { value: "cards", label: "Cards", icon: <CategoryIcon /> },
-  { value: "list", label: "List", icon: <ListIcon /> },
-] as const;
 
 type Props = {
   query: ListingQuery;
@@ -36,8 +27,6 @@ type Props = {
   attentionCount: number;
   narrowed: boolean;
   onClear: () => void;
-  view: PolicyView;
-  onViewChange: (view: PolicyView) => void;
 };
 
 export function PolicyToolbar({
@@ -48,8 +37,6 @@ export function PolicyToolbar({
   attentionCount,
   narrowed,
   onClear,
-  view,
-  onViewChange,
 }: Props) {
   const [open, setOpen] = useState(false);
   const applied = activeFilterCount(query);
@@ -111,7 +98,6 @@ export function PolicyToolbar({
             className="w-full md:w-56"
             align="right"
           />
-          <ViewSwitch label="Choose a view" options={VIEWS} value={view} onChange={onViewChange} />
         </div>
       </div>
     </Toolbar>
