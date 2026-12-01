@@ -66,6 +66,9 @@ const RULES_CONCURRENCY = 6;
 /** How long a freshly created agent's row keeps its highlight ring. */
 const NEW_AGENT_CUE_MS = 4200;
 
+/** Success rules feedback is confirmation, not state: let it fade like lifecycle notices. */
+const RULES_SUCCESS_DISMISS_MS = 6000;
+
 const HEADINGS = ["Agent", "Status", "Spending rules", "Last changed"] as const;
 
 /** As many columns as fit, so cards stay readable whether the side rail is open or closed. */
@@ -372,6 +375,12 @@ export function AgentsPage({
     return () => clearTimeout(timer);
   }, [justCreatedId]);
 
+  useEffect(() => {
+    if (rulesFeedback?.tone !== "success") return;
+    const timer = setTimeout(() => resetRulesFeedback(), RULES_SUCCESS_DISMISS_MS);
+    return () => clearTimeout(timer);
+  }, [rulesFeedback, resetRulesFeedback]);
+
   // State leads and the address follows. Depending on searchParams also repairs the address after
   // a link back to plain /agents lands on a page that is already showing something else.
   useEffect(() => {
@@ -503,6 +512,7 @@ export function AgentsPage({
 
   /** After creating, show the default view with the new agent first, and say what to do next. */
   const finishCreate = (created: Agent) => {
+    resetRulesFeedback();
     setAgents((current) => [created, ...current]);
     setRules((current) => (canReadRules ? { ...current, [created.id]: { kind: "none" } } : current));
     setCreating(false);
@@ -517,6 +527,7 @@ export function AgentsPage({
   const onCreate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     lifecycle.clearFeedback();
+    resetRulesFeedback();
     const trimmed = name.trim();
     // The panel already blocks these, but Enter or a stale list can still get here, so check again.
     const check = validateAgentName(
