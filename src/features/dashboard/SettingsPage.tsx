@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Monogram } from "@/components/ui/Monogram";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -88,9 +89,24 @@ export function SettingsPage({ session }: { session: Session }) {
       <PageHeader
         title="Settings"
         eyebrow={<StatusBadge tone="neutral">Demo session</StatusBadge>}
-        description="Who is signed in, and what this role can do on screen."
+        description="Who is signed in, how the console looks, and what this role can do on screen."
         next={`You are signed in as ${mine.label}. The actions below are what this screen will offer.`}
       />
+
+      <section aria-labelledby="appearance-title" className="glass rounded-2xl p-5 sm:p-6">
+        <div className="max-w-[68ch]">
+          <h2 id="appearance-title" className="font-display text-lg font-semibold tracking-tight text-balance">
+            Appearance
+          </h2>
+          <p className="mt-1.5 text-sm leading-relaxed text-brand-muted">
+            Light or dark for this browser. System follows your device setting. The same choice applies on
+            sign-in.
+          </p>
+        </div>
+        <div className="mt-4">
+          <ThemeToggle variant="segmented" />
+        </div>
+      </section>
 
       <article className="glass rounded-2xl p-5 sm:p-6">
         <div className="flex items-start gap-4">

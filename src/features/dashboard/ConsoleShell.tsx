@@ -8,6 +8,7 @@ import {
   type CSSProperties,
 } from "react";
 import { BrandWordmark } from "@/components/brand/BrandWordmark";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Button } from "@/components/ui/Button";
 import { ApiClient } from "@/lib/api/client";
 import { signOutAction } from "@/lib/auth/actions";
@@ -226,6 +227,7 @@ export function ConsoleShell({ session, children }: Props) {
                   <DemoRoleSwitcher role={session.role} email={session.email} />
                 ) : null}
                 <CommandPalette role={session.role} />
+                <ThemeToggle variant="icon" className="max-[399px]:!min-w-10" />
                 <span className="console-network-chip hidden items-center gap-1.5 lg:inline-flex">
                   <span className="stage-dot" aria-hidden="true" />
                   Base Sepolia

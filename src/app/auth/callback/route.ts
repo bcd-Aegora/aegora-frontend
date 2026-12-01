@@ -45,6 +45,26 @@ export async function GET(request: Request) {
       meta,
     });
 
+    // Local smoke only: grant this Auth0 subject OWNER on ws_demo so API calls are not 403.
+    if (process.env.NODE_ENV !== "production") {
+      const apiBase = (process.env.AEGORA_API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(
+        /\/$/,
+        "",
+      );
+      if (apiBase) {
+        try {
+          await fetch(`${apiBase}/v1/dev/claim-demo-workspace`, {
+            method: "POST",
+            headers: { authorization: `Bearer ${tokens.access_token}` },
+            cache: "no-store",
+            signal: AbortSignal.timeout(8_000),
+          });
+        } catch {
+          // Soft-fail: login still succeeds; missing membership shows as API 403 until claim works.
+        }
+      }
+    }
+
     return NextResponse.redirect(new URL(transit.next, request.url));
   } catch {
     return fail(request);

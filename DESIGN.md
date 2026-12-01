@@ -1,6 +1,6 @@
 # Aegora design system
 
-Updated December 1, 2026: cinematic auth dock (stage-led glass form, theme-aware CTAs) on the original light opal marketing and pearl console. The existing AERI character, authored GLB, brand PNG and wordmark remain the identity.
+Updated December 1, 2026: cinematic auth dock (stage-led glass form, flat Button-matched CTAs) on the original light opal marketing and pearl console. The existing AERI character, authored GLB, brand PNG and wordmark remain the identity.
 
 ## Foundations
 
@@ -57,7 +57,7 @@ No coloured left or side borders on cards or rows; status is a badge and words.
 
 ### Buttons are flat everywhere
 
-`Button.tsx` is the source for console and marketing: solid fills, no gradient, no inner highlight, no glow, no hover shimmer. Boldness on the landing comes from scale, the mascot and the scene, not from button gloss. **Auth exception:** primary sign-in / Continue actions use `.auth-cta--primary` (auth-only) — a soft rim highlight, theme-aware glow, and a one-shot hover sheen. Do not copy that treatment into the console.
+`Button.tsx` is the source for console, marketing, and auth: solid fills, no gradient, no inner highlight, no glow, no hover shimmer. Boldness on the landing comes from scale, the mascot and the scene, not from button gloss. Auth primary CTAs (`.auth-cta--primary`) use the same flat `--brand-fill` treatment (demo: flat `--warn-ink`); they only differ in full-width height on the sheet.
 
 | Variant | Fill (hover) | Token |
 | --- | --- | --- |
@@ -92,7 +92,7 @@ The console has no dark indigo panel. Summary blocks (Payments, Audit, Provider)
 Light is the product default. Visitors can choose Light, Dark, or System (follow the device). The preference is stored in this browser (`aegora.theme`) and applied as `data-theme` on `<html>` before paint.
 
 - **Canonical control:** Settings → Appearance (segmented Light / Dark / System).
-- **Quick flip:** moon/sun icon in the console topbar (beside Jump to / Command Palette) and on the auth pane next to “Back to home”.
+- **Quick flip:** moon/sun icon in the console topbar (beside Jump to / Command Palette). Auth pages stay theme-free — the wordmark links home; appearance is chosen after sign-in.
 - Dark remaps brand tokens and glass/console/auth chrome; it does not introduce a separate dark-indigo “metric panel” language. Marketing film chapters keep their own cinematic dark passages and are not driven by this preference.
 - **Contrast:** White fills are **not required** in dark mode. Best dark is layered indigo night: elevated `--surface` panels slightly lighter than the wash, pearl `--ink` copy, soft cyan/lilac rims. White appears only as 1px highlights. Solid controls use `--brand-fill` (pale indigo) + `--brand-on-fill` (deep night). Soft state text stays on `--*-ink` over `--*-soft`.
 
@@ -143,7 +143,7 @@ The review reads the carried rules from the request that will be sent, including
 
 ## Sign in and sign up
 
-Cinematic split as **one continuous shell** (not two floating cards): the character stage leads (~57% width on desktop); the form is the frosted left/right dock (~43%), joined with a straight mid edge and shared outer radius. No nested card-in-card chrome. Colours stay on brand tokens only. Sign in: AERI opal blue, cyan/periwinkle sky, form left. Sign up: AERI lilac sky, form right. Stage keeps a quiet light-leak toward the dock and an eyebrow above the welcome line — no sparkle field. AERI's decision colours do not change with the tone.
+Cinematic split as **one continuous shell** inside `.auth-frame` (not two floating cards): shared outer border, radius, and height. The character stage leads (~57% width on desktop); the form is the frosted left/right dock (~43%), joined with a straight mid edge. On phones the same frame stacks form over stage with no gutter. No nested card-in-card chrome. Colours stay on brand tokens only. Sign in: AERI opal blue, cyan/periwinkle sky, form left. Sign up: AERI lilac sky, form right. Stage keeps a quiet light-leak toward the dock and an eyebrow above the welcome line — no sparkle field. AERI's decision colours do not change with the tone.
 
 Switching is the auth signature moment (~900ms cover on desktop): the pane softens and shrinks, a light flare blooms, AERI anticipates then completes a full spin while pearls scatter, a liquid clip-path flood carries the stage across the form with triple ripples, the sky tone blooms, then the stage ebbs and the new sheet rises through blur. On phones and tablets the stage blooms upward over the form instead. Reduced motion skips the flight and navigates immediately. Workspace name and email carry across the switch; the password never does.
 
@@ -151,13 +151,13 @@ The stage carries AERI and a short line that reacts to form focus, password visi
 
 Auth mode is exclusive (`oidc` | `demo` | `refuse`) and must feel different visually, not by labelling the mode. Do not put “SSO”, “Organization SSO”, “Demo session”, or env/setup instructions on the visitor-facing sheet. Differentiation is colour and structure: cool ice/indigo for OIDC, warm amber wash/switch/sheet for demo.
 
-OIDC (`AuthOidcPanel`): one path only — no Sign in / Create switch and `/signup` redirects to `/login`. Pane with a flat key mark, quiet kicker, short lede, one luminous Continue (`.auth-cta--primary`), soft hint (“Aegora never sees your password”), then the three product steps (propose → decide → evidence) and ALLOW / REVIEW / BLOCK chips. Appearance uses a compact Light / Dark / System dock in the pane top.
+OIDC (`AuthOidcPanel`): one path only — no Sign in / Create switch and `/signup` redirects to `/login`. Pane with a flat key mark, quiet kicker, short lede, one flat Continue (`.auth-cta--primary`), soft hint (“Aegora never sees your password”), then the three product steps (propose → decide → evidence) and ALLOW / REVIEW / BLOCK chips. Pane top is wordmark only (no theme dock, no extra Home link).
 
-Demo (`AuthForm`): Sign in ↔ Create workspace switch, warm amber pane with a flat workspace mark + kicker, short lede, Forgot? on the password label row, amber-tinted primary CTA, then a glass ghost **Try demo workspace** and the same decision chips. Workspace name and email sync across the switch; password never does. Misconfigured production (refuse) stays short: title, one recovery line, home.
+Demo (`AuthForm`): Sign in ↔ Create workspace switch, warm amber pane with a flat workspace mark + kicker, short lede, Forgot? on the password label row, flat amber primary CTA, then a secondary-style **Try demo workspace** and the same decision chips. Workspace name and email sync across the switch; password never does. Misconfigured production (refuse) stays short: title, one recovery line, home.
 
 **Stage atmosphere:** shared `scene-horizon` / `scene-aurora` primitives, dual orbit rings (lower opacity), policy-ring labels (Request / Policy / Evidence), and a soft vignette. No sparkle field; no hero-mark glow rings — marks are flat ice tiles. Page wash uses drifting ambient blobs. Colours stay on brand ice / cyan / lilac / indigo — not generic purple.
 
-**Theme CTAs:** Light primary is deep indigo (demo: warm ink) with a cyan/amber rim glow. Dark primary is luminous periwinkle (demo: soft gold) on night ink so the dock still reads against indigo night — never a flat white fill. Ghost **Try demo workspace** is a frosted secondary control, not underline text.
+**Theme CTAs:** Same flat language as `Button.tsx`. Light/dark primary uses `--brand-fill` / `--brand-on-fill` (demo: `--warn-ink` / `--warn`). Secondary **Try demo workspace** uses `--surface` with the quiet 1px shadow — not a frosted gradient pill.
 
 ## Motion and access
 

@@ -19,6 +19,19 @@ test("403 while saving is not retryable and says nothing was changed", () => {
   assert.match(failure.text, /Nothing was changed/);
 });
 
+test("403 WORKSPACE_ACCESS_DENIED says signed in but not a member", () => {
+  const error = new ApiClientError(403, {
+    code: "WORKSPACE_ACCESS_DENIED",
+    message: "denied",
+    correlationId: "corr_ws",
+  });
+  const failure = describeApiError(error, { mode: "loading", subject: "agents" });
+  assert.equal(failure.retryable, false);
+  assert.match(failure.text, /signed in/i);
+  assert.match(failure.text, /not a member/i);
+  assert.match(failure.text, /Ask a workspace owner/);
+});
+
 test("validation errors surface the API message and are not retryable", () => {
   const failure = describeApiError(apiError(422), { mode: "saving", subject: "agents" });
   assert.equal(failure.retryable, false);
