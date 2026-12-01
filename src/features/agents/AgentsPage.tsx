@@ -163,6 +163,10 @@ export function AgentsPage({
   const [apiRulesByAgent, setApiRulesByAgent] = useState<Record<string, ApiPolicyRules>>({});
   const [rulesModalAgentId, setRulesModalAgentId] = useState<string | null>(null);
   const [rulesEditing, setRulesEditing] = useState(false);
+  /** True while the open rules modal is the post-create first-budget step. */
+  const [firstRulesOpen, setFirstRulesOpen] = useState(false);
+  /** Soft nudge when first-rules modal was dismissed without publishing. */
+  const [skippedFirstRulesId, setSkippedFirstRulesId] = useState<string | null>(null);
   const rulesTriggerRef = useRef<HTMLElement | null>(null);
   const [loading, setLoading] = useState(live);
   const [spend, setSpend] = useState<SpendState | undefined>(
@@ -294,6 +298,7 @@ export function AgentsPage({
     state: rulesRowState,
     basedOn: rulesAgent ? apiRulesByAgent[rulesAgent.id] : null,
     editing: rulesEditing,
+    firstRules: firstRulesOpen,
     onEditingChange: setRulesEditing,
     onClose: () => closeRules(),
     onPublished: (agentId, version, apiRules) => {
@@ -307,6 +312,8 @@ export function AgentsPage({
         [agentId]: { kind: "set", version: version.version, rules: version.rules },
       }));
       if (apiRules) setApiRulesByAgent((current) => ({ ...current, [agentId]: apiRules }));
+      setFirstRulesOpen(false);
+      setSkippedFirstRulesId((current) => (current === agentId ? null : current));
     },
     onRetry: (agentId) => retryRules(agentId),
   });
@@ -396,18 +403,31 @@ export function AgentsPage({
     if (row) void loadRules(row, () => runRef.current !== run);
   };
 
-  const openRules = (agentId: string, trigger: HTMLElement, options?: { edit: boolean }) => {
+  const openRules = (
+    agentId: string,
+    trigger: HTMLElement,
+    options?: { edit?: boolean; firstRules?: boolean },
+  ) => {
     rulesTriggerRef.current = trigger;
     lifecycle.clearFeedback();
     // Drop a prior agent's closed publish notice so it cannot resurface after this modal closes.
     resetRulesFeedback();
-    setRulesEditing(Boolean(options?.edit));
+    setSkippedFirstRulesId((current) => (current === agentId ? null : current));
+    setFirstRulesOpen(Boolean(options?.firstRules));
+    setRulesEditing(Boolean(options?.edit ?? options?.firstRules));
     setRulesModalAgentId(agentId);
   };
 
   const closeRules = () => {
+    const closingId = rulesModalAgentId;
+    const wasFirst = firstRulesOpen;
+    const stillMissing = closingId ? rules[closingId]?.kind === "none" : false;
     setRulesEditing(false);
     setRulesModalAgentId(null);
+    setFirstRulesOpen(false);
+    if (wasFirst && closingId && stillMissing && canWriteRules) {
+      setSkippedFirstRulesId(closingId);
+    }
   };
 
   const retrySpend = () => {
@@ -512,9 +532,10 @@ export function AgentsPage({
     newButtonRef.current?.focus();
   };
 
-  /** After creating, show the default view with the new agent first, and say what to do next. */
+  /** After creating, pin the agent and chain into first-rules when the role can write policies. */
   const finishCreate = (created: Agent) => {
     resetRulesFeedback();
+    setSkippedFirstRulesId(null);
     setAgents((current) => [created, ...current]);
     setRules((current) => (canReadRules ? { ...current, [created.id]: { kind: "none" } } : current));
     setCreating(false);
@@ -523,7 +544,16 @@ export function AgentsPage({
     setPage(1);
     setJustCreatedId(created.id);
     setPinnedId(created.id);
-    setAnnouncement(`${created.name} created. Next: set its spending rules.`);
+    if (canWriteRules) {
+      setAnnouncement(`${created.name} created. Set its first spending rules.`);
+      // Wait for the create dialog to unmount before opening first-rules (one modal at a time).
+      window.setTimeout(() => {
+        const trigger = newButtonRef.current ?? listRef.current;
+        if (trigger) openRules(created.id, trigger, { edit: true, firstRules: true });
+      }, 0);
+    } else {
+      setAnnouncement(`${created.name} created.`);
+    }
   };
 
   const onCreate = async (event: FormEvent<HTMLFormElement>) => {
@@ -608,6 +638,12 @@ export function AgentsPage({
   });
 
   const createdAgent = justCreatedId ? agents.find((agent) => agent.id === justCreatedId) : undefined;
+  const skippedFirstRulesAgent = skippedFirstRulesId
+    ? agents.find((agent) => agent.id === skippedFirstRulesId)
+    : undefined;
+  /** Sticky create notice only when the role cannot write rules (writers get the chained modal). */
+  const showCreateRulesNotice =
+    Boolean(createdAgent) && !canWriteRules && !firstRulesOpen && rulesModalAgentId !== createdAgent?.id;
   const onNameEdit = (value: string) => {
     setName(value);
     // Typing means the earlier failure no longer describes what is in the field.
@@ -819,16 +855,37 @@ export function AgentsPage({
           <Notice tone={rulesFeedback.tone} className="pointer-events-auto max-w-lg shadow-[var(--shadow-raise-2)]">
             {rulesFeedback.text}
           </Notice>
-        ) : createdAgent ? (
+        ) : skippedFirstRulesAgent && rules[skippedFirstRulesAgent.id]?.kind === "none" ? (
+          <Notice tone="warning" className="pointer-events-auto max-w-lg shadow-[var(--shadow-raise-2)]">
+            <p>
+              <strong className="font-semibold">{skippedFirstRulesAgent.name}</strong> has no budget yet — nothing it
+              asks for can settle.
+            </p>
+            {canWriteRules ? (
+              <Button
+                variant="secondary"
+                className="mt-2 !border-brand-indigo/30"
+                onClick={(event) =>
+                  openRules(skippedFirstRulesAgent.id, event.currentTarget, { edit: true, firstRules: true })
+                }
+              >
+                Set spending rules
+              </Button>
+            ) : null}
+          </Notice>
+        ) : showCreateRulesNotice && createdAgent ? (
           <Notice tone="success" className="pointer-events-auto max-w-lg shadow-[var(--shadow-raise-2)]">
             <p>
-              <strong className="font-semibold">{createdAgent.name}</strong> created. Next: set its spending rules.
+              <strong className="font-semibold">{createdAgent.name}</strong> created
+              {canWriteRules ? ". Next: set its spending rules." : "."}
             </p>
             {canWriteRules && rules[createdAgent.id] ? (
               <Button
                 variant="secondary"
                 className="mt-2 !border-brand-indigo/30"
-                onClick={(event) => openRules(createdAgent.id, event.currentTarget, { edit: true })}
+                onClick={(event) =>
+                  openRules(createdAgent.id, event.currentTarget, { edit: true, firstRules: true })
+                }
               >
                 Set spending rules
               </Button>
