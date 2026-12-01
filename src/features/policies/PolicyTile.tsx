@@ -58,9 +58,16 @@ export function PolicyTile({ policy, state, canWrite, onOpen, onRetry }: Props) 
   const failed = state?.kind === "failed";
   const real = state === undefined && hasPolicy(policy);
   const canSetRules = state === undefined && !real && canWrite && policy.agentStatus !== "REVOKED";
+  /** Same cohort as list rows: any non-revoked agent without a real policy needs attention. */
+  const needsRules = state === undefined && !real && policy.agentStatus !== "REVOKED";
   const status = rowStatus(policy, state);
   const look = cardLook(policy, state);
-  const band = look === "ready" ? READY_BAND[emblemFor(policy.agentId).tint] : STATE_BAND[look];
+  // Prefer the warn band whenever the list would tint the row, even if lookFor ranks "paused" first.
+  const band = needsRules
+    ? STATE_BAND["needs-rules"]
+    : look === "ready"
+      ? READY_BAND[emblemFor(policy.agentId).tint]
+      : STATE_BAND[look];
   const actionLabel = failed ? "Retry" : canSetRules ? "Set rules" : "View";
   const actionRef = useRef<HTMLButtonElement>(null);
   const open = (trigger: HTMLElement) => onOpen(policy, trigger, { edit: canSetRules });
@@ -78,13 +85,15 @@ export function PolicyTile({ policy, state, canWrite, onOpen, onRetry }: Props) 
       <Card
         as="article"
         interactive={!state}
-        tone={look === "ready" || look === "needs-rules" ? "default" : "muted"}
-        className="relative flex w-full min-w-0 flex-col overflow-hidden !p-0 focus-within:bg-white"
+        tone={needsRules ? "attention" : look === "ready" ? "default" : "muted"}
+        className={`relative flex w-full min-w-0 flex-col overflow-hidden !p-0 focus-within:bg-white ${
+          needsRules ? "!bg-warn-soft" : ""
+        }`}
       >
         <header className={`flex min-w-0 items-center gap-3 px-4 py-2 ${band}`}>
           <AgentEmblem
             id={policy.agentId}
-            variant={loading ? "faded" : emblemVariant(look)}
+            variant={loading ? "faded" : emblemVariant(needsRules ? "needs-rules" : look)}
             className="size-13"
           />
           <div className="min-w-0 flex-1">
@@ -125,12 +134,10 @@ export function PolicyTile({ policy, state, canWrite, onOpen, onRetry }: Props) 
           ) : (
             <p className={`text-sm font-semibold leading-relaxed ${failed ? "text-bad-ink" : "text-warn-ink"}`}>
               {failed
-                ? "Spending rules could not be loaded."
+                ? "Spending rules unknown"
                 : policy.agentStatus === "REVOKED"
-                  ? "Retired. Rules cannot be set."
-                  : policy.agentStatus === "PAUSED"
-                    ? "Paused. New payments are refused until it is resumed."
-                    : "No budget until rules are set — payments will not settle."}
+                  ? "No spending rules were set"
+                  : "No budget until rules are set"}
             </p>
           )}
 
