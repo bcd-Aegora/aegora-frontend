@@ -399,6 +399,8 @@ export function AgentsPage({
   const openRules = (agentId: string, trigger: HTMLElement, options?: { edit: boolean }) => {
     rulesTriggerRef.current = trigger;
     lifecycle.clearFeedback();
+    // Drop a prior agent's closed publish notice so it cannot resurface after this modal closes.
+    resetRulesFeedback();
     setRulesEditing(Boolean(options?.edit));
     setRulesModalAgentId(agentId);
   };

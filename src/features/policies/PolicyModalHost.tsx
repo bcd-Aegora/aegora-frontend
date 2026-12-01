@@ -108,9 +108,11 @@ export function usePolicyModalHost({
     setSeen({ openId, editing });
     if (agentChanged) {
       setErrors({});
-      setFeedback((current) =>
-        current && (current.agentId === seen.openId || current.agentId === openId) ? null : current,
-      );
+      // Opening another agent: drop leftover closed-feedback from a previous one. Closing
+      // (openId null) keeps feedback so the page can show `closedFeedback`.
+      if (openId) {
+        setFeedback((current) => (current && current.agentId !== openId ? null : current));
+      }
     }
     if (startedEditing && policy) {
       const initial = initialDraft(policy);
