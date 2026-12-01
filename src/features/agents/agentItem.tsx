@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Button, ButtonLink, StatusBadge } from "@/components/ui";
+import { AgentAction, AgentIcons } from "./AgentAction";
 import type { RulesState } from "./agentRules";
 import { waitingLabel } from "./pendingApprovals";
 import type { SpendState } from "./spendToday";
@@ -93,12 +94,13 @@ export function StateAction({
         className={`${ABOVE_LINK} whitespace-nowrap`}
         aria-label={`View freeze for ${agent.name}`}
       >
-        View freeze
+        <AgentAction icon={AgentIcons.freeze} label="Freeze" />
       </ButtonLink>
     );
   }
   if (!canLifecycle) return null;
   const label = next === "PAUSED" ? "Pause" : "Resume";
+  const icon = next === "PAUSED" ? AgentIcons.pause : AgentIcons.resume;
   return (
     <Button
       variant="secondary"
@@ -107,7 +109,15 @@ export function StateAction({
       disabled={busy}
       onClick={() => onSetStatus(next)}
     >
-      {busy ? (next === "PAUSED" ? "Pausing…" : "Resuming…") : label}
+      {busy ? (
+        next === "PAUSED" ? (
+          "Pausing…"
+        ) : (
+          "Resuming…"
+        )
+      ) : (
+        <AgentAction icon={icon} label={label} />
+      )}
     </Button>
   );
 }
@@ -124,7 +134,7 @@ export function WaitingLine({ agent, waiting, canDecide }: Pick<AgentItemProps, 
         aria-label={`${verb} payments waiting from ${agent.name}`}
         className={`${ABOVE_LINK} inline-flex min-h-11 items-center font-semibold text-brand-indigo underline underline-offset-4`}
       >
-        {verb}
+        <AgentAction icon={AgentIcons.review} label={verb} />
       </Link>
     </p>
   );

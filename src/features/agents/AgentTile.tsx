@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Button, ButtonLink, Card, Meter } from "@/components/ui";
 import type { Tint } from "@/components/ui/monogramTint";
 import { formatUtc, toNumber } from "@/lib/format";
+import { AgentAction, AgentIcons } from "./AgentAction";
 import { AgentEmblem } from "./AgentEmblem";
 import {
   ABOVE_LINK,
@@ -64,7 +65,7 @@ function MissingRules({ agent, canWriteRules, saved, arrived, look, onOpenRules 
           aria-label={`Set spending rules for ${agent.name}`}
           onClick={(event) => onOpenRules(agent.id, event.currentTarget, { edit: true })}
         >
-          Set spending rules
+          <AgentAction icon={AgentIcons.rules} label="Rules" />
         </Button>
       ) : canWriteRules && saved ? (
         <ButtonLink
@@ -73,7 +74,7 @@ function MissingRules({ agent, canWriteRules, saved, arrived, look, onOpenRules 
           className={`${ABOVE_LINK} ${QUIET_ACTION}`}
           aria-label={`Set spending rules for ${agent.name}`}
         >
-          Set spending rules
+          <AgentAction icon={AgentIcons.rules} label="Rules" />
         </ButtonLink>
       ) : null}
     </div>
@@ -161,7 +162,7 @@ function Budget(props: AgentItemProps & { look: Look }) {
           aria-label={`View spending rules for ${agent.name}`}
           className={`${ABOVE_LINK} inline-flex min-h-11 items-center text-sm font-semibold text-brand-indigo underline-offset-4 hover:underline`}
         >
-          View rules
+          <AgentAction icon={AgentIcons.rules} label="Rules" />
         </button>
       ) : null}
     </div>

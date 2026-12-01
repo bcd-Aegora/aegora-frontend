@@ -3,10 +3,8 @@
 import { useState } from "react";
 import {
   Button,
-  CategoryIcon,
   ClearFilters,
   FilterChips,
-  ListIcon,
   MenuSelect,
   NetworkIcon,
   SearchBox,
@@ -15,14 +13,23 @@ import {
   ToggleChip,
   ViewSwitch,
 } from "@/components/ui";
+import { AgentIcons } from "./AgentAction";
 import { SORT_OPTIONS, activeFilters, type ListingQuery } from "./agentListing";
 import type { AgentView } from "./agentView";
 import { STATUS_LABEL } from "./statusStyles";
 import type { AgentStatus } from "./types";
 
 const VIEWS = [
-  { value: "cards", label: "Cards", icon: <CategoryIcon /> },
-  { value: "list", label: "List", icon: <ListIcon /> },
+  {
+    value: "cards",
+    label: "Cards",
+    icon: <AgentIcons.cards aria-hidden="true" className="size-4" strokeWidth={1.8} />,
+  },
+  {
+    value: "list",
+    label: "List",
+    icon: <AgentIcons.list aria-hidden="true" className="size-4" strokeWidth={1.8} />,
+  },
 ] as const;
 
 const STATUS_FILTERS: readonly (AgentStatus | "ALL")[] = ["ALL", "ACTIVE", "PAUSED", "REVOKED"];
