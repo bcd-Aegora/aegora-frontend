@@ -26,8 +26,10 @@ export function mapCatalogToServices(
       price: "—",
       asset: "USDC",
       network: NETWORK_LABELS[row.network] ?? row.network,
-      health: "HEALTHY",
+      health: deriveHealth(row.status, row.settledCount, row.failedCount),
       successRate: formatSuccessRate(row.settledCount, row.failedCount),
+      settledCount: row.settledCount,
+      failedCount: row.failedCount,
       allowed: row.status === "ACTIVE",
       // Policy coverage is per agent and decided by the backend; the catalog does not claim it.
       externalKey: row.externalKey,
@@ -35,6 +37,17 @@ export function mapCatalogToServices(
       apiStatus: row.status,
     };
   });
+}
+
+function deriveHealth(
+  status: ApiPaidService["status"],
+  settled: number,
+  failed: number,
+): Service["health"] {
+  if (status === "PAUSED" || status === "REVOKED") return "DOWN";
+  const total = settled + failed;
+  if (total >= 3 && failed / total >= 0.5) return "DEGRADED";
+  return "HEALTHY";
 }
 
 /** Merge an edit response into one catalog row. Only name and category change; metrics and status stay as loaded. */

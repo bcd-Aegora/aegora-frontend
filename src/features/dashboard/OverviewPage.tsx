@@ -43,6 +43,7 @@ import {
   fromApiDecisionCounts,
   type DecisionCounts,
 } from "./countDecisions";
+import { providerReliability } from "./providerReliability";
 import { formatTotals, sumByAsset } from "./sumByAsset";
 
 const PANEL = "rounded-xl border border-ink/10 bg-white p-4 shadow-[0_1px_2px_#192b7814] sm:p-5";
@@ -235,6 +236,10 @@ export function OverviewPage({
     });
   const checking = !incidentsReady && !incidentsFailed;
   const activeAgents = agents.filter((a) => a.status === "ACTIVE").length;
+  const activeIncidents = incidentsReady
+    ? incidents.filter((i) => i.status === "ACTIVE").length
+    : null;
+  const reliability = providerReliability(services);
 
   const header = (
     <PageHeader
@@ -351,6 +356,10 @@ export function OverviewPage({
             { label: "Active agents", value: activeAgents },
             { label: "Spent today", value: formatTotals(settledTotals, latestRow?.asset ?? null) },
             { label: "Waiting for approval", value: approvalsKnown ? approvals.pending.length : "—" },
+            {
+              label: "Active incidents",
+              value: activeIncidents === null ? "—" : activeIncidents,
+            },
             decisionFigure(decisionToday),
           ]}
         />
@@ -401,6 +410,43 @@ export function OverviewPage({
         />
         <RecentRequests transactions={transactions} limit={5} />
       </section>
+
+      {reliability.length > 0 ? (
+        <section aria-label="Provider reliability" className={`space-y-3 ${PANEL}`}>
+          <SectionHeading
+            title="Provider reliability"
+            hint="Workspace catalog settle success. Not an external KYC claim."
+            action={
+              canLink("/services") ? (
+                <Link
+                  href="/services"
+                  className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-indigo underline underline-offset-2"
+                >
+                  Services
+                </Link>
+              ) : null
+            }
+          />
+          <ul className="divide-y divide-ink/10">
+            {reliability.map((row) => (
+              <li
+                key={row.providerName}
+                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5 text-sm"
+              >
+                <div className="min-w-0">
+                  <p className="font-medium text-ink">{row.providerName}</p>
+                  <p className="text-xs text-brand-muted">
+                    {row.serviceCount} service{row.serviceCount === 1 ? "" : "s"} · {row.settled}{" "}
+                    settled · {row.failed} failed
+                    {row.needsAttention ? " · needs attention" : ""}
+                  </p>
+                </div>
+                <p className="tabular-nums font-semibold text-ink">{row.successRate}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {!firstRunComplete(steps) ? <FirstRunChecklist steps={steps} canLink={canLink} /> : null}
     </div>
