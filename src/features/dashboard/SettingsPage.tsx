@@ -11,7 +11,7 @@ import { CopyText } from "./CopyText";
 const ABILITY_GROUPS: { label: string; test: (permission: WorkspacePermission) => boolean }[] = [
   { label: "Agents", test: (permission) => permission.startsWith("agents:") },
   {
-    label: "Spending rules",
+    label: "Budgets",
     test: (permission) => permission.startsWith("policies:") || permission.startsWith("preflight:"),
   },
   {

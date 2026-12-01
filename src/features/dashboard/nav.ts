@@ -26,7 +26,7 @@ export type NavItem = {
 export const DASHBOARD_NAV: readonly NavItem[] = [
   { href: "/overview", label: "Overview", icon: "overview", group: "Control" },
   { href: "/agents", label: "Agents", icon: "agents", group: "Control", permission: WorkspacePermissions.AGENTS_READ },
-  { href: "/policies", label: "Spending rules", icon: "policies", group: "Control", permission: WorkspacePermissions.POLICIES_READ },
+  { href: "/policies", label: "Budgets", icon: "policies", group: "Control", permission: WorkspacePermissions.POLICIES_READ },
   { href: "/approvals", label: "Approvals", icon: "approvals", group: "Control", permission: WorkspacePermissions.APPROVALS_READ },
   { href: "/services", label: "Service catalog", icon: "services", group: "Commerce", permission: WorkspacePermissions.PROVIDERS_READ },
   { href: "/transactions", label: "Payments", icon: "transactions", group: "Commerce", permission: WorkspacePermissions.PAYMENTS_READ },

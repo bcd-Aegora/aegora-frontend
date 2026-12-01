@@ -50,8 +50,10 @@ function Settled({ agent, spend, onRetrySpend, asset, limit }: AgentItemProps & 
   );
 }
 
+const RULES_LINK = `${ABOVE_LINK} inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-indigo underline-offset-4 hover:underline lg:min-h-9`;
+
 function Rules(props: AgentItemProps) {
-  const { agent, rules, canWriteRules, saved, onRetryRules } = props;
+  const { agent, rules, canWriteRules, saved, onRetryRules, onOpenRules } = props;
   if (agent.status === "REVOKED") {
     return <p className="text-sm text-brand-muted">Retired with the agent</p>;
   }
@@ -76,12 +78,17 @@ function Rules(props: AgentItemProps) {
     return (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <StatusBadge tone="warning">No rules yet</StatusBadge>
-        {canWriteRules && saved ? (
-          <Link
-            href={rulesHref(agent.id)}
+        {canWriteRules && onOpenRules ? (
+          <button
+            type="button"
+            onClick={(event) => onOpenRules(agent.id, event.currentTarget, { edit: true })}
             aria-label={`Set spending rules for ${agent.name}`}
-            className={`${ABOVE_LINK} inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-indigo underline-offset-4 hover:underline lg:min-h-9`}
+            className={RULES_LINK}
           >
+            Set rules <span aria-hidden="true">→</span>
+          </button>
+        ) : canWriteRules && saved ? (
+          <Link href={rulesHref(agent.id)} aria-label={`Set spending rules for ${agent.name}`} className={RULES_LINK}>
             Set rules <span aria-hidden="true">→</span>
           </Link>
         ) : null}
@@ -98,6 +105,16 @@ function Rules(props: AgentItemProps) {
         Review above {approvalThreshold} {asset} · {network}
       </p>
       <Settled {...props} asset={asset} limit={dailyBudget} />
+      {onOpenRules ? (
+        <button
+          type="button"
+          onClick={(event) => onOpenRules(agent.id, event.currentTarget)}
+          aria-label={`View spending rules for ${agent.name}`}
+          className={RULES_LINK}
+        >
+          View rules
+        </button>
+      ) : null}
     </div>
   );
 }

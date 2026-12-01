@@ -11,7 +11,7 @@ import { LIMITS } from "./policyReview";
 import type { AgentPolicy } from "./types";
 
 export const POLICY_GRID =
-  "md:grid md:grid-cols-[minmax(0,2.2fr)_minmax(8.5rem,1.1fr)_repeat(3,minmax(0,1fr))_minmax(6.5rem,auto)] md:items-center md:gap-4";
+  "md:grid md:grid-cols-[minmax(0,2fr)_minmax(7rem,0.8fr)_repeat(3,minmax(0,0.9fr))_minmax(0,1.2fr)_minmax(6.5rem,auto)] md:items-center md:gap-3";
 
 const QUIET_ACTION = "!border-brand-indigo/30";
 
@@ -81,12 +81,6 @@ export function PolicyRow({ policy, state, canWrite, onOpen, onRetry }: Props) {
 
       <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 md:mt-0">
         <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-        {real ? (
-          <span className="text-xs text-brand-muted">
-            v{current.version}
-            {current.status === "ACTIVE" ? "" : " retired"} · {current.rules.asset} · {current.rules.network}
-          </span>
-        ) : null}
       </div>
 
       {real ? (
@@ -117,6 +111,25 @@ export function PolicyRow({ policy, state, canWrite, onOpen, onRetry }: Props) {
               : "No budget until rules are set"}
         </p>
       )}
+
+      <div className="mt-2 min-w-0 md:mt-0">
+        {real ? (
+          <>
+            <p className="truncate text-xs text-brand-muted" title={`${current.rules.asset} · ${current.rules.network}`}>
+              {current.rules.asset} · {current.rules.network}
+            </p>
+            <p className="truncate font-mono text-xs text-brand-muted" title={current.hash}>
+              v{current.version}
+              {current.status === "ACTIVE" ? "" : " retired"} · {shortHash(current.hash, 6, 4)}
+            </p>
+          </>
+        ) : loading ? (
+          <span
+            aria-hidden="true"
+            className="hidden h-3.5 w-24 max-w-full rounded bg-brand-indigo/10 motion-safe:animate-pulse md:block"
+          />
+        ) : null}
+      </div>
 
       <div className="mt-3 md:mt-0 md:justify-self-end">
         <Button
