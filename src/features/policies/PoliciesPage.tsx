@@ -32,7 +32,6 @@ import { INITIAL_POLICIES } from "./mockPolicies";
 import { PolicyModal, type ModalFeedback } from "./PolicyModal";
 import { PolicyTable, PolicyTableSkeleton } from "./PolicyTable";
 import { PolicyToolbar } from "./PolicyToolbar";
-import { usePolicyView } from "./usePolicyView";
 import {
   applyDraft,
   validate,
@@ -77,7 +76,6 @@ export function PoliciesPage({
   const live = api.isConfigured();
   const canWrite = can(role, WorkspacePermissions.POLICIES_WRITE);
   const searchParams = useSearchParams();
-  const [view, setView] = usePolicyView();
 
   const [policies, setPolicies] = useState<AgentPolicy[]>(live ? [] : INITIAL_POLICIES);
   /** Per-agent load state. An agent with no entry has finished loading. */
@@ -492,8 +490,6 @@ export function PoliciesPage({
           attentionCount={attentionCount}
           narrowed={narrowed}
           onClear={clearFilters}
-          view={view}
-          onViewChange={setView}
         />
       ) : null}
 
@@ -505,7 +501,7 @@ export function PoliciesPage({
       {/* Takes focus when the row that opened the modal is no longer listed, even if the list is empty. */}
       <div ref={listRef} tabIndex={-1} className="scroll-mt-40 outline-none md:scroll-mt-24">
         {loading ? (
-          <PolicyTableSkeleton view={view} />
+          <PolicyTableSkeleton />
         ) : loadFailure && policies.length === 0 ? null : policies.length === 0 ? (
           <EmptyState
             title="No agents yet"
@@ -531,7 +527,6 @@ export function PoliciesPage({
               policies={visible}
               load={rowLoad}
               canWrite={canWrite}
-              view={view}
               onOpen={openDrawer}
               onRetry={retryRow}
             />
