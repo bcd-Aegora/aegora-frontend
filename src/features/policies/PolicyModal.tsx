@@ -31,6 +31,8 @@ type Props = {
   errors: DraftErrors;
   dirty: boolean;
   feedback: ModalFeedback;
+  /** Just-created agent: frame this as the first budget, not an ordinary edit. */
+  firstRules?: boolean;
   onStartEdit: () => void;
   onCancelEdit: () => void;
   onDraftChange: (draft: Draft) => void;
@@ -61,6 +63,7 @@ export function PolicyModal({
   errors,
   dirty,
   feedback,
+  firstRules = false,
   onStartEdit,
   onCancelEdit,
   onDraftChange,
@@ -89,11 +92,18 @@ export function PolicyModal({
   };
 
   return (
-    <Modal label={`Spending rules for ${policy.agentName}`} width="lg" onRequestClose={requestClose} onClosed={onClose}>
+    <Modal
+      label={firstRules ? `Set first spending rules for ${policy.agentName}` : `Spending rules for ${policy.agentName}`}
+      width="lg"
+      onRequestClose={requestClose}
+      onClosed={onClose}
+    >
       <div className="flex flex-col gap-4 p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-semibold tracking-wide text-brand-muted uppercase">Spending rules</p>
+            <p className="text-xs font-semibold tracking-wide text-brand-muted uppercase">
+              {firstRules ? "First spending rules" : "Spending rules"}
+            </p>
             <p className="mt-1 truncate font-display text-lg font-semibold tracking-tight text-ink sm:text-xl">
               {policy.agentName}
             </p>
@@ -109,6 +119,13 @@ export function PolicyModal({
             </Button>
           </div>
         </div>
+
+        {firstRules && editing && !busy ? (
+          <Notice tone="info">
+            <strong className="font-semibold">{policy.agentName}</strong> is created. Set its daily budget and review
+            threshold so it can ask to pay — until then, nothing it requests can settle.
+          </Notice>
+        ) : null}
 
         {confirmingDiscard && editing && !busy ? (
           <div ref={discardRef}>

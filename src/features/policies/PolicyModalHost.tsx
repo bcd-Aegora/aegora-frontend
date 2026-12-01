@@ -30,6 +30,8 @@ export type PolicyModalHostProps = {
   basedOn?: ApiPolicyRules | null;
   /** Turning this on (or opening another agent while on) starts a fresh draft from the active version. */
   editing: boolean;
+  /** Just-created agent: first-budget framing in the modal. */
+  firstRules?: boolean;
   onEditingChange: (editing: boolean) => void;
   onClose: () => void;
   /** A version is now active. `apiRules` is what the API saved; null in demo mode. */
@@ -64,6 +66,7 @@ export function usePolicyModalHost({
   state,
   basedOn,
   editing,
+  firstRules = false,
   onEditingChange,
   onClose,
   onPublished,
@@ -233,6 +236,7 @@ export function usePolicyModalHost({
       errors={errors}
       dirty={dirty}
       feedback={feedback?.agentId === policy.agentId ? feedback : null}
+      firstRules={firstRules}
       onStartEdit={() => onEditingChange(true)}
       onCancelEdit={() => onEditingChange(false)}
       onDraftChange={setDraft}
