@@ -61,18 +61,23 @@ test("decodeSession rejects garbage and missing values", async () => {
   assert.equal(await decodeSession("", testEnv), null);
 });
 
+/** Flip an early base64url char — the last char can be a no-op because of padding bits. */
+function flipBase64UrlChar(value: string, index = 0): string {
+  const at = Math.min(index, Math.max(0, value.length - 1));
+  const next = value[at] === "A" ? "B" : "A";
+  return `${value.slice(0, at)}${next}${value.slice(at + 1)}`;
+}
+
 test("decodeSession rejects a tampered payload", async () => {
   const encoded = await encodeSession(sample, testEnv);
   const [payload, signature] = encoded.split(".");
-  const tamperedPayload = payload!.slice(0, -1) + (payload!.endsWith("A") ? "B" : "A");
-  assert.equal(await decodeSession(`${tamperedPayload}.${signature}`, testEnv), null);
+  assert.equal(await decodeSession(`${flipBase64UrlChar(payload!)}.${signature}`, testEnv), null);
 });
 
 test("decodeSession rejects a tampered signature", async () => {
   const encoded = await encodeSession(sample, testEnv);
   const [payload, signature] = encoded.split(".");
-  const tamperedSig = signature!.slice(0, -1) + (signature!.endsWith("A") ? "B" : "A");
-  assert.equal(await decodeSession(`${payload}.${tamperedSig}`, testEnv), null);
+  assert.equal(await decodeSession(`${payload}.${flipBase64UrlChar(signature!)}`, testEnv), null);
 });
 
 test("decodeSession rejects legacy unsigned cookies", async () => {
