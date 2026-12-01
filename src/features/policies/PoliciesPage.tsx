@@ -32,6 +32,7 @@ import { INITIAL_POLICIES } from "./mockPolicies";
 import { PolicyModal, type ModalFeedback } from "./PolicyModal";
 import { PolicyTable, PolicyTableSkeleton } from "./PolicyTable";
 import { PolicyToolbar } from "./PolicyToolbar";
+import { usePolicyView } from "./usePolicyView";
 import {
   applyDraft,
   validate,
@@ -76,6 +77,7 @@ export function PoliciesPage({
   const live = api.isConfigured();
   const canWrite = can(role, WorkspacePermissions.POLICIES_WRITE);
   const searchParams = useSearchParams();
+  const [view, setView] = usePolicyView();
 
   const [policies, setPolicies] = useState<AgentPolicy[]>(live ? [] : INITIAL_POLICIES);
   /** Per-agent load state. An agent with no entry has finished loading. */
@@ -314,6 +316,8 @@ export function PoliciesPage({
     if (rowLoad[openId]?.kind === "loading") return;
     deepLinkEditDone.current = true;
     if (!hasPolicy(policy) && policy.agentStatus !== "REVOKED") startEdit(policy);
+    // One-shot when the deep-linked agent finishes loading; startEdit is recreated each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional
   }, [openId, canWrite, editing, loading, policies, rowLoad]);
 
   const validateDraft = () => {
@@ -488,6 +492,8 @@ export function PoliciesPage({
           attentionCount={attentionCount}
           narrowed={narrowed}
           onClear={clearFilters}
+          view={view}
+          onViewChange={setView}
         />
       ) : null}
 
@@ -499,7 +505,7 @@ export function PoliciesPage({
       {/* Takes focus when the row that opened the modal is no longer listed, even if the list is empty. */}
       <div ref={listRef} tabIndex={-1} className="scroll-mt-40 outline-none md:scroll-mt-24">
         {loading ? (
-          <PolicyTableSkeleton />
+          <PolicyTableSkeleton view={view} />
         ) : loadFailure && policies.length === 0 ? null : policies.length === 0 ? (
           <EmptyState
             title="No agents yet"
@@ -525,6 +531,7 @@ export function PoliciesPage({
               policies={visible}
               load={rowLoad}
               canWrite={canWrite}
+              view={view}
               onOpen={openDrawer}
               onRetry={retryRow}
             />
