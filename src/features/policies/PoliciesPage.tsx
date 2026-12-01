@@ -420,19 +420,19 @@ export function PoliciesPage({
   const loadedMessage =
     runFetched && !loading && stillLoading === 0
       ? failedCount > 0
-        ? `Spending rules loaded. ${failedCount} couldn't load.`
-        : "Spending rules loaded."
+        ? `Budgets loaded. ${failedCount} couldn't load.`
+        : "Budgets loaded."
       : null;
 
   return (
     <section className="space-y-5">
       <PageHeader
         compact
-        title="Spending rules"
+        title="Budgets"
         description={
           <>
-            Set what each agent can spend and when a person has to review. Every change is saved as a new{" "}
-            <Term id="policy-version">policy version</Term>.
+            Scan each agent&rsquo;s daily budget, per-payment cap and review threshold in one grid. Each change
+            is saved as a new <Term id="policy-version">policy version</Term>.
           </>
         }
         eyebrow={
@@ -462,7 +462,7 @@ export function PoliciesPage({
       <div className="space-y-3" aria-live="polite">
         {!canWrite ? (
           <Notice tone="warning">
-            Your current demo role can view spending rules but cannot change them. Switch to Owner or
+            Your current demo role can view budgets but cannot change them. Switch to Owner or
             Finance admin. The API still rejects unauthorized writes.
           </Notice>
         ) : null}
@@ -495,7 +495,7 @@ export function PoliciesPage({
 
       {/* Not a live region: it changes once per agent and must not be announced each time. */}
       {!loading && stillLoading > 0 ? (
-        <p className="-mt-2 text-sm text-brand-muted">Loading spending rules… {stillLoading} left.</p>
+        <p className="-mt-2 text-sm text-brand-muted">Loading budgets… {stillLoading} left.</p>
       ) : null}
 
       {/* Takes focus when the row that opened the modal is no longer listed, even if the list is empty. */}
@@ -505,7 +505,7 @@ export function PoliciesPage({
         ) : loadFailure && policies.length === 0 ? null : policies.length === 0 ? (
           <EmptyState
             title="No agents yet"
-            description="Spending rules belong to an agent. Create one first, then set its daily budget and review threshold here."
+            description="Budgets belong to an agent. Create one first, then set its daily budget and review threshold here."
             action={<ButtonLink href="/agents">Go to agents</ButtonLink>}
           />
         ) : visible.length === 0 ? (
@@ -540,7 +540,7 @@ export function PoliciesPage({
             Showing {rangeLabel(paged)} of {paged.total} {paged.total === 1 ? "agent" : "agents"}
             {narrowed ? " matching filters" : ""}
           </p>
-          <Pagination page={paged.page} pageCount={paged.pageCount} onChange={goToPage} label="Spending rules pages" />
+          <Pagination page={paged.page} pageCount={paged.pageCount} onChange={goToPage} label="Budgets pages" />
         </div>
       ) : null}
 

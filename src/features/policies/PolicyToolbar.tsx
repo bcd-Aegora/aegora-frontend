@@ -57,7 +57,7 @@ export function PolicyToolbar({
             variant="secondary"
             className="shrink-0 !border-brand-indigo/30 md:hidden"
             aria-expanded={open}
-            aria-controls="policy-filters policy-view-controls"
+            aria-controls="policy-filters policy-sort-controls"
             onClick={() => setOpen((value) => !value)}
           >
             Filters{applied > 0 ? ` (${applied})` : ""}
@@ -85,7 +85,7 @@ export function PolicyToolbar({
         </div>
 
         <div
-          id="policy-view-controls"
+          id="policy-sort-controls"
           className={`w-full flex-col gap-3 md:ml-auto md:w-auto md:flex-row md:items-center ${folded}`}
         >
           <MenuSelect
