@@ -25,8 +25,9 @@ export function consoleSessionToSession(session: ConsoleSession | null): Session
     kind: "oidc",
     userId: session.userId,
     email: session.email,
-    workspaceId: session.workspaceId ?? "",
-    workspaceName: session.workspaceName ?? "Signed in",
+    // Until memberships (slice C), local smoke uses the demo workspace id.
+    workspaceId: session.workspaceId ?? "ws_demo",
+    workspaceName: session.workspaceName ?? "Demo workspace",
     // Narrowest Matrix A UX mirror until memberships land — API still decides.
     role: "reviewer",
   };
