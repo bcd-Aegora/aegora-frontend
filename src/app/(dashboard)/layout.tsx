@@ -1,13 +1,17 @@
 import { redirect } from "next/navigation";
 import { DashboardShell } from "@/features/dashboard/DashboardShell";
-import { getSession } from "@/lib/auth/get-session";
+import { NoWorkspaceEmpty } from "@/features/dashboard/NoWorkspaceEmpty";
+import { resolveDashboardAccess } from "@/lib/auth/resolve-dashboard-access";
 
 export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const session = await getSession();
-  if (!session) redirect("/login?next=/overview");
-  return <DashboardShell session={session}>{children}</DashboardShell>;
+  const access = await resolveDashboardAccess();
+  if (access.state === "signed_out") redirect("/login?next=/overview");
+  if (access.state === "empty") {
+    return <NoWorkspaceEmpty email={access.email} />;
+  }
+  return <DashboardShell session={access.session}>{children}</DashboardShell>;
 }

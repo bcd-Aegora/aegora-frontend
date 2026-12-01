@@ -60,7 +60,7 @@ export function SearchBox({ label, value, onChange, placeholder, className = "" 
         }}
         placeholder={placeholder}
         autoComplete="off"
-        className="ui-field min-h-11 w-full rounded-full border border-transparent bg-white/70 pr-11 pl-10 text-base text-ink shadow-[inset_0_1px_2px_#192b7810] outline-none transition focus:border-transparent focus:shadow-[0_0_0_3px_#5267ba24] sm:text-sm md:min-h-10 [&::-webkit-search-cancel-button]:appearance-none"
+        className="ui-field min-h-11 w-full rounded-full border border-transparent bg-[color-mix(in_srgb,var(--surface)_70%,transparent)] pr-11 pl-10 text-base text-ink shadow-[inset_0_1px_2px_#192b7810] outline-none transition focus:border-transparent focus:shadow-[0_0_0_3px_#5267ba24] sm:text-sm md:min-h-10 [&::-webkit-search-cancel-button]:appearance-none"
       />
       {value !== "" ? (
         <button

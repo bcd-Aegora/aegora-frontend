@@ -55,7 +55,7 @@ export function Modal({ label, onRequestClose, onClosed, width = "md", children 
       onClick={(event) => {
         if (event.target === event.currentTarget) onRequestClose();
       }}
-      className={`ui-modal fixed inset-0 m-auto flex h-fit max-h-[min(40rem,calc(100dvh-2rem))] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[22px] bg-white p-0 text-ink shadow-[0_24px_60px_-20px_#192b7866] outline-none backdrop:bg-ink-deep/45 ${WIDTH[width]}`}
+      className={`ui-modal fixed inset-0 m-auto flex h-fit max-h-[min(40rem,calc(100dvh-2rem))] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[22px] bg-[var(--surface)] p-0 text-ink shadow-[0_24px_60px_-20px_#192b7866] outline-none backdrop:bg-ink-deep/45 ${WIDTH[width]}`}
     >
       <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
     </dialog>

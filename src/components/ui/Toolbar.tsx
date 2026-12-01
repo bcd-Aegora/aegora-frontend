@@ -43,7 +43,7 @@ export function ToggleChip({
       onClick={onClick}
       className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm transition md:min-h-10 ${
         pressed
-          ? "border-transparent bg-[linear-gradient(135deg,#192b78,#2f3f8c)] font-semibold text-white shadow-[inset_0_1px_0_#ffffff33,0_10px_20px_-10px_#192b7875]"
+          ? "ui-selected-fill border-transparent bg-[var(--brand-fill)] font-semibold text-[var(--brand-on-fill)] shadow-[inset_0_1px_0_#ffffff33,0_10px_20px_-10px_#192b7875]"
           : "glass border-transparent text-brand-indigo hover:brightness-[1.02]"
       }`}
     >

@@ -62,13 +62,17 @@ export function AuthShell({
   );
 
   const stageCaption =
-    authMode === "oidc" || mode === "login" ? (
+    authMode === "oidc" ? (
       <>
-        Return to the console. <strong>Aegora decides.</strong>
+        Your rules hold. <strong>Policy decides</strong> before any payment settles.
+      </>
+    ) : mode === "login" ? (
+      <>
+        Return to the console. <strong>Policy decides</strong> every payment.
       </>
     ) : (
       <>
-        Start with boundaries. <strong>Aegora decides.</strong>
+        Name a workspace, then set rules before agents can pay.
       </>
     );
 
@@ -87,12 +91,10 @@ export function AuthShell({
       <span className="auth-ambient auth-ambient--c" aria-hidden="true" />
       <div className="auth-frame">
         <section className="auth-pane">
-          <div className="auth-paneTop">
+          <div className="auth-body">
             <Link className="auth-mark" href="/" aria-label="Aegora home">
               <BrandWordmark />
             </Link>
-          </div>
-          <div className="auth-body">
             <AuthSwitch mode={mode} target={target} onNavigate={start} authMode={authMode} />
             <ActivityContext.Provider value={setActivity}>
               <DraftContext.Provider value={{ draft, saveDraft }}>{children}</DraftContext.Provider>

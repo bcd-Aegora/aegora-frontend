@@ -23,7 +23,7 @@ export function SelectField({ label, hint, error, className = "", children, ...p
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
-        className={`ui-field min-h-11 w-full rounded-xl border border-transparent bg-white/70 px-3 text-base text-ink outline-none transition focus:border-transparent  sm:text-sm ${className}`.trim()}
+        className={`ui-field min-h-11 w-full rounded-xl border border-transparent bg-[color-mix(in_srgb,var(--surface)_70%,transparent)] px-3 text-base text-ink outline-none transition focus:border-transparent  sm:text-sm ${className}`.trim()}
         {...props}
       >
         {children}

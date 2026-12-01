@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AeriMascot } from "@/components/aeri/AeriMascot";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
-import { stageVoice, type AuthActivity } from "./stageVoice";
+import { organizationStageIdleLine, stageVoice, type AuthActivity } from "./stageVoice";
 import type { AuthMode } from "./useAuthFlight";
 
 type AuthStageProps = {
@@ -50,6 +50,10 @@ export function AuthStage({
   const reduced = usePrefersReducedMotion();
   const [pulse, setPulse] = useState(false);
   const voice = stageVoice({ activity, greeting: pulse });
+  const tagLine =
+    organizationSignIn && activity !== "error"
+      ? organizationStageIdleLine(pulse)
+      : voice.line;
 
   const bounce = () => {
     setPulse(true);
@@ -116,11 +120,26 @@ export function AuthStage({
         <div className="scene-aurora auth-aurora" aria-hidden="true" />
         <span className="auth-vignette" aria-hidden="true" />
         <div className="auth-stageHeading">
-          <p className="auth-stageEyebrow">{organizationSignIn ? "Aegora console" : "Aegora"}</p>
           <h2 key={`${mode}-${organizationSignIn ? "org" : "demo"}`}>
-            {mode === "login" ? "Welcome back." : "Big possibilities."}
-            <br />
-            {mode === "login" ? "AERI’s ready." : "Little guardian."}
+            {organizationSignIn ? (
+              <>
+                Policy first
+                <br />
+                Then settle
+              </>
+            ) : mode === "login" ? (
+              <>
+                Welcome back
+                <br />
+                AERI is ready
+              </>
+            ) : (
+              <>
+                Start with a boundary
+                <br />
+                Then invite your team
+              </>
+            )}
           </h2>
         </div>
         <div className="scene-ring auth-orbitRing" />
@@ -160,7 +179,7 @@ export function AuthStage({
         <div className="auth-stageFooter">
           <p className="auth-caption">{caption}</p>
           <span className="auth-stageTag" aria-live="polite">
-            {voice.line}
+            {tagLine}
           </span>
         </div>
       </div>

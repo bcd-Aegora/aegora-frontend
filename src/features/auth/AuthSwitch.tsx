@@ -24,11 +24,11 @@ function Tabs({ mode, target, onNavigate, next, authMode = "demo" }: AuthSwitchP
 
   const tabs = [
     { mode: "login" as const, href: "/login" as const, label: "Sign in" },
-    { mode: "signup" as const, href: "/signup" as const, label: "Create workspace" },
+    { mode: "signup" as const, href: "/signup" as const, label: "Sign up" },
   ];
 
   return (
-    <nav className="auth-switch" aria-label="Sign in or create a workspace">
+    <nav className="auth-switch" aria-label="Sign in or sign up">
       {tabs.map((tab) => {
         const href = authHref(tab.href, next);
         return (

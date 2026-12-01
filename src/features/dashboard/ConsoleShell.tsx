@@ -83,8 +83,8 @@ type Props = {
 
 /**
  * Console chrome tuned to landing craft: pearl opal ground, indigo ink, quiet role accents.
- * Username lives in the sidebar. Header keeps workspace + tools only, so on a phone (no sidebar)
- * the signed-in address is shown in the role menu.
+ * Account identity + Sign out live in the rail footer. Header keeps workspace + tools;
+ * on phones (rail hidden) Sign out stays in the topbar.
  */
 export function ConsoleShell({ session, children }: Props) {
   const live = new ApiClient().isConfigured();
@@ -197,6 +197,18 @@ export function ConsoleShell({ session, children }: Props) {
               </p>
             </div>
 
+            <form action={signOutAction} className="console-rail-signout-form">
+              <button
+                type="submit"
+                className="console-rail-signout"
+                title="Sign out"
+                aria-label="Sign out"
+              >
+                <SignOutIcon />
+                <span className="console-rail-signout-label">Sign out</span>
+              </button>
+            </form>
+
             <p className="console-rail-netline" title="Base Sepolia · test network">
               <span className="console-rail-net-dot" aria-hidden="true" />
               <span className="console-rail-netline-text">Base Sepolia · test network</span>
@@ -232,9 +244,16 @@ export function ConsoleShell({ session, children }: Props) {
                   <span className="stage-dot" aria-hidden="true" />
                   Base Sepolia
                 </span>
-                <form action={signOutAction}>
-                  <Button variant="secondary" type="submit" className="min-h-10 px-3.5 max-[399px]:!px-2.5">
-                    Sign out
+                {/* Rail is md+ only; keep Sign out reachable on phones. */}
+                <form action={signOutAction} className="md:hidden">
+                  <Button
+                    variant="secondary"
+                    type="submit"
+                    className="min-h-10 gap-1.5 px-3 max-[399px]:!px-2.5"
+                    aria-label="Sign out"
+                  >
+                    <SignOutIcon />
+                    <span className="max-[399px]:sr-only">Sign out</span>
                   </Button>
                 </form>
               </div>
@@ -247,7 +266,7 @@ export function ConsoleShell({ session, children }: Props) {
           <main
             id="main"
             tabIndex={-1}
-            className="console-main px-4 py-7 outline-none sm:px-6 md:px-8 md:pt-8 md:pb-14"
+            className="console-main px-4 py-8 outline-none sm:px-6 md:px-9 md:pt-10 md:pb-16"
           >
             <div className="mx-auto w-full max-w-6xl">
               <IncidentsSync workspaceId={session.workspaceId} />
@@ -278,6 +297,27 @@ function RailToggleIcon({ collapsed }: { collapsed: boolean }) {
       data-collapsed={collapsed}
     >
       <path d="M12 4.5 6.5 10l5.5 5.5" />
+    </svg>
+  );
+}
+
+function SignOutIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <path d="M6.25 3.25H3.75a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h2.5" />
+      <path d="M10.25 10.75 13.25 8l-3-2.75" />
+      <path d="M13 8H6.25" />
     </svg>
   );
 }

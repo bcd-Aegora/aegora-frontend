@@ -9,8 +9,7 @@ export type Session = {
   workspaceId: string;
   workspaceName: string;
   /**
-   * Demo stub only for `kind: "demo"`.
-   * OIDC sessions use a conservative UI role until memberships (slice C); backend Matrix A stays authoritative.
+   * Demo: from the HMAC session. OIDC: from `workspace_memberships.role` (API remains authoritative).
    */
   role: SessionRole;
 };

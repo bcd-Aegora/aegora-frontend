@@ -36,7 +36,8 @@ const TYPEAHEAD_RESET_MS = 600;
 
 const SHAPE = {
   pill: "glass rounded-full border-transparent px-4",
-  control: "rounded-xl border-transparent bg-white px-3 shadow-[0_1px_2px_#192b7814] hover:bg-[#eef2ff]",
+  control:
+    "rounded-xl border-transparent bg-[var(--surface)] px-3 shadow-[0_1px_2px_#192b7814] hover:bg-[var(--surface-hover)]",
 } as const;
 
 function Check() {

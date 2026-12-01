@@ -264,7 +264,7 @@ export function OverviewPage({
   // A new workspace sees the checklist and nothing else: no zeros, no empty chart.
   if (agents.length === 0) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-7">
         {header}
         <FirstRunChecklist steps={steps} canLink={canLink} />
       </div>
@@ -272,7 +272,7 @@ export function OverviewPage({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       {header}
 
       {attention.length > 0 ? (

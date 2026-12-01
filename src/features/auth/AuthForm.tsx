@@ -9,6 +9,9 @@ import { DEMO_LOGIN } from "@/lib/auth/demo";
 import type { AuthMode } from "@/lib/auth/mode";
 import { AUTH_FIELD_ORDER, signInErrors, signUpErrors, type AuthField } from "@/lib/auth/validation";
 import { AuthOidcPanel } from "./AuthOidcPanel";
+import { AuthSignupGuide } from "./AuthSignupGuide";
+import { AuthStatusFlash } from "./AuthStatusFlash";
+import { TrustLockIcon } from "./authGuideIcons";
 import { useAuthActivity, useAuthDraft } from "./AuthShell";
 import { destinationLabel } from "./destination";
 import { PasswordRules } from "./PasswordRules";
@@ -29,26 +32,28 @@ type Pending = "form" | "demo" | null;
 const COPY = {
   login: {
     title: "Welcome back",
-    lede: "Open the console where agents propose and Aegora decides.",
+    lede: "Sign in to manage agents, policies, and payment decisions in your workspace",
     submit: "Sign in",
     submitting: "Signing in…",
-    continue: "Try demo workspace",
+    continue: "Continue with a demo workspace",
     continuing: "Opening demo…",
+    trust: "This demo session does not settle live funds",
   },
   signup: {
     title: "Create a workspace",
-    lede: "Name the space, set a password, then explore agents and policies.",
+    lede: "A workspace is the boundary for your agents, spending rules, and payment decisions",
     submit: "Create workspace",
     submitting: "Creating…",
-    continue: "Try demo workspace",
+    continue: "Continue with a demo workspace",
     continuing: "Opening demo…",
+    trust: "This demo session does not settle live funds",
   },
 } as const;
 
 const OIDC_COPY = {
   title: "Welcome back",
-  lede: "Continue to the payment console. Policy stays in control.",
-  cta: "Continue",
+  lede: "Continue to the payment console with your organization account.",
+  cta: "Sign in",
 } as const;
 
 /** How long the filled-in demo details stay on screen before the console opens. */
@@ -63,17 +68,6 @@ function Spinner() {
       <circle cx="8" cy="8" r="6" opacity="0.3" />
       <path d="M14 8a6 6 0 0 0-6-6" />
     </svg>
-  );
-}
-
-function WorkspaceMark() {
-  return (
-    <span className="auth-heroMark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" className="auth-heroMarkIcon" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M4.5 10.5 12 5l7.5 5.5v7A1.5 1.5 0 0 1 18 19H6a1.5 1.5 0 0 1-1.5-1.5v-7Z" />
-        <path d="M9.5 19v-5.5h5V19" />
-      </svg>
-    </span>
   );
 }
 
@@ -132,8 +126,12 @@ export function AuthForm({
     return (
       <div className="auth-sheet">
         <header className="auth-sheetHeader">
-          <h1 className="auth-title">Sign-in isn’t ready</h1>
-          <p className="auth-lede">Ask an administrator to finish console setup, then try again.</p>
+          <p className="auth-kicker">Console</p>
+          <h1 className="auth-title">Sign-in is not configured</h1>
+          <span className="auth-sheetRule" aria-hidden="true" />
+          <p className="auth-lede">
+            Ask your administrator to complete console setup, then try again
+          </p>
         </header>
         {initialFailure ? (
           <Notice tone="danger" className="mt-5 !bg-bad-soft !shadow-none">
@@ -142,7 +140,7 @@ export function AuthForm({
         ) : null}
         <div className="auth-oidcBody">
           <ButtonLink href="/" variant="secondary" className="min-h-12 w-full !text-base">
-            Back to home
+            Return home
           </ButtonLink>
         </div>
       </div>
@@ -236,27 +234,26 @@ export function AuthForm({
 
   return (
     <div className="auth-sheet auth-sheet--demo" data-pending={pending ?? undefined}>
-      {signedOut ? (
-        <Notice tone="success" className="auth-notice !bg-ok-soft !shadow-none">
-          You’re signed out.
-        </Notice>
-      ) : null}
+      <AuthStatusFlash signedOut={signedOut} />
 
       <div className="auth-card">
       <header className="auth-sheetHeader">
-        <WorkspaceMark />
-        <p className="auth-kicker">{isSignUp ? "New workspace" : "Welcome"}</p>
+        <p className="auth-kicker">{isSignUp ? "New workspace" : "Sign in"}</p>
         <h1 className="auth-title">{copy.title}</h1>
-        <p className={`auth-lede ${destination ? "" : "short:sr-only"}`}>
+        <span className="auth-sheetRule" aria-hidden="true" />
+        <p className="auth-lede">
           {destination ? (
             <>
-              Continue to <strong className="font-semibold text-brand-indigo">{destination}</strong>.
+              After signing in you will continue to{" "}
+              <strong className="font-semibold text-brand-indigo">{destination}</strong>
             </>
           ) : (
             copy.lede
           )}
         </p>
       </header>
+
+      {isSignUp ? <AuthSignupGuide /> : null}
 
       <form
         className="auth-demoForm"
@@ -281,6 +278,7 @@ export function AuthForm({
             type="text"
             autoComplete="organization"
             placeholder="Northwind finance"
+            hint="Visible to people you invite to this workspace later"
             value={values.workspace}
             onChange={set("workspace")}
             error={errors.workspace}
@@ -356,12 +354,13 @@ export function AuthForm({
             }
           />
           <p role="status" className="auth-capsHint empty:hidden">
-            {capsLock ? "Caps Lock is on." : ""}
+            {capsLock ? "Caps Lock is on" : ""}
           </p>
           {isSignUp ? <PasswordRules id={rulesId} password={values.password} /> : null}
           {isSignUp ? null : (
             <p id={helpId} hidden={!resetHelp} className="auth-helpCallout">
-              Password reset isn’t available here. Ask a workspace owner, or use Try demo workspace below.
+              Password reset is not available here. Contact your workspace owner, or continue with the demo
+              below.
             </p>
           )}
         </div>
@@ -390,6 +389,10 @@ export function AuthForm({
             copy.submit
           )}
         </Button>
+        <p className="auth-softHint">
+          <TrustLockIcon />
+          <span>{copy.trust}</span>
+        </p>
       </form>
 
       <div className="auth-demoOr" aria-hidden="true" />

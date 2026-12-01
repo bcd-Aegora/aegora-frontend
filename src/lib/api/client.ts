@@ -5,6 +5,7 @@ import type {
   ApiDecisionCounts,
   ApiErrorBody,
   ApiIncident,
+  ApiMembership,
   ApiPaidService,
   ApiPolicy,
   ApiPolicyRules,
@@ -13,6 +14,8 @@ import type {
   ApiReceipt,
   ApiServiceHistoryEvent,
   ApiTransaction,
+  ApiWorkspaceRole,
+  ApiWorkspaceSummary,
   ApprovalStatus,
 } from "./types";
 import { PROXY_BASE_PATH } from "./upstream";
@@ -79,6 +82,45 @@ export class ApiClient {
     memberships?: ReadonlyArray<{ userSubject: string; role: string }>;
   }> {
     return this.request("POST", "/v1/dev/bootstrap");
+  }
+
+  async listMyWorkspaces(): Promise<ApiWorkspaceSummary[]> {
+    return this.request("GET", "/v1/workspaces");
+  }
+
+  async createWorkspace(input: { name: string }): Promise<ApiWorkspaceSummary> {
+    return this.request("POST", "/v1/workspaces", input);
+  }
+
+  async listMembers(): Promise<ApiMembership[]> {
+    return this.request("GET", `/v1/workspaces/${encodeURIComponent(this.workspaceId)}/members`);
+  }
+
+  async addMember(input: {
+    email?: string;
+    userSubject?: string;
+    role: ApiWorkspaceRole;
+  }): Promise<ApiMembership> {
+    return this.request(
+      "POST",
+      `/v1/workspaces/${encodeURIComponent(this.workspaceId)}/members`,
+      input,
+    );
+  }
+
+  async updateMemberRole(membershipId: string, role: ApiWorkspaceRole): Promise<ApiMembership> {
+    return this.request(
+      "PATCH",
+      `/v1/workspaces/${encodeURIComponent(this.workspaceId)}/members/${encodeURIComponent(membershipId)}`,
+      { role },
+    );
+  }
+
+  async removeMember(membershipId: string): Promise<void> {
+    await this.request(
+      "DELETE",
+      `/v1/workspaces/${encodeURIComponent(this.workspaceId)}/members/${encodeURIComponent(membershipId)}`,
+    );
   }
 
   async listAgents(): Promise<ApiAgent[]> {

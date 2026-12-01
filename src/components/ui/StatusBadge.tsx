@@ -5,7 +5,10 @@ const TONE: Record<StatusTone, { chip: string; dot: string }> = {
   success: { chip: "bg-ok-soft text-ok-ink ring-transparent", dot: "bg-ok" },
   warning: { chip: "bg-warn-soft text-warn-ink ring-transparent", dot: "bg-warn" },
   danger: { chip: "bg-bad-soft text-bad-ink ring-transparent", dot: "bg-bad" },
-  neutral: { chip: "bg-white/60 text-brand-indigo ring-transparent", dot: "bg-brand-muted" },
+  neutral: {
+    chip: "bg-[color-mix(in_srgb,var(--surface)_60%,transparent)] text-brand-indigo ring-transparent",
+    dot: "bg-brand-muted",
+  },
 };
 
 /**

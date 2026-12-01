@@ -26,7 +26,7 @@ Controls: minimum 44px interaction area, 12px radius, visible focus, persistent 
 
 ## Marketing (Persuade)
 
-First viewport: the exact headline “Autonomy, without losing control.” beside the actual opal mascot, bounded by a policy-ring diagram labelled request / policy / evidence. The character is a guide; policy determines the decision. Primary CTA goes to the editable simulated decision; secondary opens the protected console demo.
+First viewport (portal opener): brand wordmark in nav, the exact headline “Autonomy, without losing control.”, one short supporting sentence, primary CTA to the simulated decision and secondary to the console — no ALLOW / REVIEW / BLOCK chip strip on the hero (those live in the playground / product truth). Quiet folio captions may sit in the corners. The character / glass stage is the dominant visual; policy-ring language continues in the film continuum.
 
 Signature interaction: changing a transaction or a rule visibly changes the decision and its reasons. Six selectable workflow stages explain identity, policy, risk, human review, payment and evidence. No scroll hijacking or full-page floating actor.
 
@@ -34,7 +34,7 @@ Use the existing Three.js model only in the bounded hero. The original PNG is th
 
 ## Console (Operate)
 
-Pearl ground, white surfaces, indigo ink. Navigation and task hierarchy lead; financial amount, test asset/network, provider and policy consequence stay visible. Shared components also style the public console preview. Forms are explicit and reversible. The guided /preflight workspace is a simulation separate from production API contracts and existing sample ledgers.
+Pearl ground, white surfaces, indigo ink. Navigation and task hierarchy lead; financial amount, test asset/network, provider and policy consequence stay visible. Main column uses generous padding; compact `PageHeader` titles stay a step smaller than marketing so the work below leads. Shared components also style the public console preview. Forms are explicit and reversible. The guided /preflight workspace is a simulation separate from production API contracts and existing sample ledgers.
 
 ### Console list pages: call the core, do not copy it
 
@@ -149,15 +149,15 @@ Switching is the auth signature moment (~900ms cover on desktop): the pane softe
 
 The stage carries AERI and a short line that reacts to form focus, password visibility, errors, and a tap on the mascot. A form error always outranks play.
 
-Auth mode is exclusive (`oidc` | `demo` | `refuse`) and must feel different visually, not by labelling the mode. Do not put “SSO”, “Organization SSO”, “Demo session”, or env/setup instructions on the visitor-facing sheet. Differentiation is colour and structure: cool ice/indigo for OIDC, warm amber wash/switch/sheet for demo.
+Auth mode is exclusive (`oidc` | `demo` | `refuse`) and must feel different visually, not by labelling the mode. Do not put “SSO”, “Organization SSO”, “Demo session”, or env/setup instructions on the visitor-facing sheet. Differentiation is colour and structure: cool ice/indigo for OIDC, warm amber wash/switch/sheet for demo. Product decision: production identity is portable OIDC (IdP redirect is intentional); local cinematic forms are demo-only. Non-prod `AEGORA_FORCE_DEMO=1` keeps OIDC_* configured while showing the demo sheets for craft — see `aegora-docs` ADR-0012 and `engineering/AUTH0_LOCAL_OIDC.md`.
 
-OIDC (`AuthOidcPanel`): one path only — no Sign in / Create switch and `/signup` redirects to `/login`. Pane with a flat key mark, quiet kicker, short lede, one flat Continue (`.auth-cta--primary`), soft hint (“Aegora never sees your password”), then the three product steps (propose → decide → evidence) and ALLOW / REVIEW / BLOCK chips. Pane top is wordmark only (no theme dock, no extra Home link).
+OIDC (`AuthOidcPanel`): one path only — no Sign in / Create switch and `/signup` redirects to `/login`. Sheet stays typographic and spare (**no sheet kicker** — title carries weight) → short rule → short lede, one flat Sign in (`.auth-cta--primary`) with a trailing orb arrow (button-in-button, still flat indigo fill), then a left-aligned trust pair: soft hint “Aegora never receives your password” and one quiet footnote that policy decides payments after return. Stage copy is distinct from the sheet (“Policy first / Then settle”; caption about rules holding). Extra air between header and CTA. Frosted dock is lighter so the stage reads as the hero. No step list and no ALLOW / REVIEW / BLOCK chips on OIDC (those remain on the demo sheet only). IdP methods stay on Auth0 Universal Login — brand that page with indigo/ice per `aegora-docs/engineering/AUTH0_LOCAL_OIDC.md`. Wordmark sits in the form column above the sheet (no theme dock, no Home link, no sheet brand-mark tile). Auth display copy stays formal and avoids em dashes.
 
-Demo (`AuthForm`): Sign in ↔ Create workspace switch, warm amber pane with a flat workspace mark + kicker, short lede, Forgot? on the password label row, flat amber primary CTA, then a secondary-style **Try demo workspace** and the same decision chips. Workspace name and email sync across the switch; password never does. Misconfigured production (refuse) stays short: title, one recovery line, home.
+Demo (`AuthForm`): Sign in ↔ Sign up switch, warm amber pane, kicker → title → short rule → lede. Sign up adds a three-step guide with selective SVG icons in circular seals (name workspace → add sign-in → open console), a workspace field hint, and a soft trust line with a tiny lock mark that the demo session does not settle live funds. Sign in keeps Forgot? on the password label row and the same trust line. Flat amber primary CTA, then secondary **Continue with a demo workspace** and decision chips. Workspace name and email sync across the switch; password never does. After logout, `AuthStatusFlash` shows a brief status with a quiet session-end seal (not a sticky Notice) and clears `?signedOut=1`. Misconfigured production (refuse) stays short: title, one recovery line, home.
 
-**Stage atmosphere:** shared `scene-horizon` / `scene-aurora` primitives, dual orbit rings (lower opacity), policy-ring labels (Request / Policy / Evidence), and a soft vignette. No sparkle field; no hero-mark glow rings — marks are flat ice tiles. Page wash uses drifting ambient blobs. Colours stay on brand ice / cyan / lilac / indigo — not generic purple.
+**Stage atmosphere:** shared `scene-horizon` / `scene-aurora` primitives, dual orbit rings (lower opacity), policy-ring labels (Request / Policy / Evidence), a present vignette, and a stronger light-leak toward the dock. Pearls use a slightly larger idle drift (`data-drift` a/b/c). No sparkle field; no sheet hero-icon tiles. Auth icons stay selective: circular seals for sequence steps, inline lock on trust lines, never decorative Lucide rows. Page wash uses drifting ambient blobs. Colours stay on brand ice / cyan / lilac / indigo — not generic purple.
 
-**Theme CTAs:** Same flat language as `Button.tsx`. Light/dark primary uses `--brand-fill` / `--brand-on-fill` (demo: `--warn-ink` / `--warn`). Secondary **Try demo workspace** uses `--surface` with the quiet 1px shadow — not a frosted gradient pill.
+**Theme CTAs:** Same flat language as `Button.tsx`. Light/dark primary uses `--brand-fill` / `--brand-on-fill` (demo: `--warn-ink` / `--warn`). Secondary demo continue uses `--surface` with the quiet 1px shadow — not a frosted gradient pill.
 
 ## Motion and access
 

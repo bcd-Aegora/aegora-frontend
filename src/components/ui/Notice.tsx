@@ -7,7 +7,7 @@ const TONE: Record<Tone, string> = {
   success: "border-transparent bg-ok-soft text-ok-ink",
   warning: "border-transparent bg-warn-soft text-warn-ink",
   danger: "border-transparent bg-bad-soft text-bad-ink",
-  neutral: "border-ink/5 bg-white/60 text-brand-indigo",
+  neutral: "border-ink/5 bg-[color-mix(in_srgb,var(--surface)_60%,transparent)] text-brand-indigo",
 };
 
 /**
