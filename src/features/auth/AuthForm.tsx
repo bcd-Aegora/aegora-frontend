@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useTransition, type FormEvent, type KeyboardEvent } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
 import { enterDemoAction, enterDemoFormAction, signInAction, signUpAction } from "@/lib/auth/actions";
 import { DEMO_LOGIN } from "@/lib/auth/demo";
 import type { AuthMode } from "@/lib/auth/mode";
 import { AUTH_FIELD_ORDER, signInErrors, signUpErrors, type AuthField } from "@/lib/auth/validation";
+import { AuthOidcPanel } from "./AuthOidcPanel";
 import { useAuthActivity, useAuthDraft } from "./AuthShell";
 import { destinationLabel } from "./destination";
 import { PasswordRules } from "./PasswordRules";
@@ -27,19 +28,27 @@ type Pending = "form" | "demo" | null;
 
 const COPY = {
   login: {
-    title: "Sign in to your workspace",
-    lede: "Open the console where agents propose payments and Aegora decides.",
+    title: "Welcome back",
+    lede: "Open the console where agents propose and Aegora decides.",
     submit: "Sign in",
     submitting: "Signing in…",
-    demoNote: "Demo build. No funds move.",
+    continue: "Try demo workspace",
+    continuing: "Opening demo…",
   },
   signup: {
-    title: "Create your workspace",
-    lede: "Name the workspace, set a password, then explore agents, policies, and decisions.",
+    title: "Create a workspace",
+    lede: "Name the space, set a password, then explore agents and policies.",
     submit: "Create workspace",
-    submitting: "Creating workspace…",
-    demoNote: "Demo build: no account is created. The workspace name lasts for this browser session.",
+    submitting: "Creating…",
+    continue: "Try demo workspace",
+    continuing: "Opening demo…",
   },
+} as const;
+
+const OIDC_COPY = {
+  title: "Welcome back",
+  lede: "Continue to the payment console. Policy stays in control.",
+  cta: "Continue",
 } as const;
 
 /** How long the filled-in demo details stay on screen before the console opens. */
@@ -48,15 +57,23 @@ const DEMO_FILL_PAUSE_MS = 900;
 /** The button that is working stays fully legible; only the other one fades. */
 const BUSY = "!cursor-wait !opacity-100";
 
-const TEXT_BUTTON =
-  "inline-flex min-h-11 cursor-pointer items-center rounded-lg border-0 bg-transparent p-0 text-sm font-semibold text-brand-indigo underline underline-offset-4 hover:text-brand-indigo-hover";
-
 function Spinner() {
   return (
     <svg aria-hidden="true" viewBox="0 0 16 16" className="h-4 w-4 motion-safe:animate-spin" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
       <circle cx="8" cy="8" r="6" opacity="0.3" />
       <path d="M14 8a6 6 0 0 0-6-6" />
     </svg>
+  );
+}
+
+function WorkspaceMark() {
+  return (
+    <span className="auth-heroMark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" className="auth-heroMarkIcon" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4.5 10.5 12 5l7.5 5.5v7A1.5 1.5 0 0 1 18 19H6a1.5 1.5 0 0 1-1.5-1.5v-7Z" />
+        <path d="M9.5 19v-5.5h5V19" />
+      </svg>
+    </span>
   );
 }
 
@@ -102,55 +119,47 @@ export function AuthForm({
     (isSignUp ? workspaceRef : emailRef).current?.focus({ preventScroll: true });
   }, [authMode, isSignUp]);
 
+  // Sign in ↔ sign up carries workspace and email; never the password.
+  useEffect(() => {
+    setValues((current) => ({
+      ...current,
+      workspace: draft.workspace,
+      email: draft.email,
+    }));
+  }, [draft.workspace, draft.email]);
+
   if (authMode === "refuse") {
     return (
       <div className="auth-sheet">
-        <h1 className="auth-title">{copy.title}</h1>
-        <p className="auth-lede mt-2 text-brand-muted">
-          Console authentication is not configured on this server. Set the OIDC environment variables and
-          redeploy.
-        </p>
+        <header className="auth-sheetHeader">
+          <h1 className="auth-title">Sign-in isn’t ready</h1>
+          <p className="auth-lede">Ask an administrator to finish console setup, then try again.</p>
+        </header>
         {initialFailure ? (
-          <Notice tone="danger" className="mt-4 !bg-bad-soft !shadow-none">
+          <Notice tone="danger" className="mt-5 !bg-bad-soft !shadow-none">
             {initialFailure}
           </Notice>
         ) : null}
+        <div className="auth-oidcBody">
+          <ButtonLink href="/" variant="secondary" className="min-h-12 w-full !text-base">
+            Back to home
+          </ButtonLink>
+        </div>
       </div>
     );
   }
 
   if (authMode === "oidc") {
     return (
-      <div className="auth-sheet">
-        {signedOut ? (
-          <Notice tone="success" className="mb-4 !shadow-none">
-            Signed out.
-          </Notice>
-        ) : null}
-        <h1 className="auth-title">{isSignUp ? "Join your workspace" : copy.title}</h1>
-        <p className="auth-lede mt-2 text-brand-muted">
-          {isSignUp
-            ? "Create or use your organization account with your identity provider, then open the console."
-            : "Continue with your identity provider. Aegora never sees your password."}
-        </p>
-        {destination ? (
-          <p className="mt-2 text-sm text-brand-muted">After sign-in you will open {destination}.</p>
-        ) : null}
-        {initialFailure ? (
-          <Notice tone="danger" className="mt-4 !bg-bad-soft !shadow-none">
-            {initialFailure}
-          </Notice>
-        ) : null}
-        <a
-          href={ssoHref}
-          className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-indigo px-4 text-base font-semibold text-white no-underline hover:bg-brand-indigo-hover"
-        >
-          Continue with SSO
-        </a>
-        <p className="mt-3 text-center text-xs text-brand-muted">
-          Demo password sign-in is disabled when OIDC is configured.
-        </p>
-      </div>
+      <AuthOidcPanel
+        title={OIDC_COPY.title}
+        lede={OIDC_COPY.lede}
+        cta={OIDC_COPY.cta}
+        ssoHref={ssoHref}
+        destination={destination}
+        signedOut={signedOut}
+        initialFailure={initialFailure}
+      />
     );
   }
 
@@ -226,20 +235,22 @@ export function AuthForm({
   };
 
   return (
-    <div className="auth-sheet">
+    <div className="auth-sheet auth-sheet--demo" data-pending={pending ?? undefined}>
       {signedOut ? (
-        <Notice tone="success" className="mb-5 !bg-ok-soft !shadow-none">
+        <Notice tone="success" className="auth-notice !bg-ok-soft !shadow-none">
           You’re signed out.
         </Notice>
       ) : null}
 
-      <header className="mb-6 short:mb-3">
-        <h1 className="text-[1.75rem] leading-[1.1] sm:text-[2rem] short:!text-[1.5rem]">{copy.title}</h1>
-        {/* On short screens the buttons matter more than the introduction. Where you are headed stays. */}
-        <p className={`mt-2.5 max-w-[40ch] text-[0.95rem] leading-normal text-pretty text-brand-muted short:mt-1.5 ${destination ? "" : "short:sr-only"}`}>
+      <div className="auth-card">
+      <header className="auth-sheetHeader">
+        <WorkspaceMark />
+        <p className="auth-kicker">{isSignUp ? "New workspace" : "Welcome"}</p>
+        <h1 className="auth-title">{copy.title}</h1>
+        <p className={`auth-lede ${destination ? "" : "short:sr-only"}`}>
           {destination ? (
             <>
-              Sign in to continue to <strong className="font-semibold text-brand-indigo">{destination}</strong>.
+              Continue to <strong className="font-semibold text-brand-indigo">{destination}</strong>.
             </>
           ) : (
             copy.lede
@@ -248,7 +259,7 @@ export function AuthForm({
       </header>
 
       <form
-        className="grid gap-4 short:gap-2.5"
+        className="auth-demoForm"
         onSubmit={onSubmit}
         noValidate
         aria-busy={pending === "form"}
@@ -282,7 +293,7 @@ export function AuthForm({
           ref={emailRef}
           appearance="outlined"
           className="short:!min-h-11"
-          label="Work email"
+          label="Email"
           name="email"
           type="email"
           autoComplete={isSignUp ? "email" : "username"}
@@ -297,7 +308,7 @@ export function AuthForm({
           required
         />
 
-        <div className="grid gap-2 short:gap-1.5">
+        <div className="auth-passwordBlock">
           <Field
             ref={passwordRef}
             appearance="outlined"
@@ -317,11 +328,24 @@ export function AuthForm({
             readOnly={pending !== null}
             required
             className="pr-20 short:!min-h-11"
+            labelAction={
+              isSignUp ? null : (
+                <button
+                  type="button"
+                  className="auth-inlineLink"
+                  aria-expanded={resetHelp}
+                  aria-controls={helpId}
+                  onClick={() => setResetHelp((open) => !open)}
+                >
+                  Forgot?
+                </button>
+              )
+            }
             trailing={
               <button
                 type="button"
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="min-h-11 min-w-14 cursor-pointer rounded-lg border-0 bg-transparent px-2 text-sm font-semibold text-brand-indigo hover:bg-brand-ice"
+                className="auth-showPass"
                 onClick={() => {
                   setShowPassword((value) => !value);
                   setActivity(showPassword ? "typing" : "private");
@@ -331,33 +355,19 @@ export function AuthForm({
               </button>
             }
           />
-          <p role="status" className="text-xs font-semibold text-warn-ink empty:hidden">
+          <p role="status" className="auth-capsHint empty:hidden">
             {capsLock ? "Caps Lock is on." : ""}
           </p>
-          {isSignUp ? (
-            <PasswordRules id={rulesId} password={values.password} />
-          ) : (
-            <div className="justify-self-end">
-              <button
-                type="button"
-                className={TEXT_BUTTON}
-                aria-expanded={resetHelp}
-                aria-controls={helpId}
-                onClick={() => setResetHelp((open) => !open)}
-              >
-                Forgot password?
-              </button>
-            </div>
-          )}
+          {isSignUp ? <PasswordRules id={rulesId} password={values.password} /> : null}
           {isSignUp ? null : (
-            <p id={helpId} hidden={!resetHelp} className="rounded-xl bg-brand-ice px-3.5 py-3 text-sm leading-relaxed">
-              This demo can’t reset passwords or send email. Ask your workspace owner, or continue as demo.
+            <p id={helpId} hidden={!resetHelp} className="auth-helpCallout">
+              Password reset isn’t available here. Ask a workspace owner, or use Try demo workspace below.
             </p>
           )}
         </div>
 
         {failure ? (
-          <Notice tone="danger" className="!bg-bad-soft !shadow-none">
+          <Notice tone="danger" className="auth-notice !bg-bad-soft !shadow-none">
             {failure}
           </Notice>
         ) : null}
@@ -366,7 +376,11 @@ export function AuthForm({
           {errorCount > 0 ? `${errorCount === 1 ? "1 field needs" : `${errorCount} fields need`} attention.` : ""}
         </p>
 
-        <Button type="submit" disabled={pending !== null} className={`min-h-12 w-full !text-base short:!min-h-11 ${pending === "form" ? BUSY : ""}`}>
+        <Button
+          type="submit"
+          disabled={pending !== null}
+          className={`auth-cta auth-cta--primary auth-primaryCta min-h-12 w-full !text-base short:!min-h-11 ${pending === "form" ? BUSY : ""}`}
+        >
           {pending === "form" ? (
             <>
               <Spinner />
@@ -378,29 +392,33 @@ export function AuthForm({
         </Button>
       </form>
 
-      <div className="my-4 short:my-1.5 grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-sm text-brand-muted before:h-px before:bg-brand-indigo/15 after:h-px after:bg-brand-indigo/15">
-        or
-      </div>
+      <div className="auth-demoOr" aria-hidden="true" />
 
-      <form action={enterDemoFormAction} onSubmit={onDemo}>
+      <form className="auth-demoQuick" action={enterDemoFormAction} onSubmit={onDemo}>
         <input type="hidden" name="next" value={next} />
-        <Button
-          variant="secondary"
+        <button
           type="submit"
           disabled={pending !== null}
-          className={`min-h-12 w-full short:!min-h-11 !bg-brand-ice !text-base !shadow-none hover:!bg-[#d8e6ff] ${pending === "demo" ? BUSY : ""}`}
+          className={`auth-cta auth-cta--ghost auth-continueLink ${pending === "demo" ? BUSY : ""}`}
+          aria-busy={pending === "demo" || undefined}
         >
           {pending === "demo" ? (
             <>
               <Spinner />
-              Opening demo…
+              {copy.continuing}
             </>
           ) : (
-            "Continue as demo"
+            copy.continue
           )}
-        </Button>
+        </button>
       </form>
-      <p className="mt-2 short:mt-1 short:leading-snug text-center text-xs leading-relaxed text-pretty text-brand-muted">{copy.demoNote}</p>
+
+      <ul className="auth-assure" aria-label="Decision labels">
+        <li>ALLOW</li>
+        <li>REVIEW</li>
+        <li>BLOCK</li>
+      </ul>
+      </div>
     </div>
   );
 }

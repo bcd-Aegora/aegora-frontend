@@ -13,9 +13,17 @@ type AuthStageProps = {
   target: AuthMode;
   caption: React.ReactNode;
   activity?: AuthActivity;
+  /** When true, stage headings match organization SSO copy (not demo password flow). */
+  organizationSignIn?: boolean;
 };
 
-export function AuthStage({ mode, target, caption, activity = "idle" }: AuthStageProps) {
+export function AuthStage({
+  mode,
+  target,
+  caption,
+  activity = "idle",
+  organizationSignIn = false,
+}: AuthStageProps) {
   const mascotRef = useRef<HTMLButtonElement>(null);
   const motion = useRef({
     ox: 0,
@@ -104,32 +112,50 @@ export function AuthStage({ mode, target, caption, activity = "idle" }: AuthStag
         onPointerMove={reduced ? undefined : onMove}
         onPointerLeave={reduced ? undefined : onLeave}
       >
+        <div className="scene-horizon auth-horizon" aria-hidden="true" />
+        <div className="scene-aurora auth-aurora" aria-hidden="true" />
+        <span className="auth-vignette" aria-hidden="true" />
         <div className="auth-stageHeading">
-          <h2 key={mode}>
+          <p className="auth-stageEyebrow">{organizationSignIn ? "Aegora console" : "Aegora"}</p>
+          <h2 key={`${mode}-${organizationSignIn ? "org" : "demo"}`}>
             {mode === "login" ? "Welcome back." : "Big possibilities."}
             <br />
             {mode === "login" ? "AERI’s ready." : "Little guardian."}
           </h2>
         </div>
         <div className="scene-ring auth-orbitRing" />
+        <div className="scene-ring auth-orbitRing auth-orbitRing--inner" />
+        <span className="auth-flare" aria-hidden="true" />
         <span className="scene-pearl scene-pearl--opal auth-pearlOne" data-drift="a" />
         <span className="scene-pearl scene-pearl--opal auth-pearlTwo" data-drift="b" />
+        <span className="scene-pearl scene-pearl--opal auth-pearlThree" data-drift="c" />
         <div className="auth-ground">
           <div className="scene-duneFar auth-duneFar" />
           <div className="scene-dune auth-dune" />
           <div className="scene-water auth-water" />
         </div>
-        {/* Remounts with each colour change, which replays the ripple. */}
-        <span key={target} className="auth-ripple" aria-hidden="true" />
+        <span className="auth-lightLeak" aria-hidden="true" />
+        <ol className="auth-stageRing" aria-hidden="true">
+          <li>Request</li>
+          <li>Policy</li>
+          <li>Evidence</li>
+        </ol>
+        {/* Remounts with each colour change, which replays the ripples. */}
+        <span key={`${target}-a`} className="auth-ripple auth-ripple--primary" aria-hidden="true" />
+        <span key={`${target}-b`} className="auth-ripple auth-ripple--echo" aria-hidden="true" />
+        <span key={`${target}-c`} className="auth-ripple auth-ripple--spark" aria-hidden="true" />
         <button type="button" aria-label="Say hello to AERI" className="auth-mascot" ref={mascotRef} onClick={bounce}>
-          <AeriMascot
-            tone={target === "signup" ? "lilac" : "opal"}
-            mood={voice.mood}
-            pulse={pulse}
-            motion={gaze}
-            renderMode="three"
-            paused={reduced}
-          />
+          {/* Spin lives on an inner layer so pointer gaze transforms on the button stay free. */}
+          <span className="auth-mascotSpin">
+            <AeriMascot
+              tone={target === "signup" ? "lilac" : "opal"}
+              mood={voice.mood}
+              pulse={pulse}
+              motion={gaze}
+              renderMode="three"
+              paused={reduced}
+            />
+          </span>
         </button>
         <div className="auth-stageFooter">
           <p className="auth-caption">{caption}</p>
