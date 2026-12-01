@@ -31,6 +31,8 @@ export type AgentItemProps = {
   onRetrySpend: () => void;
   onSetStatus: (status: AgentStatus) => void;
   onRetryRules: () => void;
+  /** When set, primary rules CTAs open the in-page modal instead of navigating. */
+  onOpenRules?: (agentId: string, trigger: HTMLElement, options?: { edit: boolean }) => void;
 };
 
 /** Sits above the item-wide link so it stays clickable. */
