@@ -29,6 +29,8 @@ type Props = {
   /** The create request failed. Shown here so the name stays put and the reason is next to it. */
   submitError?: string | null;
   autoFocus?: boolean;
+  /** `card` is the inline glass panel; `plain` sits inside a Modal. */
+  surface?: "card" | "plain";
 };
 
 /** Step one of the agent flow: a single field, with what it will be created with stated beside it. */
@@ -43,6 +45,7 @@ export function NewAgentPanel({
   fieldError = null,
   submitError = null,
   autoFocus = false,
+  surface = "card",
 }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
   const check = validateAgentName(name, existingNames);
@@ -53,6 +56,7 @@ export function NewAgentPanel({
   const error = liveError ?? fieldError;
   const hint =
     check.kind === "short" ? check.message : "Name it for the job it does, so the audit trail reads clearly later.";
+  const framed = surface === "card";
 
   return (
     <form
@@ -67,9 +71,13 @@ export function NewAgentPanel({
       }}
       noValidate
       aria-label="Register a new agent"
-      className="glass grid gap-5 rounded-[1.35rem] p-5 motion-safe:animate-[pop_200ms_var(--ease)_both] sm:p-6 md:grid-cols-[auto_minmax(0,1fr)] md:items-start md:gap-8"
+      className={
+        framed
+          ? "glass grid gap-5 rounded-[1.35rem] p-5 motion-safe:animate-[pop_200ms_var(--ease)_both] sm:p-6 md:grid-cols-[auto_minmax(0,1fr)] md:items-start md:gap-8"
+          : "grid gap-5 p-5 sm:p-6"
+      }
     >
-      <CreateAgentArt className="hidden w-36 md:block" />
+      {framed ? <CreateAgentArt className="hidden w-36 md:block" /> : null}
 
       <div className="flex min-w-0 max-w-xl flex-col gap-4">
         <h2 className="font-display text-xl font-semibold tracking-tight">New agent</h2>

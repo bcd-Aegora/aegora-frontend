@@ -5,6 +5,7 @@ import type {
   ApiDecisionCounts,
   ApiErrorBody,
   ApiIncident,
+  ApiMembership,
   ApiPaidService,
   ApiPolicy,
   ApiPolicyRules,
@@ -13,6 +14,8 @@ import type {
   ApiReceipt,
   ApiServiceHistoryEvent,
   ApiTransaction,
+  ApiWorkspaceRole,
+  ApiWorkspaceSummary,
   ApprovalStatus,
 } from "./types";
 import { PROXY_BASE_PATH } from "./upstream";
@@ -73,16 +76,65 @@ export class ApiClient {
     return this.baseUrl;
   }
 
+  /**
+   * Dev-only: ensures the local demo workspace exists. The API refuses this route in production
+   * (assertBootstrapAllowed), so production builds skip the call instead of failing every page.
+   */
   async bootstrapDemo(): Promise<{
     workspaceId: string;
     userSubject: string;
     memberships?: ReadonlyArray<{ userSubject: string; role: string }>;
-  }> {
+  } | null> {
+    if (process.env.NODE_ENV === "production") return null;
     return this.request("POST", "/v1/dev/bootstrap");
+  }
+
+  async listMyWorkspaces(): Promise<ApiWorkspaceSummary[]> {
+    return this.request("GET", "/v1/workspaces");
+  }
+
+  async createWorkspace(input: { name: string }): Promise<ApiWorkspaceSummary> {
+    return this.request("POST", "/v1/workspaces", input);
+  }
+
+  async listMembers(): Promise<ApiMembership[]> {
+    return this.request("GET", `/v1/workspaces/${encodeURIComponent(this.workspaceId)}/members`);
+  }
+
+  async addMember(input: {
+    email?: string;
+    userSubject?: string;
+    role: ApiWorkspaceRole;
+  }): Promise<ApiMembership> {
+    return this.request(
+      "POST",
+      `/v1/workspaces/${encodeURIComponent(this.workspaceId)}/members`,
+      input,
+    );
+  }
+
+  async updateMemberRole(membershipId: string, role: ApiWorkspaceRole): Promise<ApiMembership> {
+    return this.request(
+      "PATCH",
+      `/v1/workspaces/${encodeURIComponent(this.workspaceId)}/members/${encodeURIComponent(membershipId)}`,
+      { role },
+    );
+  }
+
+  async removeMember(membershipId: string): Promise<void> {
+    await this.request(
+      "DELETE",
+      `/v1/workspaces/${encodeURIComponent(this.workspaceId)}/members/${encodeURIComponent(membershipId)}`,
+    );
   }
 
   async listAgents(): Promise<ApiAgent[]> {
     return this.request("GET", "/v1/agents");
+  }
+
+  /** One agent in the current workspace. An unknown id is a 404 ApiClientError. */
+  async getAgent(id: string): Promise<ApiAgent> {
+    return this.request("GET", `/v1/agents/${encodeURIComponent(id)}`);
   }
 
   async createAgent(input: {

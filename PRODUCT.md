@@ -17,7 +17,7 @@ Aegora is a governed-payments console for AI agents. An agent proposes a payment
 Control before settlement: policy-pinned decisions, human approval lines, and verifiable evidence (audit timeline, on-chain trust) for agent spending. The backend is authoritative for financial rules; the browser never re-implements them.
 
 ## Operating Context
-Next.js 16 App Router. Marketing landing with the AERI mascot (layered and 3D modes, scroll film), demo auth stub, and a protected console: Overview, Agents, Policies, Approvals, Services, Transactions, Trust, Provider, Settings. All console data is mock today; the API client boundary is a stub.
+Next.js 16 App Router. Marketing landing with the AERI mascot (layered and 3D modes, scroll film), auth shell (cinematic demo login/signup locally; portable OIDC / Auth0 for real identity — ADR-0012 dual workflow via `AEGORA_FORCE_DEMO`), and a protected console: Overview, Agents, Policies, Approvals, Services, Transactions, Trust, Provider, Settings. Live data goes through the typed BFF client when `NEXT_PUBLIC_API_BASE_URL` is set.
 
 ## Capabilities and Constraints
 - Every data-driven view considers loading, empty, success, validation failure, permission denied and dependency failure.

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ROW_INTERACTIVE, ROW_SURFACE, StatusBadge } from "@/components/ui";
 import { formatUtc, toNumber } from "@/lib/format";
+import { AgentAction, AgentIcons } from "./AgentAction";
 import { AgentEmblem } from "./AgentEmblem";
 import {
   ABOVE_LINK,
@@ -50,8 +51,10 @@ function Settled({ agent, spend, onRetrySpend, asset, limit }: AgentItemProps & 
   );
 }
 
+const RULES_LINK = `${ABOVE_LINK} inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-indigo underline-offset-4 hover:underline lg:min-h-9`;
+
 function Rules(props: AgentItemProps) {
-  const { agent, rules, canWriteRules, saved, onRetryRules } = props;
+  const { agent, rules, canWriteRules, saved, onRetryRules, onOpenRules } = props;
   if (agent.status === "REVOKED") {
     return <p className="text-sm text-brand-muted">Retired with the agent</p>;
   }
@@ -76,13 +79,18 @@ function Rules(props: AgentItemProps) {
     return (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <StatusBadge tone="warning">No rules yet</StatusBadge>
-        {canWriteRules && saved ? (
-          <Link
-            href={rulesHref(agent.id)}
+        {canWriteRules && onOpenRules ? (
+          <button
+            type="button"
+            onClick={(event) => onOpenRules(agent.id, event.currentTarget, { edit: true })}
             aria-label={`Set spending rules for ${agent.name}`}
-            className={`${ABOVE_LINK} inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-indigo underline-offset-4 hover:underline lg:min-h-9`}
+            className={RULES_LINK}
           >
-            Set rules <span aria-hidden="true">→</span>
+            <AgentAction icon={AgentIcons.rules} label="Rules" />
+          </button>
+        ) : canWriteRules && saved ? (
+          <Link href={rulesHref(agent.id)} aria-label={`Set spending rules for ${agent.name}`} className={RULES_LINK}>
+            <AgentAction icon={AgentIcons.rules} label="Rules" />
           </Link>
         ) : null}
       </div>
@@ -98,6 +106,16 @@ function Rules(props: AgentItemProps) {
         Review above {approvalThreshold} {asset} · {network}
       </p>
       <Settled {...props} asset={asset} limit={dailyBudget} />
+      {onOpenRules ? (
+        <button
+          type="button"
+          onClick={(event) => onOpenRules(agent.id, event.currentTarget)}
+          aria-label={`View spending rules for ${agent.name}`}
+          className={RULES_LINK}
+        >
+          <AgentAction icon={AgentIcons.rules} label="Rules" />
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -158,9 +176,7 @@ export function AgentRow(props: AgentItemProps) {
         }`}
       >
         {hasAction ? <StateAction {...props} /> : <span />}
-        <span aria-hidden="true" className="text-lg text-brand-muted">
-          ›
-        </span>
+        <AgentIcons.chevron aria-hidden="true" className="size-4 text-brand-muted" strokeWidth={1.8} />
       </div>
     </li>
   );

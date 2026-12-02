@@ -1,6 +1,6 @@
 # Aegora design system
 
-Updated November 9, 2026 after the color correction: original light opal marketing and pearl console. The existing AERI character, authored GLB, brand PNG and wordmark remain the identity.
+Updated December 1, 2026: cinematic auth dock (stage-led glass form, flat Button-matched CTAs) on the original light opal marketing and pearl console. The existing AERI character, authored GLB, brand PNG and wordmark remain the identity.
 
 ## Foundations
 
@@ -26,7 +26,7 @@ Controls: minimum 44px interaction area, 12px radius, visible focus, persistent 
 
 ## Marketing (Persuade)
 
-First viewport: the exact headline “Autonomy, without losing control.” beside the actual opal mascot, bounded by a policy-ring diagram labelled request / policy / evidence. The character is a guide; policy determines the decision. Primary CTA goes to the editable simulated decision; secondary opens the protected console demo.
+First viewport (portal opener): brand wordmark in nav, the exact headline “Autonomy, without losing control.”, one short supporting sentence, primary CTA to the simulated decision and secondary to the console — no ALLOW / REVIEW / BLOCK chip strip on the hero (those live in the playground / product truth). Quiet folio captions may sit in the corners. The character / glass stage is the dominant visual; policy-ring language continues in the film continuum.
 
 Signature interaction: changing a transaction or a rule visibly changes the decision and its reasons. Six selectable workflow stages explain identity, policy, risk, human review, payment and evidence. No scroll hijacking or full-page floating actor.
 
@@ -34,7 +34,7 @@ Use the existing Three.js model only in the bounded hero. The original PNG is th
 
 ## Console (Operate)
 
-Pearl ground, white surfaces, indigo ink. Navigation and task hierarchy lead; financial amount, test asset/network, provider and policy consequence stay visible. Shared components also style the public console preview. Forms are explicit and reversible. The guided /preflight workspace is a simulation separate from production API contracts and existing sample ledgers.
+Pearl ground, white surfaces, indigo ink. Navigation and task hierarchy lead; financial amount, test asset/network, provider and policy consequence stay visible. Main column uses generous padding; compact `PageHeader` titles stay a step smaller than marketing so the work below leads. Shared components also style the public console preview. Forms are explicit and reversible. The guided /preflight workspace is a simulation separate from production API contracts and existing sample ledgers.
 
 ### Console list pages: call the core, do not copy it
 
@@ -44,11 +44,13 @@ Agents, Policies, Approvals and the Service catalog share one set of primitives 
 | --- | --- |
 | `Toolbar`, `ClearFilters`, `ToggleChip` | Frosted panel holding search, chips and sort; the clear-filters text button; an on/off chip such as "Needs attention" |
 | `SearchBox` | The only search field: pill, leading icon, `/` to focus, Escape or × to clear |
-| `FilterChips`, `MenuSelect` | Single-select chips with counts; sort and category pills |
+| `FilterChips`, `MenuSelect` | Single-select chips with counts; sort and category pills (custom listbox menus) |
+| `SelectField` | Native form `<select>` with Field soft/outlined appearance — use instead of hand-rolled selects |
 | `icons` | `SearchIcon`, `SortIcon`, `NetworkIcon`, `CategoryIcon`: one 16px grid, 1.8 stroke |
 | `ListHeader`, `ROW_SURFACE`, `ROW_INTERACTIVE` | Column headings and the row surface; the page supplies only its grid template |
 | `Drawer` | Right-side detail panel on native `<dialog>`; one eased entrance, honours reduced motion |
-| `FigureStrip` | Quiet one-line counts above a list; no big stat cards. Shown only when the list has rows. Used on the catalog in place of the dark `HeroSummary` panel. Skip it when the filter chips already carry the counts, as on Spending rules |
+| `Modal` | Centered focused panel on native `<dialog>`; used for Budgets view/edit; one eased entrance, honours reduced motion |
+| `FigureStrip` | Quiet one-line counts above a list; no big stat cards. Shown only when the list has rows. Used on the catalog in place of the dark `HeroSummary` panel. Skip it when the filter chips already carry the counts, as on Budgets |
 | `Monogram` | Initial tile for a provider or agent, always beside its name |
 | `StatusBadge` | The only status language: dot plus word in a chip. Do not invent dot-only or colour-only variants |
 
@@ -56,7 +58,7 @@ No coloured left or side borders on cards or rows; status is a badge and words.
 
 ### Buttons are flat everywhere
 
-`Button.tsx` is the source: solid fills, no gradient, no inner highlight, no glow, no hover shimmer. The same on the console, auth and marketing (the landing's pill call-to-action and the auth sign-in buttons are flat indigo too). Boldness on the landing comes from scale, the mascot and the scene, not from button gloss.
+`Button.tsx` is the source for console, marketing, and auth: solid fills, no gradient, no inner highlight, no glow, no hover shimmer. Boldness on the landing comes from scale, the mascot and the scene, not from button gloss. Auth primary CTAs (`.auth-cta--primary`) use the same flat `--brand-fill` treatment (demo: flat `--warn-ink`); they only differ in full-width height on the sheet.
 
 | Variant | Fill (hover) | Token |
 | --- | --- | --- |
@@ -85,6 +87,15 @@ Console card fills are flat: white by default, a flat tint for muted, attention 
 ### No dark panels in the console
 
 The console has no dark indigo panel. Summary blocks (Payments, Audit, Provider) are a light `glass` card with a smaller indigo headline number, a split bar on a pale track, and a quiet row of figures divided by hairlines. The Approvals request header is a pearl band with indigo text. Counts only need `FigureStrip`; use the light card when a page also needs a bar or a headline total. The dark indigo (`--ink-deep`) stays on marketing and as the drawer backdrop.
+
+### Appearance (light / dark)
+
+Light is the product default. Visitors can choose Light, Dark, or System (follow the device). The preference is stored in this browser (`aegora.theme`) and applied as `data-theme` on `<html>` before paint.
+
+- **Canonical control:** Settings → Appearance (segmented Light / Dark / System).
+- **Quick flip:** moon/sun icon in the console topbar (beside Jump to / Command Palette). Auth pages stay theme-free — the wordmark links home; appearance is chosen after sign-in.
+- Dark remaps brand tokens and glass/console/auth chrome; it does not introduce a separate dark-indigo “metric panel” language. Marketing film chapters keep their own cinematic dark passages and are not driven by this preference.
+- **Contrast:** White fills are **not required** in dark mode. Best dark is layered indigo night: elevated `--surface` panels slightly lighter than the wash, pearl `--ink` copy, soft cyan/lilac rims. White appears only as 1px highlights. Solid controls use `--brand-fill` (pale indigo) + `--brand-on-fill` (deep night). Soft state text stays on `--*-ink` over `--*-soft`.
 
 ### Sidebar and responsive navigation
 
@@ -117,27 +128,37 @@ The console has no dark indigo panel. Summary blocks (Payments, Audit, Provider)
 
 ## Agents
 
-The path is create, set spending rules, first request, and every surface says which step comes next. The list has two views, switched with `ViewSwitch` and remembered in the browser. Cards (the default) are calm ID cards: a flat header band with the agent's emblem, name and badges, then every money fact on the front. A footer holds network and last-changed date beside the one state action; the whole card opens the agent, so there is no separate "Open" control. "New agent" is the page's only solid button: "Set spending rules" on cards is outlined. A healthy agent's band takes its emblem tint; needs rules is amber, paused slate, frozen rose, revoked grey, and words always say the same thing. This is the one place cards carry a coloured band; side borders stay banned. List is one compact row per agent with the same status, limits, today's settled amount and its 80% warning, waiting approvals and actions. "Settled today" is display arithmetic over settled payments; never present it as the remaining budget, because the backend also counts held money.
+The path is create, set spending rules, first request, and every surface says which step comes next. Landing is attention-first: when any agent is frozen, missing rules, waiting on approvals, near/at today's settled budget, or paused, a **Needs attention** spotlight (up to four rows with one CTA each) sits above the toolbar; the full fleet stays below. `PageHeader.next` carries the payable summary and a **Show who** control that scrolls to the spotlight. The list has two views, switched with `ViewSwitch` and remembered in the browser. Cards (the default) are calm ID cards: a flat header band with the agent's emblem, name and badges, then every money fact on the front. A footer holds network and last-changed date beside the one state action; the whole card opens the agent, so there is no separate "Open" control. "New agent" is the page's only solid button: "Set spending rules" on cards and in the spotlight is outlined. A healthy agent's band takes its emblem tint; needs rules is amber, paused slate, frozen rose, revoked grey, and words always say the same thing. This is the one place cards carry a coloured band; side borders stay banned. List is one compact row per agent with the same status, limits, today's settled amount and its 80% warning, waiting approvals and actions. "Settled today" is display arithmetic over settled payments; never present it as the remaining budget, because the backend also counts held money.
 
-The default order is needs attention first (frozen, needs rules, paused), and it holds still while someone acts on a card. Both views show 12 agents to a page, with `Pagination` below the list when there is more than one page; search, filter, sort and creating an agent return to page 1, and changing page moves focus and scroll to the top of the list. Search, filters, sort and page live in the address, and "All agents" on an agent page returns to the last view. The filter bar is two rows: search and status chips, then the one-line summary beside sort and view; on phones everything except search and the summary sits behind "Filters", which counts what is applied. The summary appears only when something needs attention; "unknown" rules are never counted as missing. Waiting approvals show on the item with a link to that agent's queue (`/approvals?agent=<id>`). Pause and resume are on the item; revoke lives only on the agent page, beside pause and freeze, with the difference written out. A new agent slides in first, rings twice and links straight to its own rules (`/policies?agent=<id>`), and that drawer links back.
+The default order is needs attention first (frozen, needs rules, paused), and it holds still while someone acts on a card. Both views show 12 agents to a page, with `Pagination` below the list when there is more than one page; search, filter, sort and creating an agent return to page 1, and changing page moves focus and scroll to the top of the list. Search, filters, sort and page live in the address, and "All agents" on an agent page returns to the last view. The filter bar is search, status chips, needs-rules, sort and view; on phones everything except search sits behind "Filters", which counts what is applied. "Unknown" rules are never counted as missing. Waiting approvals show on the item with a link to that agent's queue (`/approvals?agent=<id>`). Pause and resume are on the item; revoke lives only on the agent page, beside pause and freeze, with the difference written out. An empty fleet keeps the inline create panel and How it works guide; with agents present, create opens the shared centered `Modal`, and How it works is toggle-only. A new agent slides in first, rings twice, shows a success notice with **Set spending rules** (`/policies?agent=<id>`), and that modal links back.
 
 Emblems (`features/agents/AgentEmblem.tsx`) are six flat geometric shapes in brand tints, derived from the agent ID: identity only, never status, rank or rarity, and never faces. Spot illustrations (`features/agents/AgentArt.tsx`) share one 120×88 frame, 2px indigo line and flat brand tints, and never draw AERI. Use them where they explain a step (the guide, the setup card, the create form, no-match); at most one explanatory block per screen carries art, apart from the three-step guide.
 
-## Spending rules
+## Budgets
 
-The page is named "Spending rules" (the URL stays `/policies`; a saved change is a "policy version"). A compact header keeps agents near the top; there is no counts strip. The list sorts agents that need attention first. A row carries one status badge, the version and network, and the three limits with their asset; an agent without rules says so and offers "Set rules", which opens straight into the form.
+The page is named "Budgets" (nav label Budgets; the URL stays `/policies`; a saved change is a "policy version"). It is spreadsheet-only: one dense grid row per agent so a fleet's limits can be scanned and compared at a glance. There is no Cards/List `ViewSwitch` on this page and no stored view preference; Agents keeps its own views. A compact header keeps the grid near the top; there is no counts strip. When agents need attention, the header's "Your move" line offers Show them (attention filter) and still says "need spending rules", the domain language shared with Agents. The grid sorts agents that need attention first and shows 12 agents to a page, with `Pagination` ("Budgets pages") below when there is more than one page; search, filter and sort return to page 1, changing page moves focus and scroll to the top of the list, and page lives in the address with the other query state. A row someone has just acted on stays on screen by following them onto the page that still lists them. A row carries one status badge, version · asset · network, and the three limit amounts (asset shown once in the meta); an agent without rules uses a soft warn tint, says it has no budget until rules are set, and offers "Set rules", which opens the shared centered `PolicyModal` straight into the form. The `?agent=<id>` deep link from Agents opens that same modal.
 
-The drawer reads top to bottom: agent and version, the one action, where a single payment lands, the remaining rules, then folded detail. Why a person cannot edit is stated exactly: "revoked" and "your role" are different messages. Publishing is always two steps, enter limits then review (current and new amounts, asset, network, where payments land, rules carried over, when it takes effect). The browser checks amount format and decides only whether the payment-limit strip can be drawn; it never decides whether limits are acceptable.
+The modal reads top to bottom: agent name in the header with Close / View agent, then badges and version, the one action, where a single payment lands, the remaining rules, then folded detail. Why a person cannot edit is stated exactly: "revoked" and "your role" are different messages. Publishing is always two steps with a compact Limits → Review progress: enter limits (live payment-limit strip when amounts are valid), then review (current and new amounts, asset, network, where payments land, rules carried over, when it takes effect). Action buttons stick to the bottom of the modal while scrolling. The browser checks amount format and decides only whether the payment-limit strip can be drawn; it never decides whether limits are acceptable.
 
-The review reads the carried rules from the request that will be sent, including those the rest of the panel does not show (monthly budget, both provider lists, every asset and network, start date). While a publish is in flight the drawer stays open. "The active version is unchanged" appears only when the API refused the publish; after a timeout, lost connection or server error the form closes, the rules reload, and the message says the outcome is unconfirmed. A row someone has just acted on stays listed even if sorting moves it past the page.
+The review reads the carried rules from the request that will be sent, including those the rest of the panel does not show (monthly budget, both provider lists, every asset and network, start date). While a publish is in flight the modal stays open. "The active version is unchanged" appears only when the API refused the publish; after a timeout, lost connection or server error the form closes, the rules reload, and the message says the outcome is unconfirmed. A row someone has just acted on stays listed even if sorting moves it past the page.
 
 ## Sign in and sign up
 
-One frame, two tones, joined by a two-option indigo switch. Colours come from brand tokens only. Sign in: AERI opal blue, a cyan and periwinkle sky, form on the left. Sign up: AERI lilac, a lilac sky, form on the right (side-by-side layouts only). AERI's decision colours do not change with the tone.
+Cinematic split as **one continuous shell** inside `.auth-frame` (not two floating cards): shared outer border, radius, and height. The character stage leads (~57% width on desktop); the form is the frosted left/right dock (~43%), joined with a straight mid edge. On phones the same frame stacks form over stage with no gutter. No nested card-in-card chrome. Colours stay on brand tokens only. Sign in: AERI opal blue, cyan/periwinkle sky, form left. Sign up: AERI lilac sky, form right. Stage keeps a quiet light-leak toward the dock and an eyebrow above the welcome line — no sparkle field. AERI's decision colours do not change with the tone.
 
-Switching is a signature transition: the stage floods the frame (520ms), AERI spins once and changes colour while the new sky blooms behind it, then the stage drains to the opposite side and the new form rises in row by row. The route changes while the form is covered. Phones, tablets and reduced motion skip the flood. Workspace name and email carry across the switch; the password never does.
+Switching is the auth signature moment (~900ms cover on desktop): the pane softens and shrinks, a light flare blooms, AERI anticipates then completes a full spin while pearls scatter, a liquid clip-path flood carries the stage across the form with triple ripples, the sky tone blooms, then the stage ebbs and the new sheet rises through blur. On phones and tablets the stage blooms upward over the form instead. Reduced motion skips the flight and navigates immediately. Workspace name and email carry across the switch; the password never does.
 
 The stage carries AERI and a short line that reacts to form focus, password visibility, errors, and a tap on the mascot. A form error always outranks play.
+
+Auth mode is exclusive (`oidc` | `demo` | `refuse`) and must feel different visually, not by labelling the mode. Do not put “SSO”, “Organization SSO”, “Demo session”, or env/setup instructions on the visitor-facing sheet. Differentiation is colour and structure: cool ice/indigo for OIDC, warm amber wash/switch/sheet for demo. Product decision: production identity is portable OIDC (IdP redirect is intentional); local cinematic forms are demo-only. Non-prod `AEGORA_FORCE_DEMO=1` keeps OIDC_* configured while showing the demo sheets for craft — see `aegora-docs` ADR-0012 and `engineering/AUTH0_LOCAL_OIDC.md`.
+
+OIDC (`AuthOidcPanel`): one path only — no Sign in / Create switch and `/signup` redirects to `/login`. Sheet stays typographic and spare (**no sheet kicker** — title carries weight) → short rule → short lede, one flat Sign in (`.auth-cta--primary`) with a trailing orb arrow (button-in-button, still flat indigo fill), then a left-aligned trust pair: soft hint “Aegora never receives your password” and one quiet footnote that policy decides payments after return. Stage copy is distinct from the sheet (“Policy first / Then settle”; caption about rules holding). Extra air between header and CTA. Frosted dock is lighter so the stage reads as the hero. No step list and no ALLOW / REVIEW / BLOCK chips on OIDC (those remain on the demo sheet only). IdP methods stay on Auth0 Universal Login — brand that page with indigo/ice per `aegora-docs/engineering/AUTH0_LOCAL_OIDC.md`. Wordmark sits in the form column above the sheet (no theme dock, no Home link, no sheet brand-mark tile). Auth display copy stays formal and avoids em dashes.
+
+Demo (`AuthForm`): Sign in ↔ Sign up switch, warm amber pane, kicker → title → short rule → lede. Sign up adds a three-step guide with selective SVG icons in circular seals (name workspace → add sign-in → open console), a workspace field hint, and a soft trust line with a tiny lock mark that the demo session does not settle live funds. Sign in keeps Forgot? on the password label row and the same trust line. Flat amber primary CTA, then secondary **Continue with a demo workspace** and decision chips. Workspace name and email sync across the switch; password never does. After logout, `AuthStatusFlash` shows a brief status with a quiet session-end seal (not a sticky Notice) and clears `?signedOut=1`. Misconfigured production (refuse) stays short: title, one recovery line, home.
+
+**Stage atmosphere:** shared `scene-horizon` / `scene-aurora` primitives, dual orbit rings (lower opacity), policy-ring labels (Request / Policy / Evidence), a present vignette, and a stronger light-leak toward the dock. Pearls use a slightly larger idle drift (`data-drift` a/b/c). No sparkle field; no sheet hero-icon tiles. Auth icons stay selective: circular seals for sequence steps, inline lock on trust lines, never decorative Lucide rows. Page wash uses drifting ambient blobs. Colours stay on brand ice / cyan / lilac / indigo — not generic purple.
+
+**Theme CTAs:** Same flat language as `Button.tsx`. Light/dark primary uses `--brand-fill` / `--brand-on-fill` (demo: `--warn-ink` / `--warn`). Secondary demo continue uses `--surface` with the quiet 1px shadow — not a frosted gradient pill.
 
 ## Motion and access
 

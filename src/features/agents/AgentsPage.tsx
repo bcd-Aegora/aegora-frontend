@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ListHeader } from "@/components/ui/ListRow";
 import { Notice } from "@/components/ui/Notice";
@@ -14,22 +14,30 @@ import { Term } from "@/components/ui/Term";
 import { currentDemoApprovals, demoApprovalsKey, readSavedDemoApprovals } from "@/features/approvals/demoApprovalStore";
 import { activeAgentIncident, activeWorkspaceIncident } from "@/features/incidents/incidentRules";
 import { reloadIncidents, useIncidentsSnapshot } from "@/features/incidents/incidentsStore";
+import { buildAgentPolicy } from "@/features/policies/buildAgentPolicy";
 import { mapAgentPolicies } from "@/features/policies/mapApiPolicy";
 import { INITIAL_POLICIES } from "@/features/policies/mockPolicies";
+import { usePolicyModalHost } from "@/features/policies/PolicyModalHost";
+import { withPublishedVersion } from "@/features/policies/policyDraft";
+import type { RowState } from "@/features/policies/policyListing";
+import type { AgentPolicy } from "@/features/policies/types";
 import { mapApiTransactions } from "@/features/transactions/mapTransactions";
 import { DEMO_DAY, INITIAL_TRANSACTIONS } from "@/features/transactions/mockTransactions";
 import { ApiClient } from "@/lib/api/client";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
-import type { ApiAgent } from "@/lib/api/types";
+import type { ApiAgent, ApiPolicyRules } from "@/lib/api/types";
 import { can, WorkspacePermissions } from "@/lib/auth/permissions";
 import type { SessionRole } from "@/lib/auth/types";
 import { mapWithConcurrency } from "@/lib/concurrency";
+import { AgentAction, AgentIcons } from "./AgentAction";
 import { NoMatchArt } from "./AgentArt";
-import { AgentOverview } from "./AgentOverview";
 import { AGENT_GRID, AgentRow } from "./AgentRow";
 import { AgentTile } from "./AgentTile";
 import { AgentToolbar } from "./AgentToolbar";
+import { AttentionSpotlight, scrollToAttention } from "./AttentionSpotlight";
+import { attentionFor } from "./agentAttention";
 import { DEFAULT_QUERY, PAGE_SIZE, holdOrder, isNarrowed, listAgents, networksOf, staleNetwork, type ListingQuery } from "./agentListing";
+import { rulesHref } from "./agentItem";
 import { shortIds } from "./agentLook";
 import { validateAgentName } from "./agentName";
 import { needsRules, rulesStateFrom, type RulesById } from "./agentRules";
@@ -45,6 +53,7 @@ import {
   NEW_AGENT_WALLET_PROVIDER,
   NewAgentPanel,
 } from "./NewAgentPanel";
+import { NewAgentModal } from "./NewAgentModal";
 import { countPending, pendingFor, type PendingState } from "./pendingApprovals";
 import type { SpendState } from "./spendToday";
 import type { Agent, AgentStatus } from "./types";
@@ -57,6 +66,9 @@ const RULES_CONCURRENCY = 6;
 
 /** How long a freshly created agent's row keeps its highlight ring. */
 const NEW_AGENT_CUE_MS = 4200;
+
+/** Success rules feedback is confirmation, not state: let it fade like lifecycle notices. */
+const RULES_SUCCESS_DISMISS_MS = 6000;
 
 const HEADINGS = ["Agent", "Status", "Spending rules", "Last changed"] as const;
 
@@ -73,6 +85,10 @@ const DEMO_RULES: RulesById = Object.fromEntries(
     agent.id,
     rulesStateFrom(INITIAL_POLICIES.find((policy) => policy.agentId === agent.id) ?? null),
   ]),
+);
+
+const DEMO_POLICIES: Record<string, AgentPolicy> = Object.fromEntries(
+  INITIAL_POLICIES.map((policy) => [policy.agentId, policy]),
 );
 
 function nextId(name: string): string {
@@ -140,6 +156,19 @@ export function AgentsPage({
 
   const [agents, setAgents] = useState<Agent[]>(live ? [] : INITIAL_AGENTS);
   const [rules, setRules] = useState<RulesById>(live || !canReadRules ? {} : DEMO_RULES);
+  /** Full version history per agent, so the rules modal shows who published what and when. */
+  const [policyByAgent, setPolicyByAgent] = useState<Record<string, AgentPolicy>>(
+    live || !canReadRules ? {} : DEMO_POLICIES,
+  );
+  /** Last API rules per agent, so a publish from here keeps the allowlists the summary does not show. */
+  const [apiRulesByAgent, setApiRulesByAgent] = useState<Record<string, ApiPolicyRules>>({});
+  const [rulesModalAgentId, setRulesModalAgentId] = useState<string | null>(null);
+  const [rulesEditing, setRulesEditing] = useState(false);
+  /** True while the open rules modal is the post-create first-budget step. */
+  const [firstRulesOpen, setFirstRulesOpen] = useState(false);
+  /** Soft nudge when first-rules modal was dismissed without publishing. */
+  const [skippedFirstRulesId, setSkippedFirstRulesId] = useState<string | null>(null);
+  const rulesTriggerRef = useRef<HTMLElement | null>(null);
   const [loading, setLoading] = useState(live);
   const [spend, setSpend] = useState<SpendState | undefined>(
     !canReadPayments ? undefined : live ? { kind: "loading" } : DEMO_SPEND,
@@ -199,7 +228,11 @@ export function AgentsPage({
       try {
         const rows = await api.listPolicies(agent.id);
         if (isStale()) return;
-        setRules((current) => ({ ...current, [agent.id]: rulesStateFrom(mapAgentPolicies(agent, rows)) }));
+        const mapped = mapAgentPolicies(agent, rows);
+        setRules((current) => ({ ...current, [agent.id]: rulesStateFrom(mapped) }));
+        if (mapped) setPolicyByAgent((current) => ({ ...current, [agent.id]: mapped }));
+        const active = rows.find((row) => row.status === "ACTIVE") ?? rows[0];
+        if (active) setApiRulesByAgent((current) => ({ ...current, [agent.id]: active.rules }));
       } catch (error) {
         if (isStale()) return;
         const failure = describeApiError(error, { mode: "loading", subject: "spending rules" });
@@ -244,6 +277,48 @@ export function AgentsPage({
     [api],
   );
 
+  const rulesAgent = rulesModalAgentId ? agents.find((agent) => agent.id === rulesModalAgentId) : undefined;
+  const rulesAgentState = rulesAgent ? rules[rulesAgent.id] : undefined;
+  const loadedPolicy = rulesAgent ? policyByAgent[rulesAgent.id] : undefined;
+  // A reload keeps the modal open on its loading notice instead of closing it under the person.
+  const rulesPolicy = !rulesAgent
+    ? null
+    : loadedPolicy && rulesAgentState
+      ? { ...loadedPolicy, agentName: rulesAgent.name, agentStatus: rulesAgent.status }
+      : buildAgentPolicy(rulesAgent, rulesAgentState?.kind === "loading" ? { kind: "none" } : rulesAgentState);
+  const rulesRowState: RowState | undefined =
+    rulesAgentState?.kind === "loading" || rulesAgentState?.kind === "failed" ? rulesAgentState : undefined;
+  const {
+    modal: rulesModal,
+    closedFeedback: rulesFeedback,
+    resetFeedback: resetRulesFeedback,
+  } = usePolicyModalHost({
+    workspaceId,
+    role,
+    policy: rulesPolicy,
+    state: rulesRowState,
+    basedOn: rulesAgent ? apiRulesByAgent[rulesAgent.id] : null,
+    editing: rulesEditing,
+    firstRules: firstRulesOpen,
+    onEditingChange: setRulesEditing,
+    onClose: () => closeRules(),
+    onPublished: (agentId, version, apiRules) => {
+      const owner = agents.find((agent) => agent.id === agentId);
+      setPolicyByAgent((current) => {
+        const previous = current[agentId] ?? (owner ? buildAgentPolicy(owner, { kind: "none" }) : null);
+        return previous ? { ...current, [agentId]: withPublishedVersion([previous], agentId, version)[0] } : current;
+      });
+      setRules((current) => ({
+        ...current,
+        [agentId]: { kind: "set", version: version.version, rules: version.rules },
+      }));
+      if (apiRules) setApiRulesByAgent((current) => ({ ...current, [agentId]: apiRules }));
+      setFirstRulesOpen(false);
+      setSkippedFirstRulesId((current) => (current === agentId ? null : current));
+    },
+    onRetry: (agentId) => retryRules(agentId),
+  });
+
   useEffect(() => {
     if (!live) return;
     runRef.current += 1;
@@ -262,6 +337,9 @@ export function AgentsPage({
         // The list appears at once; each row's rules stream in after it.
         const wanted = canReadRules ? rows.filter((row) => row.status !== "REVOKED") : [];
         setRules(Object.fromEntries(wanted.map((row) => [row.id, { kind: "loading" as const }])));
+        setPolicyByAgent({});
+        setApiRulesByAgent({});
+        resetRulesFeedback();
         if (canReadPayments) void loadSpend(rows, isStale);
         if (canReadApprovals) void loadWaiting(isStale);
         await mapWithConcurrency(wanted, RULES_CONCURRENCY, (row) => loadRules(row, isStale));
@@ -287,13 +365,29 @@ export function AgentsPage({
     loadRules,
     loadSpend,
     loadWaiting,
+    resetRulesFeedback,
   ]);
+
+  // Give focus back to what opened the modal; if it has gone (the post-create notice), the list takes it.
+  useEffect(() => {
+    const trigger = rulesTriggerRef.current;
+    if (rulesModalAgentId !== null || !trigger) return;
+    rulesTriggerRef.current = null;
+    if (trigger.isConnected) trigger.focus();
+    else listRef.current?.focus({ preventScroll: true });
+  }, [rulesModalAgentId]);
 
   useEffect(() => {
     if (!justCreatedId) return;
     const timer = setTimeout(() => setJustCreatedId(null), NEW_AGENT_CUE_MS);
     return () => clearTimeout(timer);
   }, [justCreatedId]);
+
+  useEffect(() => {
+    if (rulesFeedback?.tone !== "success") return;
+    const timer = setTimeout(() => resetRulesFeedback(), RULES_SUCCESS_DISMISS_MS);
+    return () => clearTimeout(timer);
+  }, [rulesFeedback, resetRulesFeedback]);
 
   // State leads and the address follows. Depending on searchParams also repairs the address after
   // a link back to plain /agents lands on a page that is already showing something else.
@@ -308,6 +402,33 @@ export function AgentsPage({
     const row = agentRowsRef.current.get(agentId);
     const run = runRef.current;
     if (row) void loadRules(row, () => runRef.current !== run);
+  };
+
+  const openRules = (
+    agentId: string,
+    trigger: HTMLElement,
+    options?: { edit?: boolean; firstRules?: boolean },
+  ) => {
+    rulesTriggerRef.current = trigger;
+    lifecycle.clearFeedback();
+    // Drop a prior agent's closed publish notice so it cannot resurface after this modal closes.
+    resetRulesFeedback();
+    setSkippedFirstRulesId((current) => (current === agentId ? null : current));
+    setFirstRulesOpen(Boolean(options?.firstRules));
+    setRulesEditing(Boolean(options?.edit ?? options?.firstRules));
+    setRulesModalAgentId(agentId);
+  };
+
+  const closeRules = () => {
+    const closingId = rulesModalAgentId;
+    const wasFirst = firstRulesOpen;
+    const stillMissing = closingId ? rules[closingId]?.kind === "none" : false;
+    setRulesEditing(false);
+    setRulesModalAgentId(null);
+    setFirstRulesOpen(false);
+    if (wasFirst && closingId && stillMissing && canWriteRules) {
+      setSkippedFirstRulesId(closingId);
+    }
   };
 
   const retrySpend = () => {
@@ -338,17 +459,28 @@ export function AgentsPage({
     [agents, incidents],
   );
   const repeatedNames = useMemo(() => shortIds(agents), [agents]);
+  const attentionContext = useMemo(
+    () => ({ waiting: approvalsWaiting, spend }),
+    [approvalsWaiting, spend],
+  );
   // The order is worked out again only for these reasons, so pausing a card does not move it.
-  const orderKey = JSON.stringify([query, orderStamp, incidentsLoad.status === "ready", agents.map((agent) => agent.id)]);
+  const orderKey = JSON.stringify([
+    query,
+    orderStamp,
+    incidentsLoad.status === "ready",
+    agents.map((agent) => agent.id),
+    approvalsWaiting?.kind,
+    spend?.kind,
+  ]);
   const [order, setOrder] = useState<{ key: string; ids: string[] }>({ key: "", ids: [] });
   if (order.key !== orderKey) {
-    const all = listAgents(agents, { ...DEFAULT_QUERY, sort: query.sort }, rules, frozenIds);
+    const all = listAgents(agents, { ...DEFAULT_QUERY, sort: query.sort }, rules, frozenIds, attentionContext);
     setOrder({ key: orderKey, ids: all.map((agent) => agent.id) });
   }
   const networks = useMemo(() => networksOf(agents), [agents]);
   const unknownNetwork = !loading && agents.length > 0 && staleNetwork(query.network, networks);
   if (unknownNetwork) setQuery((current) => ({ ...current, network: "ALL" }));
-  const matches = holdOrder(listAgents(agents, query, rules, frozenIds), order.ids, pinnedId);
+  const matches = holdOrder(listAgents(agents, query, rules, frozenIds, attentionContext), order.ids, pinnedId);
   const paged = paginate(matches, page, PAGE_SIZE);
   // The "needs rules" filter cannot be judged until every agent's rules have answered.
   const awaitingRules = query.needsRules && Object.values(rules).some((state) => state.kind === "loading");
@@ -374,11 +506,25 @@ export function AgentsPage({
         frozen: frozenIds,
         freezeUnknown: incidentsLoad.status === "failed",
         stopped: activeWorkspaceIncident(incidents) !== null,
+        waiting: approvalsWaiting,
       });
+  const attention = useMemo(
+    () =>
+      loading
+        ? []
+        : attentionFor(agents, {
+            frozen: frozenIds,
+            rules,
+            waiting: approvalsWaiting,
+            spend,
+          }),
+    [loading, agents, frozenIds, rules, approvalsWaiting, spend],
+  );
 
   // With no agents the form is the whole point of the page, so it opens by itself and cannot be dismissed.
   const emptyFleet = !loading && !loadFailure && agents.length === 0;
-  const formOpen = creating || emptyFleet;
+  const inlineCreate = canWrite && emptyFleet;
+  const modalCreate = canWrite && creating && !emptyFleet;
   const closeForm = () => {
     setCreating(false);
     setName("");
@@ -387,8 +533,10 @@ export function AgentsPage({
     newButtonRef.current?.focus();
   };
 
-  /** After creating, show the default view with the new agent first, and say what to do next. */
+  /** After creating, pin the agent and chain into first-rules when the role can write policies. */
   const finishCreate = (created: Agent) => {
+    resetRulesFeedback();
+    setSkippedFirstRulesId(null);
     setAgents((current) => [created, ...current]);
     setRules((current) => (canReadRules ? { ...current, [created.id]: { kind: "none" } } : current));
     setCreating(false);
@@ -397,12 +545,22 @@ export function AgentsPage({
     setPage(1);
     setJustCreatedId(created.id);
     setPinnedId(created.id);
-    setAnnouncement(`${created.name} created. Next: set its spending rules.`);
+    if (canWriteRules) {
+      setAnnouncement(`${created.name} created. Set its first spending rules.`);
+      // Wait for the create dialog to unmount before opening first-rules (one modal at a time).
+      window.setTimeout(() => {
+        const trigger = newButtonRef.current ?? listRef.current;
+        if (trigger) openRules(created.id, trigger, { edit: true, firstRules: true });
+      }, 0);
+    } else {
+      setAnnouncement(`${created.name} created.`);
+    }
   };
 
   const onCreate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     lifecycle.clearFeedback();
+    resetRulesFeedback();
     const trimmed = name.trim();
     // The panel already blocks these, but Enter or a stale list can still get here, so check again.
     const check = validateAgentName(
@@ -472,9 +630,37 @@ export function AgentsPage({
     arrived: pinnedId === agent.id,
     shortId: repeatedNames.get(agent.id),
     waiting: pendingFor(approvalsWaiting, agent.id),
-    onSetStatus: (status: AgentStatus) => void lifecycle.setStatus(agent, status),
+    onSetStatus: (status: AgentStatus) => {
+      resetRulesFeedback();
+      void lifecycle.setStatus(agent, status);
+    },
     onRetryRules: () => retryRules(agent.id),
+    onOpenRules: canReadRules ? openRules : undefined,
   });
+
+  const createdAgent = justCreatedId ? agents.find((agent) => agent.id === justCreatedId) : undefined;
+  const skippedFirstRulesAgent = skippedFirstRulesId
+    ? agents.find((agent) => agent.id === skippedFirstRulesId)
+    : undefined;
+  /** Sticky create notice only when the role cannot write rules (writers get the chained modal). */
+  const showCreateRulesNotice =
+    Boolean(createdAgent) && !canWriteRules && !firstRulesOpen && rulesModalAgentId !== createdAgent?.id;
+  const onNameEdit = (value: string) => {
+    setName(value);
+    // Typing means the earlier failure no longer describes what is in the field.
+    setCreateError(null);
+    setNameError(null);
+  };
+  const createFields = {
+    name,
+    onNameChange: onNameEdit,
+    onSubmit: onCreate,
+    creating: creatingBusy,
+    disabled: loading,
+    existingNames: agents.map((agent) => agent.name),
+    fieldError: nameError,
+    submitError: createError,
+  };
 
   return (
     <section className="space-y-5">
@@ -485,6 +671,25 @@ export function AgentsPage({
           <>
             An <Term id="agent" /> can ask to pay only while active, and only inside its spending rules.
           </>
+        }
+        next={
+          summary ? (
+            <>
+              <strong className="font-semibold">{summary.headline}</strong> {summary.detail}
+              {summary.attentionHint && attention.length > 0 ? (
+                <>
+                  {" "}
+                  <button
+                    type="button"
+                    onClick={scrollToAttention}
+                    className="font-semibold text-brand-indigo underline underline-offset-4"
+                  >
+                    Show who
+                  </button>
+                </>
+              ) : null}
+            </>
+          ) : undefined
         }
         actions={
           <>
@@ -504,16 +709,10 @@ export function AgentsPage({
                 ref={newButtonRef}
                 aria-expanded={creating}
                 aria-controls="new-agent-form"
-                variant={creating ? "secondary" : "primary"}
-                onClick={() => {
-                  if (creating) {
-                    closeForm();
-                    return;
-                  }
-                  setCreating(true);
-                }}
+                variant="primary"
+                onClick={() => setCreating(true)}
               >
-                {creating ? "Close" : "+ New agent"}
+                <AgentAction icon={AgentIcons.add} label="New agent" />
               </Button>
             ) : null}
           </>
@@ -526,25 +725,8 @@ export function AgentsPage({
 
       {showGuide ? <HowItWorks id="how-agents-work" /> : null}
 
-      {canWrite && formOpen ? (
-        <NewAgentPanel
-          name={name}
-          onNameChange={(value) => {
-            setName(value);
-            // Typing means the earlier failure no longer describes what is in the field.
-            setCreateError(null);
-            setNameError(null);
-          }}
-          onSubmit={onCreate}
-          onCancel={emptyFleet ? undefined : closeForm}
-          creating={creatingBusy}
-          disabled={loading}
-          existingNames={agents.map((agent) => agent.name)}
-          fieldError={nameError}
-          submitError={createError}
-          autoFocus={!emptyFleet}
-        />
-      ) : null}
+      {inlineCreate ? <NewAgentPanel {...createFields} autoFocus={false} /> : null}
+      {modalCreate ? <NewAgentModal {...createFields} onClose={closeForm} /> : null}
 
       {!canWrite || !canLifecycle ? (
         <Notice tone="info">
@@ -581,6 +763,25 @@ export function AgentsPage({
         </Notice>
       ) : null}
 
+      {hasList && attention.length > 0 ? (
+        <AttentionSpotlight
+          items={attention}
+          canLifecycle={canLifecycle}
+          canWriteRules={canWriteRules}
+          canDecide={canDecide}
+          busyId={lifecycle.busyId}
+          onResume={(agentId: string) => {
+            const target = agents.find((agent) => agent.id === agentId);
+            if (target) void lifecycle.setStatus(target, "ACTIVE");
+          }}
+          onShowRest={() => {
+            // Keep the full fleet visible; only reset filters and sort like the spotlight.
+            updateQuery({ ...DEFAULT_QUERY, sort: "attention" });
+            listRef.current?.scrollIntoView({ block: "start" });
+          }}
+        />
+      ) : null}
+
       {hasList ? (
         <AgentToolbar
           query={query}
@@ -593,15 +794,6 @@ export function AgentsPage({
           onClear={clearFilters}
           view={view}
           onViewChange={setView}
-          summary={
-            summary ? (
-              <AgentOverview
-                summary={summary}
-                showingMissing={query.needsRules}
-                onShowMissing={() => updateQuery({ ...DEFAULT_QUERY, sort: query.sort, needsRules: true })}
-              />
-            ) : null
-          }
         />
       ) : null}
 
@@ -660,12 +852,58 @@ export function AgentsPage({
 
       {/* Pinned to the bottom so the result of a row action is seen wherever the list is scrolled. */}
       <div className="pointer-events-none fixed inset-x-4 bottom-4 z-40 flex justify-center">
-        {lifecycle.feedback ? (
+        {rulesFeedback ? (
+          <Notice tone={rulesFeedback.tone} className="pointer-events-auto max-w-lg shadow-[var(--shadow-raise-2)]">
+            {rulesFeedback.text}
+          </Notice>
+        ) : skippedFirstRulesAgent && rules[skippedFirstRulesAgent.id]?.kind === "none" ? (
+          <Notice tone="warning" className="pointer-events-auto max-w-lg shadow-[var(--shadow-raise-2)]">
+            <p>
+              <strong className="font-semibold">{skippedFirstRulesAgent.name}</strong> has no budget yet — nothing it
+              asks for can settle.
+            </p>
+            {canWriteRules ? (
+              <Button
+                variant="secondary"
+                className="mt-2 !border-brand-indigo/30"
+                onClick={(event) =>
+                  openRules(skippedFirstRulesAgent.id, event.currentTarget, { edit: true, firstRules: true })
+                }
+              >
+                <AgentAction icon={AgentIcons.rules} label="Rules" />
+              </Button>
+            ) : null}
+          </Notice>
+        ) : showCreateRulesNotice && createdAgent ? (
+          <Notice tone="success" className="pointer-events-auto max-w-lg shadow-[var(--shadow-raise-2)]">
+            <p>
+              <strong className="font-semibold">{createdAgent.name}</strong> created
+              {canWriteRules ? ". Next: set its spending rules." : "."}
+            </p>
+            {canWriteRules && rules[createdAgent.id] ? (
+              <Button
+                variant="secondary"
+                className="mt-2 !border-brand-indigo/30"
+                onClick={(event) =>
+                  openRules(createdAgent.id, event.currentTarget, { edit: true, firstRules: true })
+                }
+              >
+                <AgentAction icon={AgentIcons.rules} label="Rules" />
+              </Button>
+            ) : canWriteRules ? (
+              <ButtonLink href={rulesHref(createdAgent.id)} variant="secondary" className="mt-2 !border-brand-indigo/30">
+                <AgentAction icon={AgentIcons.rules} label="Rules" />
+              </ButtonLink>
+            ) : null}
+          </Notice>
+        ) : lifecycle.feedback ? (
           <Notice tone={lifecycle.feedback.tone} className="pointer-events-auto max-w-lg shadow-[var(--shadow-raise-2)]">
             {lifecycle.feedback.text}
           </Notice>
         ) : null}
       </div>
+
+      {rulesModal}
     </section>
   );
 }

@@ -1,12 +1,10 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import {
   Button,
-  CategoryIcon,
   ClearFilters,
   FilterChips,
-  ListIcon,
   MenuSelect,
   NetworkIcon,
   SearchBox,
@@ -15,14 +13,23 @@ import {
   ToggleChip,
   ViewSwitch,
 } from "@/components/ui";
+import { AgentIcons } from "./AgentAction";
 import { SORT_OPTIONS, activeFilters, type ListingQuery } from "./agentListing";
 import type { AgentView } from "./agentView";
 import { STATUS_LABEL } from "./statusStyles";
 import type { AgentStatus } from "./types";
 
 const VIEWS = [
-  { value: "cards", label: "Cards", icon: <CategoryIcon /> },
-  { value: "list", label: "List", icon: <ListIcon /> },
+  {
+    value: "cards",
+    label: "Cards",
+    icon: <AgentIcons.cards aria-hidden="true" className="size-4" strokeWidth={1.8} />,
+  },
+  {
+    value: "list",
+    label: "List",
+    icon: <AgentIcons.list aria-hidden="true" className="size-4" strokeWidth={1.8} />,
+  },
 ] as const;
 
 const STATUS_FILTERS: readonly (AgentStatus | "ALL")[] = ["ALL", "ACTIVE", "PAUSED", "REVOKED"];
@@ -41,13 +48,11 @@ type Props = {
   onClear: () => void;
   view: AgentView;
   onViewChange: (view: AgentView) => void;
-  /** The one-line summary, when something needs attention. */
-  summary?: ReactNode;
 };
 
 /**
  * Search, sort, filters and layout for the agent list. Controlled: the page owns the state.
- * On a phone everything except search and the summary sits behind "Filters".
+ * On a phone everything except search sits behind "Filters".
  */
 export function AgentToolbar({
   query,
@@ -60,7 +65,6 @@ export function AgentToolbar({
   onClear,
   view,
   onViewChange,
-  summary,
 }: Props) {
   const [open, setOpen] = useState(false);
   const applied = activeFilters(query);
@@ -90,7 +94,6 @@ export function AgentToolbar({
 
         <div
           id="agent-filters"
-          // The basis sends the chips to their own line rather than squeezing them beside the search box.
           className={`min-w-0 flex-wrap items-center gap-x-3 gap-y-2 md:flex-1 md:basis-[34rem] ${folded}`}
         >
           <FilterChips
@@ -110,15 +113,11 @@ export function AgentToolbar({
           ) : null}
           {narrowed ? <ClearFilters onClick={onClear} /> : null}
         </div>
-      </div>
 
-      <div
-        className={`w-full flex-col gap-3 md:flex md:flex-row md:flex-wrap md:items-center ${
-          summary || open ? "flex" : "hidden"
-        }`}
-      >
-        {summary}
-        <div id="agent-view-controls" className={`flex-col gap-3 md:ml-auto md:flex-row md:items-center ${folded}`}>
+        <div
+          id="agent-view-controls"
+          className={`w-full flex-col gap-3 md:ml-auto md:w-auto md:flex-row md:items-center ${folded}`}
+        >
           <div className={`grid gap-3 md:flex ${networks.length > 1 ? "grid-cols-2" : ""}`}>
             {networks.length > 1 ? (
               <MenuSelect

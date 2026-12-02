@@ -17,6 +17,19 @@
   --brand-cyan: #a4e8f6;
   --brand-periwinkle: #b3c6fb;
   --brand-lilac-soft: #ece5ff;
+  /*
+   * Fill vs text: solid controls use --brand-fill / --brand-on-fill so dark mode can lighten
+   * text indigo without turning primary buttons into pale-on-pale.
+   */
+  --brand-fill: #192b78;
+  --brand-fill-hover: #30449a;
+  --brand-on-fill: #ffffff;
+  --surface: #ffffff;
+  --surface-hover: #eef2ff;
+  --field-border: #8390bd;
+  /* Text on dark washes (stage, rail). Same as ink in light; distinct in dark. */
+  --ink-on-dark: #eef2ff;
+  --muted-on-dark: #b0bddc;
   /* Console backdrop: the concept's periwinkle-to-lilac field, lightened so text stays AA. */
   --opal-wash: linear-gradient(
     165deg,
@@ -37,12 +50,14 @@
   --warn: #c48a12;
   --warn-soft: #fff1bf;
   --warn-ink: #644b17;
+  --warn-on-fill: #ffffff;
   --bad: #d93f45;
   --bad-soft: #ffe5e0;
   --bad-ink: #8c1f2b;
   /* Solid action buttons: approve (deep teal-green) and destructive. Text on them is white, so both stay AA. */
   --approve: #127562;
   --approve-hover: #0e6352;
+  --approve-on-fill: #ffffff;
   --danger-solid: #b3283a;
   --display: var(--font-display), "Segoe UI", sans-serif;
   --body: var(--font-body), "Segoe UI", sans-serif;
@@ -65,6 +80,11 @@
   --color-brand-cyan: var(--brand-cyan);
   --color-brand-periwinkle: var(--brand-periwinkle);
   --color-brand-lilac-soft: var(--brand-lilac-soft);
+  --color-brand-fill: var(--brand-fill);
+  --color-brand-fill-hover: var(--brand-fill-hover);
+  --color-brand-on-fill: var(--brand-on-fill);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
   --color-ok-ink: var(--ok-ink);
@@ -178,8 +198,8 @@
   }
 
   ::selection {
-    background: var(--brand-indigo);
-    color: #f7f9fc;
+    background: var(--brand-fill);
+    color: var(--brand-on-fill);
   }
 
   :focus-visible {
@@ -222,7 +242,7 @@
   border: 1px solid color-mix(in srgb, var(--brand-indigo) 18%, transparent);
   border-bottom-width: 2px;
   border-radius: 0.4rem;
-  background: #fff;
+  background: var(--surface);
   font: 600 0.7rem/1 var(--font-sans, inherit);
   color: var(--brand-indigo);
 }
@@ -444,6 +464,34 @@
   }
 }
 
+/* Console modal (components/ui/Modal): centered panel eases in while the backdrop fades. */
+@keyframes ui-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ui-modal-backdrop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ui-modal[open] {
+    animation: ui-modal-in 0.28s var(--ease) both;
+  }
+  .ui-modal[open]::backdrop {
+    animation: ui-modal-backdrop 0.28s var(--ease) both;
+  }
+}
+
 /* ---------- Browser surfaces ---------- */
 @layer base {
   html {
@@ -510,4 +558,279 @@
 .term-tip strong { color: #fff; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
   .term-tip { transition: none; }
+}
+
+/*
+ * Appearance: light is the product default. Dark remaps brand tokens so utilities
+ * (`text-brand-indigo`, `bg-brand-pearl`, `.glass`) follow without per-page rewrites.
+ * Preference lives in localStorage (`aegora.theme`); `data-theme` is set on <html>.
+ */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  /*
+   * True dark opal: layered indigo night, not white cards and not flat black.
+   * White appears only as 1px rims / highlights. Copy is pearl on elevated surfaces.
+   */
+  --ink: #eef2ff;
+  --brand-indigo: #e4e9ff;
+  --brand-indigo-hover: #f5f7ff;
+  --brand-muted: #aeb9db;
+  --brand-pearl: #0c1224;
+  --brand-ice: #1a2342;
+  --brand-lilac: #cbb6f6;
+  --brand-cyan: #7ecadb;
+  --brand-periwinkle: #9aadf0;
+  --brand-lilac-soft: #2a2448;
+  --brand-fill: #c9d2ff;
+  --brand-fill-hover: #dde4ff;
+  --brand-on-fill: #10162c;
+  --surface: #171f3a;
+  --surface-hover: #1f2948;
+  --field-border: #4a5888;
+  --ink-on-dark: #eef2ff;
+  --muted-on-dark: #aeb9db;
+  --opal-wash: linear-gradient(
+    165deg,
+    #0c1224 0%,
+    #121a34 28%,
+    #182040 58%,
+    #10182e 82%,
+    #0c1224 100%
+  );
+  --ok: #3dba9a;
+  --ok-soft: #14352e;
+  --ok-ink: #b8f0de;
+  --warn: #e0b04a;
+  --warn-soft: #3a2f14;
+  --warn-ink: #ffe7a8;
+  --warn-on-fill: #1a1408;
+  --bad: #ef6d72;
+  --bad-soft: #3a1a1e;
+  --bad-ink: #ffc4c0;
+  --approve: #3dba9a;
+  --approve-hover: #4ec9a8;
+  --approve-on-fill: #0a1f1a;
+  --danger-solid: #ef6d72;
+  --ink-deep: #070b18;
+  --ink-deep-2: #141c3a;
+  --opal-edge: linear-gradient(135deg, #7ecadb 0%, #cbb6f6 50%, #9aadf0 100%);
+  --shadow-raise-1:
+    inset 0 1px 0 #ffffff18, 0 1px 2px #00000066, 0 12px 28px -10px #00000088;
+  --shadow-raise-2:
+    inset 0 1px 0 #ffffff22, 0 2px 4px #00000070, 0 18px 40px -12px #00000090;
+  --shadow-raise-3:
+    inset 0 1px 0 #ffffff28, 0 4px 10px #00000075, 0 28px 56px -16px #000000a0;
+  --shadow-raise-ink:
+    inset 0 1px 0 #ffffff14, 0 2px 4px #00000080, 0 22px 44px -14px #000000a8;
+  --shadow-press: inset 0 2px 4px #00000080;
+}
+
+html[data-theme="dark"] body {
+  background: var(--brand-pearl);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .glass,
+html[data-theme="dark"] .glass-strong,
+html[data-theme="dark"] .glass-thin {
+  border-color: #ffffff1a;
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .glass {
+  background: linear-gradient(165deg, #1c2544f2 0%, #171f3af0 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff1a,
+    inset 0 -1px 0 #00000040,
+    0 1px 2px #00000055,
+    0 16px 36px -12px #00000080;
+}
+
+html[data-theme="dark"] .glass-strong {
+  background: linear-gradient(165deg, #222b4ef5 0%, #1a2340f2 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff22,
+    inset 0 -1px 0 #00000050,
+    0 2px 4px #00000060,
+    0 28px 60px -16px #00000090;
+}
+
+html[data-theme="dark"] .glass-thin {
+  background: #1a2340cc;
+  box-shadow:
+    inset 0 1px 0 #ffffff14,
+    0 8px 22px -12px #00000070;
+}
+
+html[data-theme="dark"] .glass-float {
+  background: linear-gradient(145deg, #1e2748d0 0%, #171f3aa8 100%);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html[data-theme="dark"] .glass-float {
+    background: #1a2340f0;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html[data-theme="dark"] .glass-float {
+    background: #1a2340f5;
+  }
+}
+
+/* Theme toggle chrome */
+.theme-toggle-segmented {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--brand-ice);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.theme-toggle-segment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--brand-indigo);
+  font-size: 0.875rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.theme-toggle-segment[data-active] {
+  background: var(--brand-fill);
+  color: var(--brand-on-fill);
+}
+
+.theme-toggle-segment:focus-visible {
+  outline: 2px solid var(--brand-indigo);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .theme-toggle-segment:not([data-active]):hover {
+    background: color-mix(in srgb, var(--brand-pearl) 70%, transparent);
+  }
+}
+
+.theme-toggle-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--brand-indigo) 18%, transparent);
+  background: color-mix(in srgb, var(--brand-pearl) 70%, #ffffff);
+  color: var(--brand-indigo);
+  cursor: pointer;
+}
+
+.theme-toggle-icon:focus-visible {
+  outline: 2px solid var(--brand-indigo);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .theme-toggle-icon:hover {
+    background: var(--brand-ice);
+  }
+}
+
+html[data-theme="dark"] .theme-toggle-icon {
+  background: var(--surface);
+  border-color: #ffffff22;
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .theme-toggle-segmented {
+  background: #121a32;
+  box-shadow: inset 0 0 0 1px #ffffff14;
+}
+
+/* Shared control contrast: fields, solid fills, and leftover white chips. */
+.ui-button--primary,
+.ui-button--approve,
+.ui-button--dangerSolid {
+  color: var(--brand-on-fill);
+}
+
+.ui-button--primary {
+  background: var(--brand-fill);
+}
+
+.ui-button--primary:hover {
+  background: var(--brand-fill-hover);
+}
+
+.ui-button--approve {
+  color: var(--approve-on-fill);
+}
+
+.ui-button--secondary {
+  background: var(--surface);
+  color: var(--brand-indigo);
+  box-shadow: 0 1px 2px #192b7814;
+}
+
+.ui-button--secondary:hover {
+  background: var(--surface-hover);
+}
+
+.ui-button--ghost:hover {
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+.ui-field {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--field-border);
+}
+
+.ui-field::placeholder {
+  color: var(--brand-muted);
+}
+
+html[data-theme="dark"] .ui-modal,
+html[data-theme="dark"] .ui-drawer {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .ui-on-fill,
+html[data-theme="dark"] .ui-selected-fill {
+  background: var(--brand-fill);
+  color: var(--brand-on-fill);
+}
+
+html[data-theme="dark"] .divide-ink\/10,
+html[data-theme="dark"] .border-ink\/5,
+html[data-theme="dark"] .border-ink\/10 {
+  border-color: #ffffff1a;
+}
+
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .bg-white\/60,
+html[data-theme="dark"] .bg-white\/70,
+html[data-theme="dark"] .bg-white\/80,
+html[data-theme="dark"] .hover\:bg-white\/70:hover,
+html[data-theme="dark"] .md\:hover\:\!bg-white:hover {
+  background-color: var(--surface);
+}
+
+html[data-theme="dark"] .hover\:bg-\[\#eef2ff\]:hover {
+  background-color: var(--surface-hover);
+}
+
+html[data-theme="dark"] .text-\[\#2f3f78\] {
+  color: var(--ink);
 }

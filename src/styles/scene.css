@@ -106,11 +106,16 @@
     }
 
     .scene-pearl[data-drift="a"] {
-      animation: scenePearlDrift 7s ease-in-out infinite;
+      animation: scenePearlDrift 6.2s ease-in-out infinite;
     }
 
     .scene-pearl[data-drift="b"] {
-      animation: scenePearlDrift 9s ease-in-out infinite reverse;
+      animation: scenePearlDrift 8.4s ease-in-out infinite reverse;
+    }
+
+    .scene-pearl[data-drift="c"] {
+      animation: scenePearlDrift 10s ease-in-out infinite;
+      animation-delay: -2.5s;
     }
 
     .scene-ring {
@@ -129,7 +134,7 @@
 
     @keyframes scenePearlDrift {
       50% {
-        transform: translateY(-18px);
+        transform: translateY(-26px) translateX(4px);
       }
     }
 

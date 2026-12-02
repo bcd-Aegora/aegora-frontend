@@ -6,6 +6,7 @@ export { DecisionBadge } from "./DecisionBadge";
 export { DecisionLine } from "./DecisionLine";
 export { EmptyState } from "./EmptyState";
 export { Drawer } from "./Drawer";
+export { Modal } from "./Modal";
 export { Facts } from "./Facts";
 export { Field } from "./Field";
 export { FigureStrip } from "./FigureStrip";

@@ -8,6 +8,7 @@ import {
   type CSSProperties,
 } from "react";
 import { BrandWordmark } from "@/components/brand/BrandWordmark";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Button } from "@/components/ui/Button";
 import { ApiClient } from "@/lib/api/client";
 import { signOutAction } from "@/lib/auth/actions";
@@ -16,6 +17,7 @@ import {
   displayNameFromEmail,
   initialsFromEmail,
 } from "@/lib/auth/role-theme";
+import type { ApiWorkspaceSummary } from "@/lib/api/types";
 import type { Session } from "@/lib/auth/types";
 import { IncidentBar } from "@/features/incidents/IncidentBar";
 import { ApprovalsSync } from "@/features/approvals/ApprovalsSync";
@@ -23,7 +25,9 @@ import { IncidentsSync } from "@/features/incidents/IncidentsSync";
 import { StopPaymentsControl } from "@/features/incidents/StopPaymentsControl";
 import { CommandPalette } from "./CommandPalette";
 import { ConsoleNav } from "./ConsoleNav";
+import { ConsoleTour } from "./ConsoleTour";
 import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
+import { WorkspaceMenu } from "./WorkspaceMenu";
 
 const RAIL_STORAGE_KEY = "aegora.console.rail";
 
@@ -77,15 +81,16 @@ function getRailServerSnapshot() {
 
 type Props = {
   session: Session;
+  workspaces: ApiWorkspaceSummary[];
   children: React.ReactNode;
 };
 
 /**
  * Console chrome tuned to landing craft: pearl opal ground, indigo ink, quiet role accents.
- * Username lives in the sidebar. Header keeps workspace + tools only, so on a phone (no sidebar)
- * the signed-in address is shown in the role menu.
+ * Account identity + Sign out live in the rail footer. Header keeps workspace + tools;
+ * on phones (rail hidden) Sign out stays in the topbar.
  */
-export function ConsoleShell({ session, children }: Props) {
+export function ConsoleShell({ session, workspaces, children }: Props) {
   const live = new ApiClient().isConfigured();
   const theme = ROLE_THEME[session.role];
   const userName = displayNameFromEmail(session.email);
@@ -178,7 +183,7 @@ export function ConsoleShell({ session, children }: Props) {
             </span>
           </button>
 
-          <div id="console-rail-nav" className="console-rail-scroll">
+          <div id="console-rail-nav" className="console-rail-scroll" data-tour="nav">
             <ConsoleNav variant="rail" role={session.role} collapsed={collapsed} />
           </div>
 
@@ -195,6 +200,18 @@ export function ConsoleShell({ session, children }: Props) {
                 </span>
               </p>
             </div>
+
+            <form action={signOutAction} className="console-rail-signout-form">
+              <button
+                type="submit"
+                className="console-rail-signout"
+                title="Sign out"
+                aria-label="Sign out"
+              >
+                <SignOutIcon />
+                <span className="console-rail-signout-label">Sign out</span>
+              </button>
+            </form>
 
             <p className="console-rail-netline" title="Base Sepolia · test network">
               <span className="console-rail-net-dot" aria-hidden="true" />
@@ -214,10 +231,18 @@ export function ConsoleShell({ session, children }: Props) {
                 >
                   <BrandWordmark markOnlyOnNarrow />
                 </Link>
-                <div className="hidden min-w-0 leading-tight min-[520px]:block">
-                  <p className="truncate text-sm font-semibold tracking-tight text-brand-indigo">
-                    {session.workspaceName}
-                  </p>
+                <div className="hidden min-w-0 min-[520px]:block" data-tour="workspace">
+                  {session.kind === "oidc" && workspaces.length > 0 ? (
+                    <WorkspaceMenu
+                      currentId={session.workspaceId}
+                      currentName={session.workspaceName}
+                      workspaces={workspaces}
+                    />
+                  ) : (
+                    <p className="truncate text-sm font-semibold tracking-tight text-brand-indigo">
+                      {session.workspaceName}
+                    </p>
+                  )}
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2 max-[399px]:gap-1.5 sm:gap-3">
@@ -226,18 +251,26 @@ export function ConsoleShell({ session, children }: Props) {
                   <DemoRoleSwitcher role={session.role} email={session.email} />
                 ) : null}
                 <CommandPalette role={session.role} />
+                <ThemeToggle variant="icon" className="max-[399px]:!min-w-10" />
                 <span className="console-network-chip hidden items-center gap-1.5 lg:inline-flex">
                   <span className="stage-dot" aria-hidden="true" />
                   Base Sepolia
                 </span>
-                <form action={signOutAction}>
-                  <Button variant="secondary" type="submit" className="min-h-10 px-3.5 max-[399px]:!px-2.5">
-                    Sign out
+                {/* Rail is md+ only; keep Sign out reachable on phones. */}
+                <form action={signOutAction} className="md:hidden">
+                  <Button
+                    variant="secondary"
+                    type="submit"
+                    className="min-h-10 gap-1.5 px-3 max-[399px]:!px-2.5"
+                    aria-label="Sign out"
+                  >
+                    <SignOutIcon />
+                    <span className="max-[399px]:sr-only">Sign out</span>
                   </Button>
                 </form>
               </div>
             </div>
-            <div className="border-t border-ink/5 md:hidden">
+            <div className="border-t border-ink/5 md:hidden" data-tour="nav">
               <ConsoleNav key={`bar-${session.role}`} variant="bar" role={session.role} />
             </div>
           </header>
@@ -245,12 +278,14 @@ export function ConsoleShell({ session, children }: Props) {
           <main
             id="main"
             tabIndex={-1}
-            className="console-main px-4 py-7 outline-none sm:px-6 md:px-8 md:pt-8 md:pb-14"
+            data-tour="main"
+            className="console-main px-4 py-8 outline-none sm:px-6 md:px-9 md:pt-10 md:pb-16"
           >
             <div className="mx-auto w-full max-w-6xl">
               <IncidentsSync workspaceId={session.workspaceId} />
               <ApprovalsSync workspaceId={session.workspaceId} />
               <IncidentBar role={session.role} workspaceId={session.workspaceId} />
+              <ConsoleTour workspaceId={session.workspaceId} />
               {children}
             </div>
           </main>
@@ -276,6 +311,27 @@ function RailToggleIcon({ collapsed }: { collapsed: boolean }) {
       data-collapsed={collapsed}
     >
       <path d="M12 4.5 6.5 10l5.5 5.5" />
+    </svg>
+  );
+}
+
+function SignOutIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <path d="M6.25 3.25H3.75a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h2.5" />
+      <path d="M10.25 10.75 13.25 8l-3-2.75" />
+      <path d="M13 8H6.25" />
     </svg>
   );
 }

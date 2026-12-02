@@ -56,12 +56,12 @@
 .folio {
   position: absolute;
   top: calc(132 * var(--u));
-  font-size: calc(var(--fs-label) * 1.15);
+  font-size: calc(var(--fs-label) * 1.05);
   font-weight: 500;
   letter-spacing: 0.28em;
   text-transform: uppercase;
-  color: rgb(255 255 255 / 0.85);
-  text-shadow: 0 1px 12px rgb(18 31 92 / 0.45);
+  color: rgb(255 255 255 / 0.62);
+  text-shadow: 0 1px 12px rgb(18 31 92 / 0.35);
   opacity: 0;
 }
 
@@ -107,7 +107,7 @@
   width: calc(392 * var(--u));
   display: flex;
   flex-direction: column;
-  gap: calc(28 * var(--u));
+  gap: calc(22 * var(--u));
 }
 
 .lead {
@@ -183,50 +183,6 @@
   .primary:hover .orb {
     transform: translate(2px, -1px) scale(1.06);
   }
-}
-
-/* Decision legend: the three outcomes, each with a label (never colour alone). */
-.chips {
-  display: flex;
-  align-items: center;
-  gap: calc(18 * var(--u));
-  margin: calc(6 * var(--u)) 0 0;
-  padding: calc(16 * var(--u)) 0 0;
-  list-style: none;
-  border-top: 1px solid rgb(255 255 255 / 0.28);
-  opacity: 0;
-}
-
-.chips li {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(9 * var(--u));
-  font-size: var(--fs-label);
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  line-height: 1;
-}
-
-.chips li::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--dot);
-  box-shadow: 0 0 10px var(--dot);
-}
-
-.chips li[data-decision="allow"] {
-  --dot: var(--portal-allow);
-}
-
-.chips li[data-decision="review"] {
-  --dot: var(--portal-review);
-}
-
-.chips li[data-decision="block"] {
-  --dot: var(--portal-block);
 }
 
 /* Scroll cue: tells people the page is a scroll journey and where it goes. */

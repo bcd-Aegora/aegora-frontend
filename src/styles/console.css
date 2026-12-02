@@ -271,6 +271,68 @@
   box-shadow: none;
 }
 
+.console-backdrop .console-rail-signout-form {
+  margin: 0;
+  min-width: 0;
+}
+
+.console-backdrop .console-rail-signout {
+  display: inline-flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.35rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--brand-muted);
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition:
+    background 160ms var(--ease),
+    color 160ms var(--ease),
+    border-color 160ms var(--ease);
+}
+
+.console-backdrop .console-rail-signout:hover {
+  color: var(--brand-indigo);
+  background: color-mix(in srgb, var(--brand-ice) 72%, #fff);
+  border-color: #192b7814;
+}
+
+.console-backdrop .console-rail-signout:focus-visible {
+  outline: 2px solid var(--brand-indigo);
+  outline-offset: 2px;
+}
+
+.console-backdrop .console-rail-signout-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.console-backdrop[data-rail="collapsed"] .console-rail-signout {
+  justify-content: center;
+  width: 2.35rem;
+  margin-inline: auto;
+  padding: 0.4rem;
+}
+
+.console-backdrop[data-rail="collapsed"] .console-rail-signout-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .console-backdrop .console-user-avatar {
   position: relative;
   display: grid;
@@ -1074,5 +1136,87 @@
 .console-backdrop .ui-stat,
 .console-backdrop .console-table-wrap {
   border-color: transparent;
+  box-shadow: var(--shadow-raise-1);
+}
+
+/* Dark appearance: layered indigo night — elevated surfaces, pearl copy, white only as rims. */
+html[data-theme="dark"] .console-backdrop {
+  --console-line: #2c3658;
+  --console-line-soft: #232b48;
+  --console-surface: #171f3a;
+  --console-pearl: #171f3a;
+  --console-pearl-strong: #1c2544;
+  background: var(--opal-wash);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .console-backdrop::before {
+  background:
+    radial-gradient(18rem 14rem at 18% 42%, #ffffff10, transparent 70%),
+    radial-gradient(14rem 12rem at 86% 68%, #cab2f620, transparent 70%);
+}
+
+html[data-theme="dark"] .console-backdrop .console-rail {
+  border-right-color: #ffffff14;
+  background: color-mix(in srgb, var(--brand-pearl) 78%, #000000);
+  box-shadow: inset -1px 0 0 #ffffff0a;
+}
+
+html[data-theme="dark"] .console-backdrop .console-topbar {
+  border-bottom-color: #ffffff12;
+  background: #121a30ee;
+  box-shadow: 0 10px 28px -24px #000000aa;
+}
+
+html[data-theme="dark"] .console-backdrop .console-demo-banner {
+  border-bottom-color: #ffffff10;
+  background: #0e1428;
+  color: var(--brand-muted);
+}
+
+html[data-theme="dark"] .console-backdrop .console-rail-handle:hover,
+html[data-theme="dark"] .console-backdrop .console-user-avatar {
+  background: color-mix(in srgb, var(--role-accent) 22%, #1a2240);
+}
+
+@media (max-width: 767px) {
+  html[data-theme="dark"] .console-backdrop .console-topbar {
+    background: #121a30;
+  }
+}
+
+html[data-theme="dark"] .console-backdrop .console-rail-identity-name,
+html[data-theme="dark"] .console-backdrop .console-rail-identity-role {
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .console-backdrop .console-rail-identity-email,
+html[data-theme="dark"] .console-backdrop .console-rail-netline,
+html[data-theme="dark"] .console-backdrop .console-nav-group-text,
+html[data-theme="dark"] .console-backdrop .console-rail-signout {
+  color: var(--brand-muted);
+}
+
+html[data-theme="dark"] .console-backdrop .console-rail-signout:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  border-color: #ffffff18;
+}
+
+html[data-theme="dark"] .console-backdrop input,
+html[data-theme="dark"] .console-backdrop textarea,
+html[data-theme="dark"] .console-backdrop select,
+html[data-theme="dark"] .console-backdrop .ui-field {
+  color: var(--ink);
+  background: #121a32;
+  border-color: var(--field-border);
+  -webkit-text-fill-color: var(--ink);
+}
+
+html[data-theme="dark"] .console-backdrop .console-table-wrap,
+html[data-theme="dark"] .console-backdrop .ui-stat,
+html[data-theme="dark"] .console-backdrop .ui-empty {
+  background: var(--surface);
+  color: var(--ink);
   box-shadow: var(--shadow-raise-1);
 }

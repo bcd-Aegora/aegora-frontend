@@ -7,6 +7,10 @@ import { DASHBOARD_HREFS, DASHBOARD_NAV, visibleNav } from "./nav";
 const hrefs = (role: Parameters<typeof visibleNav>[0]) => visibleNav(role).map((item) => item.href);
 
 describe("DASHBOARD_NAV", () => {
+  it("labels the /policies route 'Budgets'", () => {
+    assert.equal(DASHBOARD_NAV.find((item) => item.href === "/policies")?.label, "Budgets");
+  });
+
   it("labels the /trust route 'Audit'", () => {
     assert.equal(DASHBOARD_NAV.find((item) => item.href === "/trust")?.label, "Audit");
   });

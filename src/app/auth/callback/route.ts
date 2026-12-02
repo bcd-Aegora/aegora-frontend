@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { isClaimDemoWorkspaceEnabled } from "@/lib/auth/claim-demo-flag";
 import { resolveAuthMode } from "@/lib/auth/mode";
 import { fetchOidcDiscovery, readOidcEnv } from "@/lib/auth/oidc/discovery";
 import { decodeOidcTransit, OIDC_TRANSIT_COOKIE } from "@/lib/auth/oidc/pkce";
@@ -44,6 +45,27 @@ export async function GET(request: Request) {
       refreshToken: tokens.refresh_token,
       meta,
     });
+
+    // Opt-in local smoke only (`AEGORA_CLAIM_DEMO_WORKSPACE=1`): OWNER on ws_demo.
+    // Default off so first-run matches production (empty → create workspace).
+    if (isClaimDemoWorkspaceEnabled()) {
+      const apiBase = (process.env.AEGORA_API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(
+        /\/$/,
+        "",
+      );
+      if (apiBase) {
+        try {
+          await fetch(`${apiBase}/v1/dev/claim-demo-workspace`, {
+            method: "POST",
+            headers: { authorization: `Bearer ${tokens.access_token}` },
+            cache: "no-store",
+            signal: AbortSignal.timeout(8_000),
+          });
+        } catch {
+          // Soft-fail: login still succeeds; empty state / create-workspace handles zero memberships.
+        }
+      }
+    }
 
     return NextResponse.redirect(new URL(transit.next, request.url));
   } catch {

@@ -43,3 +43,36 @@ export function fetchSnippet(body: PreflightBody, workspaceId: string): string {
     "const decision = await response.json();",
   ].join("\n");
 }
+
+/** Local-path install example for `@aegora/agent-sdk` (validate → preflight → settle on ALLOW). */
+export function sdkSnippet(body: PreflightBody, workspaceId: string): string {
+  return [
+    `import {`,
+    `  AegoraClient,`,
+    `  DEMO_DEFAULTS,`,
+    `  newIdempotencyKey,`,
+    `  runGuardedPaymentIntent,`,
+    `  safeForPrompt,`,
+    `} from "@aegora/agent-sdk";`,
+    ``,
+    `const client = new AegoraClient({`,
+    `  baseUrl: process.env.AEGORA_API_URL!,`,
+    `  token: process.env.AEGORA_API_TOKEN!,`,
+    `  workspaceId: "${workspaceId}",`,
+    `});`,
+    ``,
+    `const result = await runGuardedPaymentIntent(client, {`,
+    `  agentId: "${body.agentId}",`,
+    `  providerId: "${body.providerId}",`,
+    `  amountBaseUnits: "${body.amountBaseUnits}",`,
+    `  asset: "${body.asset}",`,
+    `  network: "${body.network}",`,
+    `  category: ${body.category ? `"${body.category}"` : "undefined"},`,
+    `  orderId: ${body.orderId ? `"${body.orderId}"` : "undefined"},`,
+    `  idempotencyKey: newIdempotencyKey(),`,
+    `});`,
+    ``,
+    `// Never paste tokens into an LLM prompt:`,
+    `console.log(safeForPrompt(result.preflight));`,
+  ].join("\n");
+}

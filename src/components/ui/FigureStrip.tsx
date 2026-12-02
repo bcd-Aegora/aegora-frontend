@@ -6,7 +6,7 @@ type Figure = { label: string; value: number | string; detail?: string };
  */
 export function FigureStrip({ items, stacked = false }: { items: readonly Figure[]; stacked?: boolean }) {
   return (
-    <dl className="grid grid-cols-2 gap-y-4 rounded-xl border border-ink/10 bg-white px-2 py-4 sm:grid-cols-4 sm:divide-x sm:divide-ink/10">
+    <dl className="grid grid-cols-2 gap-y-4 rounded-xl border border-ink/10 bg-[var(--surface)] px-2 py-4 sm:grid-cols-4 sm:divide-x sm:divide-ink/10">
       {items.map((item) => {
         const value = (
           <dd className="font-display text-2xl font-bold tracking-tight text-brand-indigo tabular-nums">{item.value}</dd>

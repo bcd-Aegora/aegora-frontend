@@ -1,0 +1,45 @@
+# Aegora console (Next.js BFF + UI).
+#
+# Networks:
+#   cindy-edge     public side: your reverse proxy reaches the console here. The backend is NOT on it.
+#   aegora-private private side: only the console and the API share it. The API is never exposed publicly.
+#
+# Build + run:
+#   docker network create aegora-private       # once (cindy-edge already exists for your proxy)
+#   docker compose --env-file .env.production up -d --build
+#
+# The browser only talks to this app. Server-side code proxies /api/aegora/* to the backend over
+# `aegora-private` (AEGORA_API_BASE_URL, alias `aegora-api`, provided by aegora-backend).
+services:
+  frontend:
+    build:
+      context: .
+      args:
+        # Build-time only: a non-empty value switches the console from sample data to the live API.
+        # The browser never calls this URL; the BFF uses AEGORA_API_BASE_URL at runtime.
+        NEXT_PUBLIC_API_BASE_URL: "${NEXT_PUBLIC_API_BASE_URL:?missing — run with: docker compose --env-file .env.production build}"
+        NEXT_PUBLIC_APP_ENV: "${NEXT_PUBLIC_APP_ENV:-production}"
+    image: aegora-frontend:local
+    container_name: aegora-frontend          # stable, project-prefixed
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0                      # listen on all interfaces so other containers/proxies can reach it
+      PORT: 3000
+      AEGORA_API_BASE_URL: "${AEGORA_API_BASE_URL:-http://aegora-api:4000}"
+    networks:
+      edge:
+        aliases: [aegora-frontend]           # avoid service-name collisions on the shared proxy network
+      private: {}
+    # ports: intentionally omitted — the reverse proxy on `cindy-edge` fronts this container.
+    #        For local-only access, use docker-compose.local.yml (publishes 3000).
+
+networks:
+  edge:
+    name: cindy-edge
+    external: true
+  private:
+    name: aegora-private
+    external: true

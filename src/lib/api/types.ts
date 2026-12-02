@@ -45,3 +45,22 @@ export type ApiAuditTimeline = Schemas["AuditTimelineResponseDto"];
 export type ApiIncident = Schemas["IncidentResponseDto"];
 
 export type ApiErrorBody = Schemas["ApiErrorResponseDto"];
+
+/** Slice C membership APIs (hand-typed until the next OpenAPI sync). */
+export type ApiWorkspaceRole = "OWNER" | "ADMIN" | "DEVELOPER" | "REVIEWER";
+
+export type ApiWorkspaceSummary = {
+  id: string;
+  name: string;
+  role: ApiWorkspaceRole;
+};
+
+export type ApiMembership = {
+  id: string;
+  workspaceId: string;
+  userSubject: string | null;
+  email: string | null;
+  role: ApiWorkspaceRole;
+  status: "pending" | "active";
+  createdAt: string;
+};

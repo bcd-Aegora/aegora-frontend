@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { PoliciesPage } from "@/features/policies/PoliciesPage";
 import { getSession } from "@/lib/auth/get-session";
 
-export const metadata: Metadata = { title: "Spending rules — Aegora" };
+export const metadata: Metadata = { title: "Budgets — Aegora" };
 
 export default async function Page() {
   const session = await getSession();

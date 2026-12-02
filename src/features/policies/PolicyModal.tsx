@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button, ButtonLink, Drawer, Notice } from "@/components/ui";
+import { Button, ButtonLink, Modal, Notice } from "@/components/ui";
 import type { ApiPolicyRules } from "@/lib/api/types";
 import { PolicyCard } from "./PolicyCard";
 import type { Draft, DraftErrors } from "./policyDraft";
@@ -9,10 +9,13 @@ import type { RowState } from "./policyListing";
 import { PublishPolicyForm } from "./PublishPolicyForm";
 import type { AgentPolicy } from "./types";
 
-export type DrawerFeedback = {
+export type ModalFeedback = {
   tone: "success" | "danger" | "info" | "warning";
   text: string;
 } | null;
+
+/** @deprecated Use ModalFeedback. Kept so older imports keep typechecking during the rename. */
+export type DrawerFeedback = ModalFeedback;
 
 type Props = {
   policy: AgentPolicy;
@@ -27,7 +30,9 @@ type Props = {
   draft: Draft;
   errors: DraftErrors;
   dirty: boolean;
-  feedback: DrawerFeedback;
+  feedback: ModalFeedback;
+  /** Just-created agent: frame this as the first budget, not an ordinary edit. */
+  firstRules?: boolean;
   onStartEdit: () => void;
   onCancelEdit: () => void;
   onDraftChange: (draft: Draft) => void;
@@ -46,8 +51,8 @@ function useReveal(value: unknown) {
   return ref;
 }
 
-/** One agent's rules in the shared console Drawer. Mount it per agent (key by agentId) so local state never leaks. */
-export function PolicyDrawer({
+/** One agent's rules in the shared console Modal. Mount it per agent (key by agentId) so local state never leaks. */
+export function PolicyModal({
   policy,
   state,
   canWrite,
@@ -58,6 +63,7 @@ export function PolicyDrawer({
   errors,
   dirty,
   feedback,
+  firstRules = false,
   onStartEdit,
   onCancelEdit,
   onDraftChange,
@@ -86,12 +92,23 @@ export function PolicyDrawer({
   };
 
   return (
-    <Drawer label={`Spending rules for ${policy.agentName}`} width="lg" onRequestClose={requestClose} onClosed={onClose}>
-      <div className="p-4 sm:p-6">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <p className="text-xs font-semibold tracking-wide text-brand-muted uppercase">Spending rules</p>
-          <div className="flex flex-wrap items-center gap-2">
-            {/* The way back for someone who came from an agent to set its rules. */}
+    <Modal
+      label={firstRules ? `Set first spending rules for ${policy.agentName}` : `Spending rules for ${policy.agentName}`}
+      width="lg"
+      onRequestClose={requestClose}
+      onClosed={onClose}
+    >
+      <div className="flex flex-col gap-4 p-5 sm:p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold tracking-wide text-brand-muted uppercase">
+              {firstRules ? "First spending rules" : "Spending rules"}
+            </p>
+            <p className="mt-1 truncate font-display text-lg font-semibold tracking-tight text-ink sm:text-xl">
+              {policy.agentName}
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
             {!editing ? (
               <ButtonLink href={`/agents/${policy.agentId}`} variant="ghost">
                 View agent
@@ -103,9 +120,16 @@ export function PolicyDrawer({
           </div>
         </div>
 
+        {firstRules && editing && !busy ? (
+          <Notice tone="info">
+            <strong className="font-semibold">{policy.agentName}</strong> is created. Set its daily budget and review
+            threshold so it can ask to pay — until then, nothing it requests can settle.
+          </Notice>
+        ) : null}
+
         {confirmingDiscard && editing && !busy ? (
           <div ref={discardRef}>
-            <Notice tone="warning" className="mb-4">
+            <Notice tone="warning">
               <p>You have unsaved changes. Close and discard them?</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button onClick={onClose}>Discard changes</Button>
@@ -119,9 +143,7 @@ export function PolicyDrawer({
 
         {feedback ? (
           <div ref={feedbackRef}>
-            <Notice tone={feedback.tone} className="mb-4">
-              {feedback.text}
-            </Notice>
+            <Notice tone={feedback.tone}>{feedback.text}</Notice>
           </div>
         ) : null}
 
@@ -140,6 +162,7 @@ export function PolicyDrawer({
           <PolicyCard
             policy={policy}
             canWrite={canWrite}
+            hideTitle
             onStartEdit={andDismiss(onStartEdit)}
             form={
               editing ? (
@@ -159,6 +182,6 @@ export function PolicyDrawer({
           />
         )}
       </div>
-    </Drawer>
+    </Modal>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
-import { Button, Field, Notice } from "@/components/ui";
+import { Button, Field, Notice, SelectField } from "@/components/ui";
 import { formatNetwork } from "./networkName";
 import { getRegisterServiceConsequence } from "./consequenceCopy";
 import {
@@ -250,27 +250,20 @@ export function RegisterCatalogPanel({
         </form>
       ) : (
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={reviewService} noValidate>
-          <div className="grid gap-1.5">
-            <label className="text-sm font-semibold" htmlFor="reg-provider">
-              Provider
-            </label>
-            <select
-              id="reg-provider"
-              className="ui-field min-h-11 w-full rounded-xl border border-transparent bg-white/70 px-3.5 text-sm"
-              value={effectiveProviderId}
-              onChange={(e) => setProviderId(e.target.value)}
-              aria-invalid={serviceErrors.providerId ? true : undefined}
-            >
-              {providers.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-            {serviceErrors.providerId ? (
-              <p className="text-xs font-semibold text-bad-ink">{serviceErrors.providerId}</p>
-            ) : null}
-          </div>
+          <SelectField
+            id="reg-provider"
+            label="Provider"
+            appearance="soft"
+            value={effectiveProviderId}
+            onChange={(e) => setProviderId(e.target.value)}
+            error={serviceErrors.providerId}
+          >
+            {providers.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </SelectField>
           <Field
             label="External key"
             value={externalKey}

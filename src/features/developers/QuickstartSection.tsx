@@ -6,9 +6,9 @@ import type { Decision } from "@/lib/domain/decision";
 import type { ApiAgent } from "@/lib/api/types";
 import { CodeBlock } from "./CodeBlock";
 import type { Loaded } from "./loaded";
-import { curlSnippet, fetchSnippet, sampleBody } from "./snippets";
+import { curlSnippet, fetchSnippet, sampleBody, sdkSnippet } from "./snippets";
 
-type SnippetKind = "curl" | "fetch";
+type SnippetKind = "curl" | "fetch" | "sdk";
 
 const DECISIONS: Decision[] = ["ALLOW", "REVIEW", "BLOCK"];
 
@@ -33,7 +33,12 @@ export function QuickstartSection({
   const body = sampleBody(agentId || "YOUR_AGENT_ID");
   const selected =
     agents.status === "ready" ? agents.items.find((agent) => agent.id === agentId) : undefined;
-  const code = kind === "curl" ? curlSnippet(body, workspaceId) : fetchSnippet(body, workspaceId);
+  const code =
+    kind === "curl"
+      ? curlSnippet(body, workspaceId)
+      : kind === "fetch"
+        ? fetchSnippet(body, workspaceId)
+        : sdkSnippet(body, workspaceId);
 
   return (
     <section aria-label="Quickstart" className="space-y-4">
@@ -75,6 +80,7 @@ export function QuickstartSection({
             [
               ["curl", "curl"],
               ["fetch", "fetch"],
+              ["sdk", "SDK"],
             ] as const
           ).map(([value, label]) => {
             const selectedTab = kind === value;
@@ -95,14 +101,30 @@ export function QuickstartSection({
           })}
         </div>
 
-        <CodeBlock label={kind === "curl" ? "curl" : "fetch"} code={code} />
+        <CodeBlock
+          label={kind === "curl" ? "curl" : kind === "fetch" ? "fetch" : "@aegora/agent-sdk"}
+          code={code}
+        />
 
         <p className="max-w-[68ch] text-sm leading-relaxed text-brand-muted">
           Send <code className="font-mono text-xs">AEGORA_API_TOKEN</code> as a Bearer token with{" "}
           <code className="font-mono text-xs">x-workspace-id</code>. Point{" "}
-          <code className="font-mono text-xs">AEGORA_API_URL</code> at your Aegora API. Prefer a
-          wrapper? <code className="font-mono text-xs">@aegora/agent-sdk</code> runs validate →
-          preflight → settle only on ALLOW, and never takes signing keys.
+          <code className="font-mono text-xs">AEGORA_API_URL</code> at your Aegora API.
+          {kind === "sdk" ? (
+            <>
+              {" "}
+              Install from{" "}
+              <code className="font-mono text-xs">aegora-backend/packages/aegora-agent-sdk</code>. The
+              helper settles only on ALLOW and never takes signing keys. Use{" "}
+              <code className="font-mono text-xs">safeForPrompt</code> before any LLM context.
+            </>
+          ) : (
+            <>
+              {" "}
+              Prefer a wrapper? Open the SDK tab for{" "}
+              <code className="font-mono text-xs">@aegora/agent-sdk</code>.
+            </>
+          )}
         </p>
 
         <div>

@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ButtonLink, Card, Meter } from "@/components/ui";
+import { Button, ButtonLink, Card, Meter } from "@/components/ui";
 import type { Tint } from "@/components/ui/monogramTint";
 import { formatUtc, toNumber } from "@/lib/format";
+import { AgentAction, AgentIcons } from "./AgentAction";
 import { AgentEmblem } from "./AgentEmblem";
 import {
   ABOVE_LINK,
@@ -43,7 +44,7 @@ function BigFigure({ value, rest }: { value: string; rest: string }) {
   );
 }
 
-function MissingRules({ agent, canWriteRules, saved, arrived, look }: AgentItemProps & { look: Look }) {
+function MissingRules({ agent, canWriteRules, saved, arrived, look, onOpenRules }: AgentItemProps & { look: Look }) {
   // The amber band already says it when this is the whole story; otherwise the panel carries the colour.
   const panel = look === "needs-rules" ? "" : "rounded-2xl bg-warn-soft px-4 py-3";
   return (
@@ -57,14 +58,23 @@ function MissingRules({ agent, canWriteRules, saved, arrived, look }: AgentItemP
         </p>
         {saved ? null : <p>This demo agent exists only on this page.</p>}
       </div>
-      {canWriteRules && saved ? (
+      {canWriteRules && onOpenRules ? (
+        <Button
+          variant="secondary"
+          className={`${ABOVE_LINK} ${QUIET_ACTION}`}
+          aria-label={`Set spending rules for ${agent.name}`}
+          onClick={(event) => onOpenRules(agent.id, event.currentTarget, { edit: true })}
+        >
+          <AgentAction icon={AgentIcons.rules} label="Rules" />
+        </Button>
+      ) : canWriteRules && saved ? (
         <ButtonLink
           href={rulesHref(agent.id)}
           variant="secondary"
           className={`${ABOVE_LINK} ${QUIET_ACTION}`}
           aria-label={`Set spending rules for ${agent.name}`}
         >
-          Set spending rules
+          <AgentAction icon={AgentIcons.rules} label="Rules" />
         </ButtonLink>
       ) : null}
     </div>
@@ -73,7 +83,7 @@ function MissingRules({ agent, canWriteRules, saved, arrived, look }: AgentItemP
 
 /** The middle of the card: the one thing about this agent's money that matters right now. */
 function Budget(props: AgentItemProps & { look: Look }) {
-  const { agent, rules, spend, onRetryRules, onRetrySpend } = props;
+  const { agent, rules, spend, onRetryRules, onRetrySpend, onOpenRules } = props;
   if (agent.status === "REVOKED") return null;
   if (!rules) return <p className="text-sm text-brand-muted">Open the agent to see its spending rules.</p>;
   if (rules.kind === "loading") {
@@ -145,6 +155,16 @@ function Budget(props: AgentItemProps & { look: Look }) {
           </div>
         ))}
       </dl>
+      {onOpenRules ? (
+        <button
+          type="button"
+          onClick={(event) => onOpenRules(agent.id, event.currentTarget)}
+          aria-label={`View spending rules for ${agent.name}`}
+          className={`${ABOVE_LINK} inline-flex min-h-11 items-center text-sm font-semibold text-brand-indigo underline-offset-4 hover:underline`}
+        >
+          <AgentAction icon={AgentIcons.rules} label="Rules" />
+        </button>
+      ) : null}
     </div>
   );
 }

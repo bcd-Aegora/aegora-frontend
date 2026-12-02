@@ -1,0 +1,7 @@
+# Local override: publish the console on the host.
+#   docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.local.yml up -d --build
+# Note: auth cookies are `Secure` in production; browsers accept them on http://localhost only.
+services:
+  frontend:
+    ports:
+      - "3000:3000"

@@ -20,7 +20,6 @@ import {
 } from "./session";
 import type { Session, SessionRole } from "./types";
 import { validateSignIn, validateSignUp } from "./validation";
-import { clearOidcCookies } from "./oidc/tokens";
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -126,10 +125,9 @@ export async function signUpAction(formData: FormData): Promise<{ error: string 
 }
 
 export async function signOutAction(): Promise<void> {
-  const store = await cookies();
-  store.delete(SESSION_COOKIE);
-  clearOidcCookies(store);
-  redirect("/login?signedOut=1");
+  // Always go through /auth/logout so OIDC mode can clear the IdP SSO session too.
+  // Local-only clears left Auth0 logged in, so Continue silently signed the visitor back in.
+  redirect("/auth/logout");
 }
 
 /** Local Matrix A demo: switch console role + matching backend subject. */

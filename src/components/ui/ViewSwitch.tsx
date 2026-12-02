@@ -24,7 +24,9 @@ export function ViewSwitch<T extends string>({ label, options, value, onChange }
             aria-pressed={selected}
             onClick={() => onChange(option.value)}
             className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition md:min-h-8 md:px-3.5 ${
-              selected ? "bg-brand-indigo text-white" : "text-brand-indigo hover:bg-white/70"
+              selected
+                ? "ui-selected-fill bg-[var(--brand-fill)] text-[var(--brand-on-fill)]"
+                : "text-brand-indigo hover:bg-[color-mix(in_srgb,var(--surface)_70%,transparent)]"
             }`}
           >
             {option.icon}

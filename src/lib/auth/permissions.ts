@@ -17,6 +17,8 @@ export const WorkspacePermissions = {
   PAYMENTS_EXECUTE: "payments:execute",
   PROVIDERS_READ: "providers:read",
   PROVIDERS_WRITE: "providers:write",
+  MEMBERS_READ: "members:read",
+  MEMBERS_WRITE: "members:write",
   /**
    * Open or clear risk incidents (stop all payments, freeze an agent).
    * Frontend mirror only: the backend has not defined this permission yet (spec §8). UX only.
@@ -41,6 +43,8 @@ const ROLE_PERMISSIONS: Record<SessionRole, readonly WorkspacePermission[]> = {
     WorkspacePermissions.PAYMENTS_EXECUTE,
     WorkspacePermissions.PROVIDERS_READ,
     WorkspacePermissions.PROVIDERS_WRITE,
+    WorkspacePermissions.MEMBERS_READ,
+    WorkspacePermissions.MEMBERS_WRITE,
     WorkspacePermissions.INCIDENTS_WRITE,
   ],
   admin: [
@@ -54,6 +58,7 @@ const ROLE_PERMISSIONS: Record<SessionRole, readonly WorkspacePermission[]> = {
     WorkspacePermissions.PAYMENTS_EXECUTE,
     WorkspacePermissions.PROVIDERS_READ,
     WorkspacePermissions.PROVIDERS_WRITE,
+    WorkspacePermissions.MEMBERS_READ,
     WorkspacePermissions.INCIDENTS_WRITE,
   ],
   developer: [
@@ -64,6 +69,7 @@ const ROLE_PERMISSIONS: Record<SessionRole, readonly WorkspacePermission[]> = {
     WorkspacePermissions.PAYMENTS_EXECUTE,
     WorkspacePermissions.PROVIDERS_READ,
     WorkspacePermissions.PROVIDERS_WRITE,
+    WorkspacePermissions.MEMBERS_READ,
   ],
   reviewer: [
     WorkspacePermissions.AGENTS_READ,
@@ -71,6 +77,7 @@ const ROLE_PERMISSIONS: Record<SessionRole, readonly WorkspacePermission[]> = {
     WorkspacePermissions.APPROVALS_READ,
     WorkspacePermissions.PAYMENTS_READ,
     WorkspacePermissions.PROVIDERS_READ,
+    WorkspacePermissions.MEMBERS_READ,
   ],
 };
 

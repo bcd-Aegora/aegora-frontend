@@ -216,8 +216,7 @@ export function PortalStoryPage({ continuumId }: PortalStoryPageProps) {
             .fromTo(words, blurIn, { ...to, stagger: 0.05, clearProps: "filter,transform" }, 0.1)
             .fromTo('[data-intro="lead"]', blurIn, { ...to, clearProps: "filter,transform" }, 0.3)
             .fromTo('[data-intro="button"]', blurIn, { ...to, stagger: 0.08, clearProps: "filter,transform" }, 0.38)
-            .fromTo('[data-intro="chips"]', blurIn, { ...to, clearProps: "filter,transform" }, 0.5)
-            .fromTo('[data-intro="cue"]', { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power2.out" }, 0.7)
+            .fromTo('[data-intro="cue"]', { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power2.out" }, 0.55)
             .call(unlock, undefined, 0.9);
           return;
         }
@@ -271,7 +270,7 @@ export function PortalStoryPage({ continuumId }: PortalStoryPageProps) {
             { ...to, stagger: 0.1, clearProps: "filter,transform" },
             1.15,
           )
-          .fromTo('[data-intro="chips"]', blurIn, { ...to, clearProps: "filter,transform" }, 1.3)          .fromTo('[data-intro="cue"]', { opacity: 0 }, { opacity: 1, duration: 0.8, ease: "power2.out" }, 1.6)
+          .fromTo('[data-intro="cue"]', { opacity: 0 }, { opacity: 1, duration: 0.8, ease: "power2.out" }, 1.35)
           .call(unlock, undefined, UNLOCK_AT);
       });
     };
