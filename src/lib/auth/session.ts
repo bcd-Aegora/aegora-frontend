@@ -11,9 +11,17 @@ export const DEFAULT_NEXT = "/overview";
 export const DEV_SESSION_SECRET_FALLBACK =
   "aegora-local-demo-session-secret-not-for-production";
 
+/** A placeholder older copies of `.env.example` shipped. It is public, so production refuses it. */
+export const EXAMPLE_SESSION_SECRET = "replace-me-with-a-long-random-string";
+
+export const MIN_SESSION_SECRET_LENGTH = 32;
+
+/** How long a signed session is accepted, even if someone kept a copy of the cookie. */
+export const SESSION_LIFETIME_MS = 12 * 60 * 60 * 1000;
+
 /** Shown when the server cannot sign a session cookie. */
 export const SESSION_CONFIG_ERROR =
-  "This demo session could not be created. Set SESSION_SECRET on the server and try again.";
+  "This demo session could not be created. Set SESSION_SECRET on the server to a private value of at least 32 characters, then try again.";
 
 /** Shown when demo mint is attempted outside demo mode. */
 export const AUTH_MODE_ERROR =
@@ -32,7 +40,7 @@ export function sessionFailureMessage(code: unknown): string | null {
 }
 
 export class SessionSecretError extends Error {
-  constructor(message = "SESSION_SECRET is required in production") {
+  constructor(message = "Production needs a private SESSION_SECRET of at least 32 characters") {
     super(message);
     this.name = "SessionSecretError";
   }
@@ -91,16 +99,17 @@ export function safeNextPath(raw: string | null | undefined): string {
   return raw;
 }
 
-/** Resolve the HMAC secret. Production fails closed when unset. */
+/** Resolve the HMAC secret. Production fails closed when it is unset, public or too short. */
 export function resolveSessionSecret(
   env: NodeJS.ProcessEnv = process.env,
 ): string {
   const configured = env.SESSION_SECRET?.trim() ?? "";
-  if (configured.length > 0) return configured;
-  if (env.NODE_ENV === "production") {
+  if (env.NODE_ENV !== "production") return configured || DEV_SESSION_SECRET_FALLBACK;
+  const isPublic = configured === DEV_SESSION_SECRET_FALLBACK || configured === EXAMPLE_SESSION_SECRET;
+  if (isPublic || configured.length < MIN_SESSION_SECRET_LENGTH) {
     throw new SessionSecretError();
   }
-  return DEV_SESSION_SECRET_FALLBACK;
+  return configured;
 }
 
 async function hmacSha256(secret: string, payload: Uint8Array): Promise<Uint8Array> {
@@ -118,10 +127,12 @@ async function hmacSha256(secret: string, payload: Uint8Array): Promise<Uint8Arr
   return new Uint8Array(signature);
 }
 
-function parseSessionPayload(json: string): Session | null {
+function parseSessionPayload(json: string, nowMs: number): Session | null {
   try {
-    const parsed = JSON.parse(json) as Partial<Session>;
+    const parsed = JSON.parse(json) as Partial<Session> & { expiresAt?: unknown };
     if (
+      typeof parsed.expiresAt !== "number" ||
+      !(nowMs < parsed.expiresAt) ||
       typeof parsed.userId !== "string" ||
       typeof parsed.email !== "string" ||
       typeof parsed.workspaceId !== "string" ||
@@ -146,13 +157,14 @@ function parseSessionPayload(json: string): Session | null {
   }
 }
 
-/** Cookie value: `base64url(payload).base64url(hmac)`. */
+/** Cookie value: `base64url(payload).base64url(hmac)`. The signed payload carries its expiry. */
 export async function encodeSession(
   session: Session,
   env: NodeJS.ProcessEnv = process.env,
+  nowMs: number = Date.now(),
 ): Promise<string> {
   const secret = resolveSessionSecret(env);
-  const payload = utf8Encode(JSON.stringify(session));
+  const payload = utf8Encode(JSON.stringify({ ...session, expiresAt: nowMs + SESSION_LIFETIME_MS }));
   const signature = await hmacSha256(secret, payload);
   return `${bytesToBase64Url(payload)}.${bytesToBase64Url(signature)}`;
 }
@@ -160,6 +172,7 @@ export async function encodeSession(
 export async function decodeSession(
   raw: string | undefined,
   env: NodeJS.ProcessEnv = process.env,
+  nowMs: number = Date.now(),
 ): Promise<Session | null> {
   if (!raw) return null;
   const dot = raw.indexOf(".");
@@ -180,7 +193,7 @@ export async function decodeSession(
     const provided = base64UrlToBytes(signaturePart);
     const expected = await hmacSha256(secret, payload);
     if (!timingSafeEqual(provided, expected)) return null;
-    return parseSessionPayload(utf8Decode(payload));
+    return parseSessionPayload(utf8Decode(payload), nowMs);
   } catch {
     return null;
   }
