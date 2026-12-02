@@ -21,12 +21,14 @@ export function PageHeader({ title, description, eyebrow, next, actions, compact
     >
       <div className="max-w-2xl">
         {eyebrow ? <div className="mb-3 text-sm text-brand-muted">{eyebrow}</div> : null}
-        <h1 className="font-display text-[1.95rem] leading-[1.05] tracking-tight text-ink sm:text-[2.55rem]">
+        <h1
+          className={`font-display leading-[1.05] tracking-tight text-ink ${compact ? "text-[1.7rem] sm:text-[2.15rem]" : "text-[1.95rem] sm:text-[2.55rem]"}`}
+        >
           {title}
         </h1>
         {description ? (
           <p
-            className={`leading-relaxed text-brand-muted ${compact ? "mt-1.5 text-sm sm:text-base" : "mt-3.5 text-[0.98rem] sm:text-[1.08rem]"}`}
+            className={`leading-relaxed text-brand-muted ${compact ? "mt-2 max-w-xl text-sm sm:text-[0.95rem]" : "mt-3.5 text-[0.98rem] sm:text-[1.08rem]"}`}
           >
             {description}
           </p>

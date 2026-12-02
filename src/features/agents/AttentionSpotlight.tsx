@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Button, ButtonLink } from "@/components/ui";
+import { AgentAction, AgentIcons } from "./AgentAction";
 import { AgentEmblem } from "./AgentEmblem";
 import { ATTENTION_SPOTLIGHT, type AttentionItem, type AttentionReason } from "./agentAttention";
 import { rulesHref } from "./agentItem";
@@ -38,7 +39,7 @@ function ctaFor(
   if (reason === "frozen") {
     return (
       <ButtonLink href={`/agents/${agent.id}`} variant="secondary" className="!border-brand-indigo/30">
-        View freeze
+        <AgentAction icon={AgentIcons.freeze} label="Freeze" />
       </ButtonLink>
     );
   }
@@ -46,44 +47,45 @@ function ctaFor(
     if (!canWriteRules) {
       return (
         <ButtonLink href={`/agents/${agent.id}`} variant="secondary" className="!border-brand-indigo/30">
-          Open
+          <AgentAction icon={AgentIcons.open} label="Open" />
         </ButtonLink>
       );
     }
     return (
       <ButtonLink href={rulesHref(agent.id)} variant="secondary" className="!border-brand-indigo/30">
-        Set spending rules
+        <AgentAction icon={AgentIcons.rules} label="Rules" />
       </ButtonLink>
     );
   }
   if (reason === "waiting") {
+    const verb = canDecide ? "Review" : "View";
     return (
       <ButtonLink
         href={`/approvals?agent=${encodeURIComponent(agent.id)}`}
         variant="secondary"
         className="!border-brand-indigo/30"
       >
-        {canDecide ? "Review" : "View"}
+        <AgentAction icon={AgentIcons.review} label={verb} />
       </ButtonLink>
     );
   }
   if (reason === "near-limit") {
     return (
       <ButtonLink href={`/agents/${agent.id}`} variant="secondary" className="!border-brand-indigo/30">
-        Open
+        <AgentAction icon={AgentIcons.open} label="Open" />
       </ButtonLink>
     );
   }
   if (reason === "paused" && canLifecycle) {
     return (
       <Button variant="secondary" className="!border-brand-indigo/30" disabled={busy} onClick={onResume}>
-        {busy ? "Resuming…" : "Resume"}
+        {busy ? "Resuming…" : <AgentAction icon={AgentIcons.resume} label="Resume" />}
       </Button>
     );
   }
   return (
     <ButtonLink href={`/agents/${agent.id}`} variant="secondary" className="!border-brand-indigo/30">
-      Open
+      <AgentAction icon={AgentIcons.open} label="Open" />
     </ButtonLink>
   );
 }

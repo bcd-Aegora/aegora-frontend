@@ -18,7 +18,7 @@ src/
 │   └── aeri/
 └── lib/
     ├── api/             # typed API client boundary (OpenAPI later)
-    └── auth/            # session/auth port (demo stub today)
+    └── auth/            # demo HMAC + portable OIDC BFF (ADR-0012; AEGORA_FORCE_DEMO dual UI)
 ```
 
 Rules:

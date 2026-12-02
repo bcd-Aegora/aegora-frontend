@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AeriMascot } from "@/components/aeri/AeriMascot";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
-import { stageVoice, type AuthActivity } from "./stageVoice";
+import { organizationStageIdleLine, stageVoice, type AuthActivity } from "./stageVoice";
 import type { AuthMode } from "./useAuthFlight";
 
 type AuthStageProps = {
@@ -13,9 +13,17 @@ type AuthStageProps = {
   target: AuthMode;
   caption: React.ReactNode;
   activity?: AuthActivity;
+  /** When true, stage headings match organization SSO copy (not demo password flow). */
+  organizationSignIn?: boolean;
 };
 
-export function AuthStage({ mode, target, caption, activity = "idle" }: AuthStageProps) {
+export function AuthStage({
+  mode,
+  target,
+  caption,
+  activity = "idle",
+  organizationSignIn = false,
+}: AuthStageProps) {
   const mascotRef = useRef<HTMLButtonElement>(null);
   const motion = useRef({
     ox: 0,
@@ -42,6 +50,10 @@ export function AuthStage({ mode, target, caption, activity = "idle" }: AuthStag
   const reduced = usePrefersReducedMotion();
   const [pulse, setPulse] = useState(false);
   const voice = stageVoice({ activity, greeting: pulse });
+  const tagLine =
+    organizationSignIn && activity !== "error"
+      ? organizationStageIdleLine(pulse)
+      : voice.line;
 
   const bounce = () => {
     setPulse(true);
@@ -104,37 +116,70 @@ export function AuthStage({ mode, target, caption, activity = "idle" }: AuthStag
         onPointerMove={reduced ? undefined : onMove}
         onPointerLeave={reduced ? undefined : onLeave}
       >
+        <div className="scene-horizon auth-horizon" aria-hidden="true" />
+        <div className="scene-aurora auth-aurora" aria-hidden="true" />
+        <span className="auth-vignette" aria-hidden="true" />
         <div className="auth-stageHeading">
-          <h2 key={mode}>
-            {mode === "login" ? "Welcome back." : "Big possibilities."}
-            <br />
-            {mode === "login" ? "AERI’s ready." : "Little guardian."}
+          <h2 key={`${mode}-${organizationSignIn ? "org" : "demo"}`}>
+            {organizationSignIn ? (
+              <>
+                Policy first
+                <br />
+                Then settle
+              </>
+            ) : mode === "login" ? (
+              <>
+                Welcome back
+                <br />
+                AERI is ready
+              </>
+            ) : (
+              <>
+                Start with a boundary
+                <br />
+                Then invite your team
+              </>
+            )}
           </h2>
         </div>
         <div className="scene-ring auth-orbitRing" />
+        <div className="scene-ring auth-orbitRing auth-orbitRing--inner" />
+        <span className="auth-flare" aria-hidden="true" />
         <span className="scene-pearl scene-pearl--opal auth-pearlOne" data-drift="a" />
         <span className="scene-pearl scene-pearl--opal auth-pearlTwo" data-drift="b" />
+        <span className="scene-pearl scene-pearl--opal auth-pearlThree" data-drift="c" />
         <div className="auth-ground">
           <div className="scene-duneFar auth-duneFar" />
           <div className="scene-dune auth-dune" />
           <div className="scene-water auth-water" />
         </div>
-        {/* Remounts with each colour change, which replays the ripple. */}
-        <span key={target} className="auth-ripple" aria-hidden="true" />
+        <span className="auth-lightLeak" aria-hidden="true" />
+        <ol className="auth-stageRing" aria-hidden="true">
+          <li>Request</li>
+          <li>Policy</li>
+          <li>Evidence</li>
+        </ol>
+        {/* Remounts with each colour change, which replays the ripples. */}
+        <span key={`${target}-a`} className="auth-ripple auth-ripple--primary" aria-hidden="true" />
+        <span key={`${target}-b`} className="auth-ripple auth-ripple--echo" aria-hidden="true" />
+        <span key={`${target}-c`} className="auth-ripple auth-ripple--spark" aria-hidden="true" />
         <button type="button" aria-label="Say hello to AERI" className="auth-mascot" ref={mascotRef} onClick={bounce}>
-          <AeriMascot
-            tone={target === "signup" ? "lilac" : "opal"}
-            mood={voice.mood}
-            pulse={pulse}
-            motion={gaze}
-            renderMode="three"
-            paused={reduced}
-          />
+          {/* Spin lives on an inner layer so pointer gaze transforms on the button stay free. */}
+          <span className="auth-mascotSpin">
+            <AeriMascot
+              tone={target === "signup" ? "lilac" : "opal"}
+              mood={voice.mood}
+              pulse={pulse}
+              motion={gaze}
+              renderMode="three"
+              paused={reduced}
+            />
+          </span>
         </button>
         <div className="auth-stageFooter">
           <p className="auth-caption">{caption}</p>
           <span className="auth-stageTag" aria-live="polite">
-            {voice.line}
+            {tagLine}
           </span>
         </div>
       </div>

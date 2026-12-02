@@ -8,13 +8,15 @@ export type AuthMode = "login" | "signup";
 /** idle: at rest. cover: the stage floods the frame. reveal: it pulls back to its new side. */
 export type AuthPhase = "idle" | "cover" | "reveal";
 
-/** How long the flood takes before the page underneath is swapped. */
-export const COVER_MS = 520;
+/** How long the flood / bloom takes before the page underneath is swapped. */
+export const COVER_MS = 900;
 /** How long the new page takes to settle: the ebb plus the last form row rising in. */
-export const REVEAL_MS = 840;
+export const REVEAL_MS = 1280;
+/** CSS variable twin for the ebb animation (slightly under REVEAL_MS so rows finish cleanly). */
+export const EBB_MS = 920;
 
-/** The flood needs the side-by-side layout, and visitors who accept motion. */
-const FLIGHT_MEDIA = "(min-width: 1025px) and (prefers-reduced-motion: no-preference)";
+/** Signature flight runs whenever motion is allowed (desktop flood, compact bloom on smaller screens). */
+const FLIGHT_MEDIA = "(prefers-reduced-motion: no-preference)";
 
 type Flight = { from: string; to: AuthMode; href: string };
 

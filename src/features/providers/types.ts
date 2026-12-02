@@ -16,6 +16,9 @@ export type Service = {
   health: Health;
   /** Part of the planned service_metrics view. Illustrative. */
   successRate: string;
+  /** Live catalog settlement counters (0 when unused). */
+  settledCount?: number;
+  failedCount?: number;
   allowed: boolean;
   /**
    * Demo data only: at least one active policy mentions this provider/category.

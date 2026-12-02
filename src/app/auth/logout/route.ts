@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { readOidcEnv } from "@/lib/auth/oidc/discovery";
+import { idpLogoutRedirect } from "@/lib/auth/oidc/end-session";
 import { OIDC_TRANSIT_COOKIE } from "@/lib/auth/oidc/pkce";
 import { clearOidcCookies } from "@/lib/auth/oidc/tokens";
 import { SESSION_COOKIE } from "@/lib/auth/session";
@@ -14,10 +15,7 @@ async function logout(request: Request): Promise<NextResponse> {
   const oidc = readOidcEnv();
   const postLogout = new URL("/login?signedOut=1", request.url).toString();
   if (oidc.endSessionUrl) {
-    const end = new URL(oidc.endSessionUrl);
-    end.searchParams.set("post_logout_redirect_uri", postLogout);
-    if (oidc.clientId) end.searchParams.set("client_id", oidc.clientId);
-    return NextResponse.redirect(end);
+    return NextResponse.redirect(idpLogoutRedirect(oidc.endSessionUrl, oidc.clientId, postLogout));
   }
   return NextResponse.redirect(new URL("/login?signedOut=1", request.url));
 }

@@ -25,8 +25,7 @@ export function HeroCopy() {
 
         <div className={styles.right}>
           <p className={styles.lead} data-intro="lead">
-            Every payment an agent makes is checked against your policy before it settles. Allowed,
-            sent to a person for review, or blocked — with the evidence kept.
+            Every agent payment is checked against your policy before it settles, with the evidence kept.
           </p>
           <div className={styles.actions}>
             <a
@@ -49,11 +48,6 @@ export function HeroCopy() {
               Open the console
             </Link>
           </div>
-          <ul className={styles.chips} data-intro="chips" aria-label="Every request ends in one of three decisions">
-            <li data-decision="allow">Allow</li>
-            <li data-decision="review">Review</li>
-            <li data-decision="block">Block</li>
-          </ul>
         </div>
 
         <span className={styles.rule} aria-hidden="true" />

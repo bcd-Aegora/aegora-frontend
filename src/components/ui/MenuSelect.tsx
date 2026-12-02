@@ -35,8 +35,9 @@ type Props<T extends string> = {
 const TYPEAHEAD_RESET_MS = 600;
 
 const SHAPE = {
-  pill: "glass rounded-full border-transparent px-4",
-  control: "rounded-xl border-transparent bg-white px-3 shadow-[0_1px_2px_#192b7814] hover:bg-[#eef2ff]",
+  pill: "rounded-full border-transparent bg-[color-mix(in_srgb,var(--surface)_78%,transparent)] px-4 shadow-[inset_0_1px_0_#ffffffcc,0_1px_2px_#192b7812]",
+  control:
+    "rounded-xl border border-[#192b7812] bg-[var(--surface)] px-3 shadow-[0_1px_2px_#192b7814] hover:bg-[var(--surface-hover)]",
 } as const;
 
 function Check() {
@@ -167,7 +168,7 @@ export function MenuSelect<T extends string>({
             openMenu();
           }
         }}
-        className={`inline-flex min-h-11 w-full items-center gap-2 border text-sm text-brand-indigo transition hover:brightness-[1.02] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-indigo aria-disabled:cursor-wait aria-disabled:opacity-60 md:min-h-10 ${SHAPE[shape]}`}
+        className={`inline-flex min-h-11 w-full items-center gap-2 border text-sm text-brand-indigo transition hover:brightness-[1.02] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-indigo aria-disabled:cursor-wait aria-disabled:opacity-60 md:min-h-10 ${SHAPE[shape]}`.trim()}
       >
         {icon ? (
           <span aria-hidden="true" className="shrink-0 text-brand-muted">
@@ -194,7 +195,7 @@ export function MenuSelect<T extends string>({
 
       {open ? (
         <div
-          className={`glass-strong absolute z-30 mt-2 min-w-full rounded-2xl p-1.5 shadow-[var(--shadow-raise-3)] motion-safe:animate-[pop_160ms_var(--ease)_both] ${
+          className={`absolute z-30 mt-2 min-w-full rounded-2xl border border-[#192b7814] bg-[color-mix(in_srgb,var(--surface)_94%,#ffffff)] p-1.5 shadow-[var(--shadow-raise-3)] backdrop-blur-md motion-safe:animate-[pop_160ms_var(--ease)_both] ${
             detailed
               ? "w-64 max-sm:fixed max-sm:!right-3 max-sm:!left-auto max-sm:min-w-0"
               : "w-max max-w-[min(20rem,calc(100vw-2rem))]"
@@ -230,8 +231,8 @@ export function MenuSelect<T extends string>({
                   aria-describedby={option.description ? `${optionId}-description` : undefined}
                   onPointerEnter={() => setActive(index)}
                   onClick={() => choose(index)}
-                  className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm text-ink md:min-h-10 ${
-                    index === active ? "bg-brand-ice" : ""
+                  className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm text-ink transition-colors md:min-h-10 ${
+                    index === active ? "bg-brand-ice text-brand-indigo" : "hover:bg-brand-ice/70"
                   } ${option.description ? "py-1.5" : ""}`}
                 >
                   {option.icon ? (

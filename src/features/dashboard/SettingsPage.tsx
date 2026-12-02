@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Monogram } from "@/components/ui/Monogram";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -6,6 +7,7 @@ import { DEMO_ROLE_PROFILES } from "@/lib/auth/demo";
 import { permissionsFor, type WorkspacePermission } from "@/lib/auth/permissions";
 import { PERMISSION_COPY, describeRole, ROLE_ORDER } from "@/lib/auth/roleCapabilities";
 import type { Session, SessionRole } from "@/lib/auth/types";
+import { MembersPanel } from "@/features/settings/MembersPanel";
 import { CopyText } from "./CopyText";
 
 const ABILITY_GROUPS: { label: string; test: (permission: WorkspacePermission) => boolean }[] = [
@@ -22,6 +24,7 @@ const ABILITY_GROUPS: { label: string; test: (permission: WorkspacePermission) =
       permission.startsWith("incidents:"),
   },
   { label: "Providers", test: (permission) => permission.startsWith("providers:") },
+  { label: "Members", test: (permission) => permission.startsWith("members:") },
 ];
 
 function groupedAbilities(role: SessionRole) {
@@ -87,10 +90,29 @@ export function SettingsPage({ session }: { session: Session }) {
     <section className="space-y-8">
       <PageHeader
         title="Settings"
-        eyebrow={<StatusBadge tone="neutral">Demo session</StatusBadge>}
-        description="Who is signed in, and what this role can do on screen."
+        eyebrow={
+          <StatusBadge tone="neutral">
+            {session.kind === "demo" ? "Demo session" : "Organization session"}
+          </StatusBadge>
+        }
+        description="Who is signed in, how the console looks, and what this role can do on screen."
         next={`You are signed in as ${mine.label}. The actions below are what this screen will offer.`}
       />
+
+      <section aria-labelledby="appearance-title" className="glass rounded-2xl p-5 sm:p-6">
+        <div className="max-w-[68ch]">
+          <h2 id="appearance-title" className="font-display text-lg font-semibold tracking-tight text-balance">
+            Appearance
+          </h2>
+          <p className="mt-1.5 text-sm leading-relaxed text-brand-muted">
+            Light or dark for this browser. System follows your device setting. The same choice applies on
+            sign-in.
+          </p>
+        </div>
+        <div className="mt-4">
+          <ThemeToggle variant="segmented" />
+        </div>
+      </section>
 
       <article className="glass rounded-2xl p-5 sm:p-6">
         <div className="flex items-start gap-4">
@@ -176,22 +198,11 @@ export function SettingsPage({ session }: { session: Session }) {
         </div>
       </section>
 
-      <section aria-labelledby="members-title" className="glass-thin rounded-2xl px-5 py-4 sm:px-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 id="members-title" className="font-display text-lg font-semibold tracking-tight">
-            Members and invites
-          </h2>
-          <StatusBadge tone="neutral">Not available yet</StatusBadge>
-        </div>
-        <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-brand-muted">
-          Adding people and changing their roles needs backend support that does not exist yet, so there are no
-          controls here. Until then, the role comes from the session you signed in with.
-        </p>
-      </section>
+      <MembersPanel session={session} />
 
       <Notice>
-        Wallet private keys are never shown or stored in the browser. This is a demo session. The role shown here
-        only changes what the screen displays; the backend decides what you may actually do.
+        Wallet private keys are never shown or stored in the browser. The role shown here only changes what the
+        screen displays; the backend decides what you may actually do.
       </Notice>
     </section>
   );

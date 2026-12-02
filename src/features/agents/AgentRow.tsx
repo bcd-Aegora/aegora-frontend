@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ROW_INTERACTIVE, ROW_SURFACE, StatusBadge } from "@/components/ui";
 import { formatUtc, toNumber } from "@/lib/format";
+import { AgentAction, AgentIcons } from "./AgentAction";
 import { AgentEmblem } from "./AgentEmblem";
 import {
   ABOVE_LINK,
@@ -85,11 +86,11 @@ function Rules(props: AgentItemProps) {
             aria-label={`Set spending rules for ${agent.name}`}
             className={RULES_LINK}
           >
-            Set rules <span aria-hidden="true">→</span>
+            <AgentAction icon={AgentIcons.rules} label="Rules" />
           </button>
         ) : canWriteRules && saved ? (
           <Link href={rulesHref(agent.id)} aria-label={`Set spending rules for ${agent.name}`} className={RULES_LINK}>
-            Set rules <span aria-hidden="true">→</span>
+            <AgentAction icon={AgentIcons.rules} label="Rules" />
           </Link>
         ) : null}
       </div>
@@ -112,7 +113,7 @@ function Rules(props: AgentItemProps) {
           aria-label={`View spending rules for ${agent.name}`}
           className={RULES_LINK}
         >
-          View rules
+          <AgentAction icon={AgentIcons.rules} label="Rules" />
         </button>
       ) : null}
     </div>
@@ -175,9 +176,7 @@ export function AgentRow(props: AgentItemProps) {
         }`}
       >
         {hasAction ? <StateAction {...props} /> : <span />}
-        <span aria-hidden="true" className="text-lg text-brand-muted">
-          ›
-        </span>
+        <AgentIcons.chevron aria-hidden="true" className="size-4 text-brand-muted" strokeWidth={1.8} />
       </div>
     </li>
   );

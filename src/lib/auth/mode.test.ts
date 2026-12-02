@@ -58,4 +58,25 @@ describe("auth mode", () => {
       assertDemoAuthAllowed({ NODE_ENV: "development" } as NodeJS.ProcessEnv),
     );
   });
+
+  it("AEGORA_FORCE_DEMO prefers demo locally while OIDC stays configured", () => {
+    const env = {
+      NODE_ENV: "development",
+      AEGORA_FORCE_DEMO: "1",
+      ...oidcEnv,
+    } as NodeJS.ProcessEnv;
+    assert.equal(isOidcConfigured(env), true);
+    assert.equal(isDemoAuthAllowed(env), true);
+    assert.equal(resolveAuthMode(env), "demo");
+  });
+
+  it("AEGORA_FORCE_DEMO never wins in production", () => {
+    const env = {
+      NODE_ENV: "production",
+      AEGORA_FORCE_DEMO: "1",
+      ...oidcEnv,
+    } as NodeJS.ProcessEnv;
+    assert.equal(resolveAuthMode(env), "oidc");
+    assert.equal(isDemoAuthAllowed(env), false);
+  });
 });

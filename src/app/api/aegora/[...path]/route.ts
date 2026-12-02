@@ -1,6 +1,7 @@
 import { resolveForwardAuthorization } from "@/lib/auth/bff-token";
 import { getConsoleSession } from "@/lib/auth/console-session";
 import { resolveAuthMode } from "@/lib/auth/mode";
+import { refreshOidcSessionIfNeeded } from "@/lib/auth/oidc/refresh-session";
 import { OIDC_AT_COOKIE } from "@/lib/auth/oidc/tokens";
 import { cookies } from "next/headers";
 import { errorBody, readWorkspaceId, resolveUpstreamUrl } from "@/lib/api/upstream";
@@ -16,8 +17,16 @@ const production = process.env.NODE_ENV === "production";
 
 async function forward(request: Request, context: { params: Promise<{ path: string[] }> }) {
   const mode = resolveAuthMode();
-  const session = await getConsoleSession();
   const store = await cookies();
+
+  if (mode === "oidc") {
+    const refreshed = await refreshOidcSessionIfNeeded(store);
+    if (refreshed === "unauthenticated") {
+      return Response.json(errorBody("UNAUTHENTICATED", "Sign in to use the console."), { status: 401 });
+    }
+  }
+
+  const session = await getConsoleSession();
   const auth = resolveForwardAuthorization({
     mode,
     oidcAccessToken: store.get(OIDC_AT_COOKIE)?.value,

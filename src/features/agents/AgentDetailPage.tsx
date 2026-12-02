@@ -13,7 +13,7 @@ import type { AgentPolicy } from "@/features/policies/types";
 import { mapApiTransactions } from "@/features/transactions/mapTransactions";
 import { DEMO_DAY, INITIAL_TRANSACTIONS } from "@/features/transactions/mockTransactions";
 import type { Transaction } from "@/features/transactions/types";
-import { ApiClient } from "@/lib/api/client";
+import { ApiClient, ApiClientError } from "@/lib/api/client";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
 import { can, WorkspacePermissions } from "@/lib/auth/permissions";
 import type { SessionRole } from "@/lib/auth/types";
@@ -57,6 +57,12 @@ const CUSTODY_LABEL: Record<WalletCustody, string> = {
   SELF_CUSTODY: "Self-custody",
   CUSTODIAL: "Custodial",
 };
+
+/** A 404 means "no such agent in this workspace"; any other failure is still a real error. */
+function notFoundAsNull(error: unknown): null {
+  if (error instanceof ApiClientError && error.status === 404) return null;
+  throw error;
+}
 
 function utcDay(iso = new Date().toISOString()): string {
   return iso.slice(0, 10);
@@ -151,14 +157,14 @@ export function AgentDetailPage({
       }
       try {
         await api.bootstrapDemo();
-        const [agents, providers, services, txs, receipts] = await Promise.all([
+        const [row, agents, providers, services, txs, receipts] = await Promise.all([
+          api.getAgent(agentId).catch(notFoundAsNull),
           api.listAgents(),
           api.listProviders(),
           api.listServices(),
           api.listTransactions(),
           api.listReceipts(),
         ]);
-        const row = agents.find((item) => item.id === agentId);
         if (!row) {
           if (!cancelled) setState({ kind: "missing" });
           return;

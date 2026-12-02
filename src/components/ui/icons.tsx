@@ -47,3 +47,11 @@ export const ListIcon = () => (
     <path d="M6 4h7.5M6 8h7.5M6 12h7.5M2.5 4h.01M2.5 8h.01M2.5 12h.01" />
   </svg>
 );
+
+/** Quiet door-and-arrow mark for “session ended” status lines. */
+export const SessionEndIcon = () => (
+  <svg {...base}>
+    <path d="M6.5 3.5H4.2A1.7 1.7 0 0 0 2.5 5.2v5.6A1.7 1.7 0 0 0 4.2 12.5h2.3" />
+    <path d="M7 8h6.5M11 5.5 13.5 8 11 10.5" />
+  </svg>
+);

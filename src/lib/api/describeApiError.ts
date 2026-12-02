@@ -23,6 +23,16 @@ export function describeApiError(
       return { tone: "warning", retryable: false, text: `Your session has expired. Sign in again to continue.${ref}` };
     }
     if (error.status === 403) {
+      if (error.code === "WORKSPACE_ACCESS_DENIED") {
+        return {
+          tone: "danger",
+          retryable: false,
+          text:
+            mode === "saving"
+              ? `You're signed in, but this account is not a member of this workspace, so nothing was changed. Ask a workspace owner to add you.${ref}`
+              : `You're signed in, but this account is not a member of this workspace. Ask a workspace owner to add you before the console can load ${subject}.${ref}`,
+        };
+      }
       return {
         tone: "danger",
         retryable: false,

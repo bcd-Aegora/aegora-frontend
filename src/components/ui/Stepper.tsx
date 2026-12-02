@@ -15,8 +15,8 @@ export function Stepper({ steps, current, label }: StepperProps) {
           aria-current={current === index ? "step" : undefined}
           className={`rounded-xl border px-3 py-3 text-sm ${
             current === index
-              ? "border-transparent bg-brand-indigo text-white shadow-[0_10px_22px_-14px_#192b7870]"
-              : "border-transparent bg-white/80 text-[#2f3f78] shadow-[0_1px_2px_#192b780d,0_8px_18px_-12px_#3a4aa83d]"
+              ? "ui-selected-fill border-transparent bg-[var(--brand-fill)] text-[var(--brand-on-fill)] shadow-[0_10px_22px_-14px_#192b7870]"
+              : "border-transparent bg-[color-mix(in_srgb,var(--surface)_80%,transparent)] text-ink shadow-[0_1px_2px_#192b780d,0_8px_18px_-12px_#3a4aa83d]"
           }`}
         >
           <span className="mb-1 block text-xs opacity-75">

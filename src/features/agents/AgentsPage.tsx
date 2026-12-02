@@ -29,6 +29,7 @@ import type { ApiAgent, ApiPolicyRules } from "@/lib/api/types";
 import { can, WorkspacePermissions } from "@/lib/auth/permissions";
 import type { SessionRole } from "@/lib/auth/types";
 import { mapWithConcurrency } from "@/lib/concurrency";
+import { AgentAction, AgentIcons } from "./AgentAction";
 import { NoMatchArt } from "./AgentArt";
 import { AGENT_GRID, AgentRow } from "./AgentRow";
 import { AgentTile } from "./AgentTile";
@@ -711,7 +712,7 @@ export function AgentsPage({
                 variant="primary"
                 onClick={() => setCreating(true)}
               >
-                + New agent
+                <AgentAction icon={AgentIcons.add} label="New agent" />
               </Button>
             ) : null}
           </>
@@ -869,7 +870,7 @@ export function AgentsPage({
                   openRules(skippedFirstRulesAgent.id, event.currentTarget, { edit: true, firstRules: true })
                 }
               >
-                Set spending rules
+                <AgentAction icon={AgentIcons.rules} label="Rules" />
               </Button>
             ) : null}
           </Notice>
@@ -887,11 +888,11 @@ export function AgentsPage({
                   openRules(createdAgent.id, event.currentTarget, { edit: true, firstRules: true })
                 }
               >
-                Set spending rules
+                <AgentAction icon={AgentIcons.rules} label="Rules" />
               </Button>
             ) : canWriteRules ? (
               <ButtonLink href={rulesHref(createdAgent.id)} variant="secondary" className="mt-2 !border-brand-indigo/30">
-                Set spending rules
+                <AgentAction icon={AgentIcons.rules} label="Rules" />
               </ButtonLink>
             ) : null}
           </Notice>

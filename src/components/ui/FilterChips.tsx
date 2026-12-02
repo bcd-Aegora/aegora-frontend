@@ -23,7 +23,7 @@ export function FilterChips<T extends string>({ label, options, value, onChange 
             aria-pressed={selected}
             className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm transition md:min-h-10 ${
               selected
-                ? "border-transparent bg-brand-indigo font-semibold text-white"
+                ? "ui-selected-fill border-transparent bg-[var(--brand-fill)] font-semibold text-[var(--brand-on-fill)]"
                 : "glass border-transparent text-brand-indigo hover:brightness-[1.02]"
             }`}
           >
@@ -31,7 +31,7 @@ export function FilterChips<T extends string>({ label, options, value, onChange 
             {option.count !== undefined ? (
               <span
                 className={`rounded-full px-1.5 text-xs font-semibold tabular-nums ${
-                  selected ? "bg-white/20" : "bg-brand-ice"
+                  selected ? "bg-[color-mix(in_srgb,var(--brand-on-fill)_18%,transparent)]" : "bg-brand-ice"
                 }`}
               >
                 {option.count}

@@ -33,3 +33,10 @@ test("Matrix A: developer can manage providers", () => {
   assert.equal(can("developer", WorkspacePermissions.PROVIDERS_WRITE), true);
   assert.equal(can("developer", WorkspacePermissions.PAYMENTS_EXECUTE), true);
 });
+
+test("Matrix A: only owner writes members; everyone can read", () => {
+  assert.equal(can("owner", WorkspacePermissions.MEMBERS_WRITE), true);
+  assert.equal(can("admin", WorkspacePermissions.MEMBERS_WRITE), false);
+  assert.equal(can("developer", WorkspacePermissions.MEMBERS_READ), true);
+  assert.equal(can("reviewer", WorkspacePermissions.MEMBERS_READ), true);
+});
