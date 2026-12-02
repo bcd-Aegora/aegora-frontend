@@ -76,11 +76,16 @@ export class ApiClient {
     return this.baseUrl;
   }
 
+  /**
+   * Dev-only: ensures the local demo workspace exists. The API refuses this route in production
+   * (assertBootstrapAllowed), so production builds skip the call instead of failing every page.
+   */
   async bootstrapDemo(): Promise<{
     workspaceId: string;
     userSubject: string;
     memberships?: ReadonlyArray<{ userSubject: string; role: string }>;
-  }> {
+  } | null> {
+    if (process.env.NODE_ENV === "production") return null;
     return this.request("POST", "/v1/dev/bootstrap");
   }
 
@@ -125,6 +130,11 @@ export class ApiClient {
 
   async listAgents(): Promise<ApiAgent[]> {
     return this.request("GET", "/v1/agents");
+  }
+
+  /** One agent in the current workspace. An unknown id is a 404 ApiClientError. */
+  async getAgent(id: string): Promise<ApiAgent> {
+    return this.request("GET", `/v1/agents/${encodeURIComponent(id)}`);
   }
 
   async createAgent(input: {

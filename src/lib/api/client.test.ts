@@ -121,6 +121,41 @@ test("getServiceHistory GETs the history route and returns the events array", as
   assert.equal(events[0]?.action, "REGISTERED");
 });
 
+test("getAgent GETs one agent by its encoded id", async () => {
+  const calls = captureFetch({ id: "agt 1", name: "Research bot" });
+  const agent = await new ApiClient({ baseUrl: "http://api.test" }).getAgent("agt 1");
+  assert.equal(agent.name, "Research bot");
+  assert.deepEqual(calls, [
+    { url: "http://api.test/v1/agents/agt%201", method: "GET", body: undefined },
+  ]);
+});
+
+/** NODE_ENV is typed read-only by @types/node; tests swap it through a plain record. */
+function withNodeEnv(value: string, run: () => Promise<void>): Promise<void> {
+  const env = process.env as Record<string, string | undefined>;
+  const previous = env.NODE_ENV;
+  env.NODE_ENV = value;
+  return run().finally(() => {
+    env.NODE_ENV = previous;
+  });
+}
+
+test("bootstrapDemo still posts to the dev route outside production", () =>
+  withNodeEnv("development", async () => {
+    const calls = captureFetch({ workspaceId: "ws_demo", userSubject: "dev_owner" });
+    await new ApiClient({ baseUrl: "http://api.test" }).bootstrapDemo();
+    assert.deepEqual(calls, [
+      { url: "http://api.test/v1/dev/bootstrap", method: "POST", body: undefined },
+    ]);
+  }));
+
+test("bootstrapDemo sends nothing in production, where the API refuses it", () =>
+  withNodeEnv("production", async () => {
+    const calls = captureFetch({ message: "should not be called" }, 403);
+    assert.equal(await new ApiClient({ baseUrl: "http://api.test" }).bootstrapDemo(), null);
+    assert.deepEqual(calls, []);
+  }));
+
 test("getDecisionCounts asks the backend for one UTC day", async () => {
   const body = { day: "2026-11-30", allow: 1, review: 0, block: 2, total: 3 };
   const calls = captureFetch(body);

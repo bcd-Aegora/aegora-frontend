@@ -11,7 +11,7 @@ export default async function DashboardLayout({
   const access = await resolveDashboardAccess();
   if (access.state === "signed_out") redirect("/login?next=/overview");
   if (access.state === "empty") {
-    return <NoWorkspaceEmpty email={access.email} />;
+    return <NoWorkspaceEmpty email={access.email} emailClaim={access.emailClaim} />;
   }
   return (
     <DashboardShell session={access.session} workspaces={access.workspaces}>

@@ -19,6 +19,15 @@ function parseJwtPayload(jwt: string): Record<string, unknown> | null {
   }
 }
 
+/**
+ * True when the access token carries a non-empty `email` claim. The API binds pending
+ * email invites from this claim only, so a missing claim means an invite cannot match.
+ */
+export function accessTokenHasEmailClaim(accessToken: string): boolean {
+  const claims = parseJwtPayload(accessToken);
+  return typeof claims?.email === "string" && claims.email.trim().length > 0;
+}
+
 /** Best-effort claims for UI meta — not used for API authorization. */
 export function metaFromTokenResponse(tokens: TokenResponse): {
   sub: string;

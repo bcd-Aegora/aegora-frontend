@@ -12,6 +12,11 @@ export type Session = {
    * Demo: from the HMAC session. OIDC: from `workspace_memberships.role` (API remains authoritative).
    */
   role: SessionRole;
+  /**
+   * OIDC only: whether the access token carries an `email` claim. False means pending
+   * email invites cannot match this sign-in. Undefined for demo sessions.
+   */
+  emailClaim?: boolean;
 };
 
 export type SignInInput = {

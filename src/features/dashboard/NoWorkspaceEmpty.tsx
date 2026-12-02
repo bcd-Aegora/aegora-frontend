@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { BrandWordmark } from "@/components/brand/BrandWordmark";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
@@ -16,6 +17,8 @@ import { visibleNav } from "./nav";
 
 type Props = {
   email: string;
+  /** False when the access token has no `email` claim, so email invites cannot match. */
+  emailClaim: boolean;
 };
 
 const NEXT_STEPS = [
@@ -28,9 +31,11 @@ const NEXT_STEPS = [
  * Signed-in, no memberships. Uses the console frame so this step sits between
  * SSO and Overview instead of looking like another sign-in page.
  */
-export function NoWorkspaceEmpty({ email }: Props) {
+export function NoWorkspaceEmpty({ email, emailClaim }: Props) {
+  const router = useRouter();
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
   const [pending, startTransition] = useTransition();
   const theme = ROLE_THEME.owner;
   const userName = displayNameFromEmail(email);
@@ -221,10 +226,31 @@ export function NoWorkspaceEmpty({ email }: Props) {
                     </li>
                   ))}
                 </ol>
-                <p className="mt-4 text-sm leading-relaxed text-brand-muted">
-                  The sidebar is the console you will use. Those pages stay closed until this workspace exists. If
-                  someone else should own it, ask them to add {email} under Members instead.
-                </p>
+                <div className="mt-4 border-t border-ink/10 pt-4">
+                  <p className="text-sm font-semibold text-brand-indigo">Were you invited?</p>
+                  <p className="mt-1 text-sm leading-relaxed text-brand-muted">
+                    If an owner added {email}, you already have access. Ask them to confirm the email, then check
+                    again. Creating your own workspace is only for starting fresh.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={checking}
+                    onClick={() => {
+                      setChecking(true);
+                      router.refresh();
+                      window.setTimeout(() => setChecking(false), 1200);
+                    }}
+                    className="mt-3 inline-flex min-h-10 items-center rounded-xl border border-brand-indigo/20 px-4 text-sm font-semibold text-brand-indigo hover:bg-[var(--surface-hover)] disabled:opacity-60"
+                  >
+                    {checking ? "Checking…" : "Check again"}
+                  </button>
+                  {!emailClaim ? (
+                    <Notice tone="warning" className="mt-3 !shadow-none">
+                      Your sign-in does not include an email address, so an invite sent to {email} cannot match you
+                      yet. An admin of Aegora needs to finish the Auth0 email setup, then sign in again.
+                    </Notice>
+                  ) : null}
+                </div>
               </aside>
             </div>
           </main>

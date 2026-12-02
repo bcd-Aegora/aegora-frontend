@@ -11,6 +11,7 @@ import type { ApiMembership, ApiWorkspaceRole } from "@/lib/api/types";
 import { DEMO_ROLE_PROFILES } from "@/lib/auth/demo";
 import { can } from "@/lib/auth/permissions";
 import type { Session, SessionRole } from "@/lib/auth/types";
+import { inviteMessage, isValidInviteEmail } from "./inviteMessage";
 
 const ROLES: ApiWorkspaceRole[] = ["OWNER", "ADMIN", "DEVELOPER", "REVIEWER"];
 
@@ -21,6 +22,13 @@ const ROLE_OPTIONS = ROLES.map((value) => {
 
 type Props = {
   session: Session;
+};
+
+type LastAdded = {
+  email: string | null;
+  roleLabel: string;
+  /** Email-only adds wait for sign-in; subject adds are active at once. */
+  active: boolean;
 };
 
 function roleLabel(role: ApiWorkspaceRole): string {
@@ -36,11 +44,39 @@ function roleLabel(role: ApiWorkspaceRole): string {
   }
 }
 
-export function MembersPanel({ session }: Props) {
-  const api = useMemo(
-    () => new ApiClient({ workspaceId: session.workspaceId }),
-    [session.workspaceId],
+/** Where the invitee signs in. Uses the address the owner is on, so it works on any host. */
+function signInUrl(): string {
+  if (typeof window === "undefined") return "/login";
+  return `${window.location.origin}/login`;
+}
+
+function copyWithFallback(text: string): Promise<boolean> {
+  return navigator.clipboard
+    .writeText(text)
+    .then(() => true)
+    .catch(() => false);
+}
+
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      className="!min-h-10"
+      onClick={async () => {
+        const ok = await copyWithFallback(text);
+        setState(ok ? "copied" : "failed");
+        window.setTimeout(() => setState("idle"), 2000);
+      }}
+    >
+      {state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : label}
+    </Button>
   );
+}
+
+export function MembersPanel({ session }: Props) {
+  const api = useMemo(() => new ApiClient({ workspaceId: session.workspaceId }), [session.workspaceId]);
   const canWrite = can(session.role, "members:write");
   const [members, setMembers] = useState<ApiMembership[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -48,6 +84,7 @@ export function MembersPanel({ session }: Props) {
   const [email, setEmail] = useState("");
   const [userSubject, setUserSubject] = useState("");
   const [role, setRole] = useState<ApiWorkspaceRole>("DEVELOPER");
+  const [lastAdded, setLastAdded] = useState<LastAdded | null>(null);
   const [pending, startTransition] = useTransition();
 
   const refresh = useCallback(async () => {
@@ -62,11 +99,7 @@ export function MembersPanel({ session }: Props) {
       setLoadError(null);
     } catch (error) {
       setMembers([]);
-      setLoadError(
-        error instanceof ApiClientError
-          ? error.message
-          : "Could not load members.",
-      );
+      setLoadError(error instanceof ApiClientError ? error.message : "Could not load members.");
     }
   }, [api]);
 
@@ -74,28 +107,61 @@ export function MembersPanel({ session }: Props) {
     void refresh();
   }, [refresh]);
 
+  const inviteFor = (memberEmail: string, memberRole: ApiWorkspaceRole) =>
+    inviteMessage({
+      workspaceName: session.workspaceName,
+      email: memberEmail,
+      roleLabel: roleLabel(memberRole),
+      signInUrl: signInUrl(),
+    });
+
   const onAdd = (event: React.FormEvent) => {
     event.preventDefault();
     setFormError(null);
+    setLastAdded(null);
+    const trimmedEmail = email.trim();
+    const trimmedSubject = userSubject.trim();
+
+    if (!trimmedEmail && !trimmedSubject) {
+      setFormError("Enter the person's email address.");
+      return;
+    }
+    if (trimmedEmail && !isValidInviteEmail(trimmedEmail)) {
+      setFormError("That email address does not look right. Check it and try again.");
+      return;
+    }
+
     startTransition(async () => {
       try {
         await api.addMember({
-          email: email.trim() || undefined,
-          userSubject: userSubject.trim() || undefined,
+          email: trimmedEmail || undefined,
+          userSubject: trimmedSubject || undefined,
           role,
+        });
+        const active = Boolean(trimmedSubject);
+        setLastAdded({
+          email: trimmedEmail ? trimmedEmail.toLowerCase() : null,
+          roleLabel: roleLabel(role),
+          active,
         });
         setEmail("");
         setUserSubject("");
         await refresh();
       } catch (error) {
-        setFormError(
-          error instanceof ApiClientError
-            ? error.message
-            : "Could not add that member.",
-        );
+        setFormError(error instanceof ApiClientError ? error.message : "Could not add that member.");
       }
     });
   };
+
+  const addedInvite =
+    lastAdded && lastAdded.email && !lastAdded.active
+      ? inviteMessage({
+          workspaceName: session.workspaceName,
+          email: lastAdded.email,
+          roleLabel: lastAdded.roleLabel,
+          signInUrl: signInUrl(),
+        })
+      : null;
 
   return (
     <section aria-labelledby="members-title" className="glass-thin rounded-2xl px-5 py-4 sm:px-6">
@@ -104,16 +170,22 @@ export function MembersPanel({ session }: Props) {
           Members
         </h2>
         {canWrite ? (
-          <StatusBadge tone="success">Owner can edit</StatusBadge>
+          <StatusBadge tone="success">You can edit</StatusBadge>
         ) : (
           <StatusBadge tone="neutral">Read only</StatusBadge>
         )}
       </div>
       <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-brand-muted">
-        People with access to this workspace. Add by email (pending until they sign in) or by IdP
-        subject. Only the owner can add, change, or remove a member. Remove takes them out of this
-        workspace. It does not delete their sign-in account. The last owner cannot be removed.
+        Only owners can add, change, or remove people. Aegora sends no email. After you add someone, copy the
+        message and send it yourself. They join once they sign in with that same email.
       </p>
+
+      {session.emailClaim === false ? (
+        <Notice tone="warning" className="mt-4 !shadow-none">
+          Your sign-in has no email address, so email invites cannot match you. Pending invites for your address
+          will not activate until the Auth0 email setup is fixed.
+        </Notice>
+      ) : null}
 
       {loadError ? (
         <Notice tone="danger" className="mt-4 !bg-bad-soft !shadow-none">
@@ -122,87 +194,102 @@ export function MembersPanel({ session }: Props) {
       ) : null}
 
       <ul className="mt-4 divide-y divide-brand-indigo/10">
-        {(members ?? []).map((member) => (
-          <li
-            key={member.id}
-            className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
-          >
-            <div className="min-w-0">
-              <p className="truncate font-semibold text-brand-indigo">
-                {member.email ?? member.userSubject ?? "Unknown member"}
-              </p>
-              <p className="mt-0.5 text-brand-muted">
-                {roleLabel(member.role)}
-                {member.status === "pending" ? " · Waiting for first sign-in" : ""}
-                {member.userSubject && member.email
-                  ? ` · ${member.userSubject}`
-                  : ""}
-              </p>
-            </div>
-            {canWrite ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <MenuSelect
-                  label={`Role for ${member.email ?? member.userSubject ?? "member"}`}
-                  hideLabel
-                  shape="control"
-                  align="right"
-                  heading="Change role"
-                  className="w-[11.5rem]"
-                  busyLabel={pending ? "Saving…" : undefined}
-                  value={member.role}
-                  options={ROLE_OPTIONS}
-                  onChange={(next) => {
-                    if (next === member.role) return;
-                    startTransition(async () => {
-                      try {
-                        await api.updateMemberRole(member.id, next);
-                        await refresh();
-                      } catch (error) {
-                        setFormError(
-                          error instanceof ApiClientError
-                            ? error.message
-                            : "Could not change the role.",
-                        );
-                      }
-                    });
-                  }}
-                />
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={pending}
-                  className="!min-h-10"
-                  onClick={() => {
-                    startTransition(async () => {
-                      try {
-                        await api.removeMember(member.id);
-                        await refresh();
-                      } catch (error) {
-                        setFormError(
-                          error instanceof ApiClientError
-                            ? error.message
-                            : "Could not remove that member.",
-                        );
-                      }
-                    });
-                  }}
-                >
-                  Remove
-                </Button>
+        {(members ?? []).map((member) => {
+          const isPending = member.status === "pending";
+          const who = member.email ?? member.userSubject ?? "Unknown member";
+          return (
+            <li key={member.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-brand-indigo">{who}</p>
+                <p className="mt-0.5 text-brand-muted">
+                  {roleLabel(member.role)}
+                  {isPending ? " · Waiting for first sign-in" : ""}
+                  {member.userSubject && member.email && !isPending ? ` · ${member.userSubject}` : ""}
+                </p>
               </div>
-            ) : null}
-          </li>
-        ))}
+              {canWrite ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  {isPending && member.email ? (
+                    <CopyButton text={inviteFor(member.email, member.role)} label="Copy invite" />
+                  ) : null}
+                  <MenuSelect
+                    label={`Role for ${who}`}
+                    hideLabel
+                    shape="control"
+                    align="right"
+                    heading="Change role"
+                    className="w-[11.5rem]"
+                    busyLabel={pending ? "Saving…" : undefined}
+                    value={member.role}
+                    options={ROLE_OPTIONS}
+                    onChange={(next) => {
+                      if (next === member.role) return;
+                      startTransition(async () => {
+                        try {
+                          await api.updateMemberRole(member.id, next);
+                          await refresh();
+                        } catch (error) {
+                          setFormError(
+                            error instanceof ApiClientError ? error.message : "Could not change the role.",
+                          );
+                        }
+                      });
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={pending}
+                    className="!min-h-10"
+                    onClick={() => {
+                      startTransition(async () => {
+                        try {
+                          await api.removeMember(member.id);
+                          await refresh();
+                        } catch (error) {
+                          setFormError(
+                            error instanceof ApiClientError ? error.message : "Could not remove that member.",
+                          );
+                        }
+                      });
+                    }}
+                  >
+                    Remove
+                  </Button>
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
         {members && members.length === 0 && !loadError ? (
-          <li className="py-3 text-sm text-brand-muted">No members returned.</li>
+          <li className="py-3 text-sm text-brand-muted">No members yet. Add the first person below.</li>
         ) : null}
-        {members === null && !loadError ? (
-          <li className="py-3 text-sm text-brand-muted">Loading members…</li>
-        ) : null}
+        {members === null && !loadError ? <li className="py-3 text-sm text-brand-muted">Loading members…</li> : null}
       </ul>
 
+      {addedInvite && lastAdded ? (
+        <div className="mt-5 rounded-xl border border-brand-indigo/15 bg-[color-mix(in_srgb,var(--brand-indigo)_5%,white)] p-4">
+          <p className="text-sm font-semibold text-brand-indigo">Send this to {lastAdded.email}</p>
+          <p className="mt-1 text-sm text-brand-muted">
+            Aegora does not email it. Copy the message and send it from your own chat or email.
+          </p>
+          <pre className="mt-3 max-h-44 overflow-auto whitespace-pre-wrap rounded-lg bg-white p-3 text-sm leading-relaxed text-ink">
+            {addedInvite}
+          </pre>
+          <div className="mt-3">
+            <CopyButton text={addedInvite} label="Copy message" />
+          </div>
+        </div>
+      ) : null}
+
+      {lastAdded && lastAdded.active ? (
+        <Notice tone="success" className="mt-5 !shadow-none">
+          Added. They already have access and can open the workspace after signing in.
+        </Notice>
+      ) : null}
+
       {canWrite ? (
-        <form className="mt-5 grid gap-3 border-t border-brand-indigo/10 pt-5" onSubmit={onAdd}>
+        <form className="mt-5 grid gap-3 border-t border-brand-indigo/10 pt-5" onSubmit={onAdd} noValidate>
           <p className="text-sm font-semibold text-brand-indigo">Add someone</p>
           <Field
             appearance="outlined"
@@ -211,21 +298,30 @@ export function MembersPanel({ session }: Props) {
             type="email"
             autoComplete="off"
             placeholder="ada@company.com"
+            hint="They join when they sign in with this exact address"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             readOnly={pending}
           />
-          <Field
-            appearance="outlined"
-            label="IdP subject (optional)"
-            name="userSubject"
-            type="text"
-            autoComplete="off"
-            placeholder="auth0|…"
-            value={userSubject}
-            onChange={(event) => setUserSubject(event.target.value)}
-            readOnly={pending}
-          />
+          <details className="group rounded-xl border border-ink/10 px-4 py-3">
+            <summary className="cursor-pointer list-none text-sm font-semibold text-brand-indigo [&::-webkit-details-marker]:hidden">
+              Advanced: add by IdP subject
+            </summary>
+            <div className="mt-3">
+              <Field
+                appearance="outlined"
+                label="IdP subject"
+                name="userSubject"
+                type="text"
+                autoComplete="off"
+                placeholder="auth0|…"
+                hint="Only if you already know their subject. They become active immediately."
+                value={userSubject}
+                onChange={(event) => setUserSubject(event.target.value)}
+                readOnly={pending}
+              />
+            </div>
+          </details>
           <div className="grid gap-1.5">
             <p className="text-sm font-semibold text-ink">Role</p>
             <MenuSelect
@@ -247,13 +343,16 @@ export function MembersPanel({ session }: Props) {
             </Notice>
           ) : null}
           <Button type="submit" disabled={pending} className="min-h-11 justify-self-start">
-            {pending ? "Saving…" : "Add member"}
+            {pending ? "Adding…" : "Add member"}
           </Button>
         </form>
       ) : (
-        <p className="mt-4 text-sm text-brand-muted">
-          Ask the workspace owner if you need someone added or a role changed.
-        </p>
+        <div className="mt-4 text-sm text-brand-muted">
+          <p>
+            You are signed in as <span className="font-medium text-ink">{session.email}</span> with a read-only role.
+          </p>
+          <p className="mt-1">Ask a workspace owner to add or change someone for you.</p>
+        </div>
       )}
     </section>
   );
