@@ -17,6 +17,7 @@ import {
   displayNameFromEmail,
   initialsFromEmail,
 } from "@/lib/auth/role-theme";
+import type { ApiWorkspaceSummary } from "@/lib/api/types";
 import type { Session } from "@/lib/auth/types";
 import { IncidentBar } from "@/features/incidents/IncidentBar";
 import { ApprovalsSync } from "@/features/approvals/ApprovalsSync";
@@ -24,7 +25,9 @@ import { IncidentsSync } from "@/features/incidents/IncidentsSync";
 import { StopPaymentsControl } from "@/features/incidents/StopPaymentsControl";
 import { CommandPalette } from "./CommandPalette";
 import { ConsoleNav } from "./ConsoleNav";
+import { ConsoleTour } from "./ConsoleTour";
 import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
+import { WorkspaceMenu } from "./WorkspaceMenu";
 
 const RAIL_STORAGE_KEY = "aegora.console.rail";
 
@@ -78,6 +81,7 @@ function getRailServerSnapshot() {
 
 type Props = {
   session: Session;
+  workspaces: ApiWorkspaceSummary[];
   children: React.ReactNode;
 };
 
@@ -86,7 +90,7 @@ type Props = {
  * Account identity + Sign out live in the rail footer. Header keeps workspace + tools;
  * on phones (rail hidden) Sign out stays in the topbar.
  */
-export function ConsoleShell({ session, children }: Props) {
+export function ConsoleShell({ session, workspaces, children }: Props) {
   const live = new ApiClient().isConfigured();
   const theme = ROLE_THEME[session.role];
   const userName = displayNameFromEmail(session.email);
@@ -179,7 +183,7 @@ export function ConsoleShell({ session, children }: Props) {
             </span>
           </button>
 
-          <div id="console-rail-nav" className="console-rail-scroll">
+          <div id="console-rail-nav" className="console-rail-scroll" data-tour="nav">
             <ConsoleNav variant="rail" role={session.role} collapsed={collapsed} />
           </div>
 
@@ -227,10 +231,18 @@ export function ConsoleShell({ session, children }: Props) {
                 >
                   <BrandWordmark markOnlyOnNarrow />
                 </Link>
-                <div className="hidden min-w-0 leading-tight min-[520px]:block">
-                  <p className="truncate text-sm font-semibold tracking-tight text-brand-indigo">
-                    {session.workspaceName}
-                  </p>
+                <div className="hidden min-w-0 min-[520px]:block" data-tour="workspace">
+                  {session.kind === "oidc" && workspaces.length > 0 ? (
+                    <WorkspaceMenu
+                      currentId={session.workspaceId}
+                      currentName={session.workspaceName}
+                      workspaces={workspaces}
+                    />
+                  ) : (
+                    <p className="truncate text-sm font-semibold tracking-tight text-brand-indigo">
+                      {session.workspaceName}
+                    </p>
+                  )}
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2 max-[399px]:gap-1.5 sm:gap-3">
@@ -258,7 +270,7 @@ export function ConsoleShell({ session, children }: Props) {
                 </form>
               </div>
             </div>
-            <div className="border-t border-ink/5 md:hidden">
+            <div className="border-t border-ink/5 md:hidden" data-tour="nav">
               <ConsoleNav key={`bar-${session.role}`} variant="bar" role={session.role} />
             </div>
           </header>
@@ -266,12 +278,14 @@ export function ConsoleShell({ session, children }: Props) {
           <main
             id="main"
             tabIndex={-1}
+            data-tour="main"
             className="console-main px-4 py-8 outline-none sm:px-6 md:px-9 md:pt-10 md:pb-16"
           >
             <div className="mx-auto w-full max-w-6xl">
               <IncidentsSync workspaceId={session.workspaceId} />
               <ApprovalsSync workspaceId={session.workspaceId} />
               <IncidentBar role={session.role} workspaceId={session.workspaceId} />
+              <ConsoleTour workspaceId={session.workspaceId} />
               {children}
             </div>
           </main>

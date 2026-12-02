@@ -44,7 +44,8 @@ Agents, Policies, Approvals and the Service catalog share one set of primitives 
 | --- | --- |
 | `Toolbar`, `ClearFilters`, `ToggleChip` | Frosted panel holding search, chips and sort; the clear-filters text button; an on/off chip such as "Needs attention" |
 | `SearchBox` | The only search field: pill, leading icon, `/` to focus, Escape or × to clear |
-| `FilterChips`, `MenuSelect` | Single-select chips with counts; sort and category pills |
+| `FilterChips`, `MenuSelect` | Single-select chips with counts; sort and category pills (custom listbox menus) |
+| `SelectField` | Native form `<select>` with Field soft/outlined appearance — use instead of hand-rolled selects |
 | `icons` | `SearchIcon`, `SortIcon`, `NetworkIcon`, `CategoryIcon`: one 16px grid, 1.8 stroke |
 | `ListHeader`, `ROW_SURFACE`, `ROW_INTERACTIVE` | Column headings and the row surface; the page supplies only its grid template |
 | `Drawer` | Right-side detail panel on native `<dialog>`; one eased entrance, honours reduced motion |

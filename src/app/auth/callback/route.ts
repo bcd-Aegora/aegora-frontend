@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { isClaimDemoWorkspaceEnabled } from "@/lib/auth/claim-demo-flag";
 import { resolveAuthMode } from "@/lib/auth/mode";
 import { fetchOidcDiscovery, readOidcEnv } from "@/lib/auth/oidc/discovery";
 import { decodeOidcTransit, OIDC_TRANSIT_COOKIE } from "@/lib/auth/oidc/pkce";
@@ -45,8 +46,9 @@ export async function GET(request: Request) {
       meta,
     });
 
-    // Local smoke only: grant this Auth0 subject OWNER on ws_demo so API calls are not 403.
-    if (process.env.NODE_ENV !== "production") {
+    // Opt-in local smoke only (`AEGORA_CLAIM_DEMO_WORKSPACE=1`): OWNER on ws_demo.
+    // Default off so first-run matches production (empty → create workspace).
+    if (isClaimDemoWorkspaceEnabled()) {
       const apiBase = (process.env.AEGORA_API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(
         /\/$/,
         "",
@@ -60,7 +62,7 @@ export async function GET(request: Request) {
             signal: AbortSignal.timeout(8_000),
           });
         } catch {
-          // Soft-fail: login still succeeds; missing membership shows as API 403 until claim works.
+          // Soft-fail: login still succeeds; empty state / create-workspace handles zero memberships.
         }
       }
     }

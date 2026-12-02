@@ -266,7 +266,7 @@ export function OverviewPage({
     return (
       <div className="space-y-7">
         {header}
-        <FirstRunChecklist steps={steps} canLink={canLink} />
+        <FirstRunChecklist steps={steps} canLink={canLink} canInvite={role === "owner"} />
       </div>
     );
   }
@@ -448,7 +448,9 @@ export function OverviewPage({
         </section>
       ) : null}
 
-      {!firstRunComplete(steps) ? <FirstRunChecklist steps={steps} canLink={canLink} /> : null}
+      {!firstRunComplete(steps) ? (
+        <FirstRunChecklist steps={steps} canLink={canLink} canInvite={role === "owner"} />
+      ) : null}
     </div>
   );
 }

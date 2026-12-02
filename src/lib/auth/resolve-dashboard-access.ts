@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { ApiClient } from "@/lib/api/client";
+import type { ApiWorkspaceSummary } from "@/lib/api/types";
 import { getConsoleSession } from "./console-session";
 import { mapWorkspaceRole } from "./map-workspace-role";
 import { resolveAuthMode } from "./mode";
@@ -10,7 +11,7 @@ import { WORKSPACE_COOKIE } from "./workspace-cookie";
 export type DashboardAccess =
   | { state: "signed_out" }
   | { state: "empty"; userId: string; email: string }
-  | { state: "ready"; session: Session };
+  | { state: "ready"; session: Session; workspaces: ApiWorkspaceSummary[] };
 
 /**
  * Resolve console access for dashboard routes.
@@ -31,6 +32,7 @@ export async function resolveDashboardAccess(): Promise<DashboardAccess> {
         workspaceName: consoleSession.workspaceName,
         role: consoleSession.role,
       },
+      workspaces: [],
     };
   }
 
@@ -91,6 +93,7 @@ export async function resolveDashboardAccess(): Promise<DashboardAccess> {
         workspaceName: chosen.name,
         role,
       },
+      workspaces,
     };
   } catch {
     return {

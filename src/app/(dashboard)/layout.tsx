@@ -13,5 +13,9 @@ export default async function DashboardLayout({
   if (access.state === "empty") {
     return <NoWorkspaceEmpty email={access.email} />;
   }
-  return <DashboardShell session={access.session}>{children}</DashboardShell>;
+  return (
+    <DashboardShell session={access.session} workspaces={access.workspaces}>
+      {children}
+    </DashboardShell>
+  );
 }

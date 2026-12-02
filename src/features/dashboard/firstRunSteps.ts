@@ -26,3 +26,14 @@ export function firstRunSteps(input: {
 }
 
 export const firstRunComplete = (steps: readonly FirstRunStep[]): boolean => steps.every((s) => s.state === "done");
+
+/** Counts for the progress bar and the single "next up" step. `unknown` counts as not done. */
+export function firstRunProgress(steps: readonly FirstRunStep[]): {
+  done: number;
+  total: number;
+  nextId: FirstRunStep["id"] | null;
+} {
+  const done = steps.filter((s) => s.state === "done").length;
+  const next = steps.find((s) => s.state !== "done");
+  return { done, total: steps.length, nextId: next?.id ?? null };
+}

@@ -3,14 +3,21 @@
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
+import { MenuSelect } from "@/components/ui/MenuSelect";
 import { Notice } from "@/components/ui/Notice";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ApiClient, ApiClientError } from "@/lib/api/client";
 import type { ApiMembership, ApiWorkspaceRole } from "@/lib/api/types";
+import { DEMO_ROLE_PROFILES } from "@/lib/auth/demo";
 import { can } from "@/lib/auth/permissions";
-import type { Session } from "@/lib/auth/types";
+import type { Session, SessionRole } from "@/lib/auth/types";
 
 const ROLES: ApiWorkspaceRole[] = ["OWNER", "ADMIN", "DEVELOPER", "REVIEWER"];
+
+const ROLE_OPTIONS = ROLES.map((value) => {
+  const profile = DEMO_ROLE_PROFILES[value.toLowerCase() as SessionRole];
+  return { value, label: profile.label, description: profile.summary };
+});
 
 type Props = {
   session: Session;
@@ -104,7 +111,8 @@ export function MembersPanel({ session }: Props) {
       </div>
       <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-brand-muted">
         People with access to this workspace. Add by email (pending until they sign in) or by IdP
-        subject. Only the owner can change membership.
+        subject. Only the owner can add, change, or remove a member. Remove takes them out of this
+        workspace. It does not delete their sign-in account. The last owner cannot be removed.
       </p>
 
       {loadError ? (
@@ -133,16 +141,18 @@ export function MembersPanel({ session }: Props) {
             </div>
             {canWrite ? (
               <div className="flex flex-wrap items-center gap-2">
-                <label className="sr-only" htmlFor={`role-${member.id}`}>
-                  Role for {member.email ?? member.userSubject}
-                </label>
-                <select
-                  id={`role-${member.id}`}
-                  className="min-h-10 rounded-xl border border-brand-indigo/15 bg-white px-3 text-sm"
+                <MenuSelect
+                  label={`Role for ${member.email ?? member.userSubject ?? "member"}`}
+                  hideLabel
+                  shape="control"
+                  align="right"
+                  heading="Change role"
+                  className="w-[11.5rem]"
+                  busyLabel={pending ? "Saving…" : undefined}
                   value={member.role}
-                  disabled={pending}
-                  onChange={(event) => {
-                    const next = event.target.value as ApiWorkspaceRole;
+                  options={ROLE_OPTIONS}
+                  onChange={(next) => {
+                    if (next === member.role) return;
                     startTransition(async () => {
                       try {
                         await api.updateMemberRole(member.id, next);
@@ -156,13 +166,7 @@ export function MembersPanel({ session }: Props) {
                       }
                     });
                   }}
-                >
-                  {ROLES.map((value) => (
-                    <option key={value} value={value}>
-                      {roleLabel(value)}
-                    </option>
-                  ))}
-                </select>
+                />
                 <Button
                   type="button"
                   variant="secondary"
@@ -222,21 +226,21 @@ export function MembersPanel({ session }: Props) {
             onChange={(event) => setUserSubject(event.target.value)}
             readOnly={pending}
           />
-          <label className="grid gap-1.5 text-sm font-semibold text-brand-indigo">
-            Role
-            <select
-              className="min-h-11 rounded-xl border border-brand-indigo/15 bg-white px-3 font-normal"
+          <div className="grid gap-1.5">
+            <p className="text-sm font-semibold text-ink">Role</p>
+            <MenuSelect
+              label="Role"
+              hideLabel
+              shape="control"
+              heading="Workspace role"
+              footnote="The backend still enforces this role"
+              className="w-full"
+              busyLabel={pending ? "Saving…" : undefined}
               value={role}
-              disabled={pending}
-              onChange={(event) => setRole(event.target.value as ApiWorkspaceRole)}
-            >
-              {ROLES.map((value) => (
-                <option key={value} value={value}>
-                  {roleLabel(value)}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={ROLE_OPTIONS}
+              onChange={setRole}
+            />
+          </div>
           {formError ? (
             <Notice tone="danger" className="!bg-bad-soft !shadow-none">
               {formError}
