@@ -1,4 +1,4 @@
-import { getConsoleSession, type ConsoleSession } from "./console-session";
+import type { ConsoleSession } from "./console-session";
 import { resolveDashboardAccess } from "./resolve-dashboard-access";
 import type { Session } from "./types";
 

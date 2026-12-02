@@ -113,14 +113,17 @@ export function AuthForm({
     (isSignUp ? workspaceRef : emailRef).current?.focus({ preventScroll: true });
   }, [authMode, isSignUp]);
 
-  // Sign in ↔ sign up carries workspace and email; never the password.
-  useEffect(() => {
+  // Sign in ↔ sign up carries workspace and email; never the password. Adjusting state during render
+  // (not in an effect) avoids an extra render pass; it only runs when the saved draft actually changed.
+  const [seenDraft, setSeenDraft] = useState({ workspace: draft.workspace, email: draft.email });
+  if (seenDraft.workspace !== draft.workspace || seenDraft.email !== draft.email) {
+    setSeenDraft({ workspace: draft.workspace, email: draft.email });
     setValues((current) => ({
       ...current,
       workspace: draft.workspace,
       email: draft.email,
     }));
-  }, [draft.workspace, draft.email]);
+  }
 
   if (authMode === "refuse") {
     return (

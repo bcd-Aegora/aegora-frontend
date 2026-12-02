@@ -75,6 +75,19 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
+type MembersResult = { members: ApiMembership[]; error: string | null };
+
+async function loadMembers(api: ApiClient): Promise<MembersResult> {
+  try {
+    return { members: await api.listMembers(), error: null };
+  } catch (error) {
+    return {
+      members: [],
+      error: error instanceof ApiClientError ? error.message : "Could not load members.",
+    };
+  }
+}
+
 export function MembersPanel({ session }: Props) {
   const api = useMemo(() => new ApiClient({ workspaceId: session.workspaceId }), [session.workspaceId]);
   const canWrite = can(session.role, "members:write");
@@ -87,25 +100,25 @@ export function MembersPanel({ session }: Props) {
   const [lastAdded, setLastAdded] = useState<LastAdded | null>(null);
   const [pending, startTransition] = useTransition();
 
+  // Derived during render rather than set inside an effect: without an API there is nothing to load.
+  const configured = api.isConfigured();
+  const shownMembers = configured ? (members ?? []) : [];
+  const shownError = configured ? loadError : "The API is not configured, so members cannot load.";
+
   const refresh = useCallback(async () => {
-    if (!api.isConfigured()) {
-      setMembers([]);
-      setLoadError("The API is not configured, so members cannot load.");
-      return;
-    }
-    try {
-      const rows = await api.listMembers();
-      setMembers(rows);
-      setLoadError(null);
-    } catch (error) {
-      setMembers([]);
-      setLoadError(error instanceof ApiClientError ? error.message : "Could not load members.");
-    }
+    const result = await loadMembers(api);
+    setMembers(result.members);
+    setLoadError(result.error);
   }, [api]);
 
+  // Results are applied in a promise callback, not synchronously in the effect body.
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    if (!configured) return;
+    void loadMembers(api).then((result) => {
+      setMembers(result.members);
+      setLoadError(result.error);
+    });
+  }, [api, configured]);
 
   const inviteFor = (memberEmail: string, memberRole: ApiWorkspaceRole) =>
     inviteMessage({
@@ -187,14 +200,14 @@ export function MembersPanel({ session }: Props) {
         </Notice>
       ) : null}
 
-      {loadError ? (
+      {shownError ? (
         <Notice tone="danger" className="mt-4 !bg-bad-soft !shadow-none">
-          {loadError}
+          {shownError}
         </Notice>
       ) : null}
 
       <ul className="mt-4 divide-y divide-brand-indigo/10">
-        {(members ?? []).map((member) => {
+        {shownMembers.map((member) => {
           const isPending = member.status === "pending";
           const who = member.email ?? member.userSubject ?? "Unknown member";
           return (
@@ -261,10 +274,10 @@ export function MembersPanel({ session }: Props) {
             </li>
           );
         })}
-        {members && members.length === 0 && !loadError ? (
+        {members && members.length === 0 && !shownError ? (
           <li className="py-3 text-sm text-brand-muted">No members yet. Add the first person below.</li>
         ) : null}
-        {members === null && !loadError ? <li className="py-3 text-sm text-brand-muted">Loading members…</li> : null}
+        {configured && members === null && !loadError ? <li className="py-3 text-sm text-brand-muted">Loading members…</li> : null}
       </ul>
 
       {addedInvite && lastAdded ? (

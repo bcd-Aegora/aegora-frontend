@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import {
   THEME_STORAGE_KEY,
   applyResolvedTheme,
@@ -45,6 +45,11 @@ function getServerSystemDark() {
   return false;
 }
 
+// Nothing changes after hydration, so there is nothing to subscribe to.
+function subscribeHydration() {
+  return () => undefined;
+}
+
 /**
  * Appearance preference + resolved light/dark. Setting preference writes localStorage
  * and updates `document.documentElement.dataset.theme`.
@@ -59,8 +64,8 @@ export function useTheme() {
   const resolved: ResolvedTheme =
     preference === "system" ? (systemDark ? "dark" : "light") : preference;
 
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
+  // `hydrated` is false during server render and the first client render, then true. No effect needed.
+  const hydrated = useSyncExternalStore(subscribeHydration, () => true, () => false);
 
   useEffect(() => {
     applyResolvedTheme(resolved);

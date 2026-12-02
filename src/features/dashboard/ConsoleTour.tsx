@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/Button";
 
 const OPEN_EVENT = "aegora-open-tour";
@@ -52,9 +52,31 @@ export function openConsoleTour() {
  * First-visit coach marks inside the console. Dismissal is stored per workspace
  * in this browser. Replay comes from the Overview checklist.
  */
+// True until this workspace's guide has been completed. Read as an external store (localStorage), so the
+// first-visit check does not need a setState inside an effect.
+function tourIsPending(workspaceId: string) {
+  try {
+    return window.localStorage.getItem(storageKey(workspaceId)) !== "done";
+  } catch {
+    return true;
+  }
+}
+
+function subscribeTourStorage(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+}
+
 export function ConsoleTour({ workspaceId }: { workspaceId: string }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  // First visit opens the guide. An explicit open or close (event or finish) overrides that default.
+  const autoOpen = useSyncExternalStore(
+    subscribeTourStorage,
+    () => tourIsPending(workspaceId),
+    () => false,
+  );
+  const [override, setOverride] = useState<{ workspaceId: string; open: boolean } | null>(null);
+  const open = override?.workspaceId === workspaceId ? override.open : autoOpen;
   const [step, setStep] = useState(0);
   const [box, setBox] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -69,7 +91,7 @@ export function ConsoleTour({ workspaceId }: { workspaceId: string }) {
           /* private mode */
         }
       }
-      setOpen(false);
+      setOverride({ workspaceId, open: false });
       setStep(0);
       returnFocusRef.current?.focus?.();
     },
@@ -94,16 +116,9 @@ export function ConsoleTour({ workspaceId }: { workspaceId: string }) {
   }, [open]);
 
   useEffect(() => {
-    try {
-      if (window.localStorage.getItem(storageKey(workspaceId)) !== "done") {
-        setOpen(true);
-      }
-    } catch {
-      setOpen(true);
-    }
     const onOpen = () => {
       setStep(0);
-      setOpen(true);
+      setOverride({ workspaceId, open: true });
     };
     window.addEventListener(OPEN_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_EVENT, onOpen);
