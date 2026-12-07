@@ -1,19 +1,24 @@
+<p align="center">
+  <img src="public/aeri/aegora-brand-mark.png" alt="Aegora" width="128" />
+</p>
+
 # Aegora Frontend
 
 Next.js web console for owners, developers, approvers, reviewers and providers.
 
-**Status:** Next.js 16 App Router with marketing landing (`/`), protected console routes (`/overview`, `/agents`, …), a **demo auth stub**, and console pages for every PRD area. **Agents**, **Policies**, and **Approvals** talk to the Nest API when `NEXT_PUBLIC_API_BASE_URL` is set; other pages still use local demo data. Run `npm install` then `npm run dev` (Turbopack by default).
+**Status:** Next.js 16 App Router. The marketing landing is `/`. Console routes (`/overview`, `/agents`, `/policies`, `/approvals`, `/preflight`, `/services`, `/transactions`, `/trust`, `/developers`, `/settings`) call the Nest API through the same-origin proxy at `/api/aegora` when `NEXT_PUBLIC_API_BASE_URL` is set. Human sign-in is a signed demo session locally, or portable OIDC when the `OIDC_*` variables are set ([ADR-0012](https://github.com/bcd-Aegora/aegora-docs/blob/main/adr/0012-authentication-model.md)). The browser never sees the API credential.
 
 ### Live API (local)
 
 ```bash
 cp .env.example .env.local
 # NEXT_PUBLIC_API_BASE_URL=http://localhost:4000
-# AEGORA_API_TOKEN=dev   (server-only; the browser calls /api/aegora, which adds it)
+# Leave SESSION_SECRET blank locally. Production needs a private value of at least 32 characters.
+npm install
 npm run dev
 ```
 
-With the backend running (`JWT_ISSUER` empty + `POST /v1/dev/bootstrap` done):
+Leave `OIDC_*` unset for demo mode. The proxy then sends `Bearer dev:<session user id>`. It does not send a shared `AEGORA_API_TOKEN`. With the backend running (`JWT_ISSUER` empty and `POST /v1/dev/bootstrap` done):
 - `/agents` — create/pause/resume/revoke
 - `/policies` — publish versioned limits (display amounts → base units)
 - `/preflight` — guided live path: agent → policy → `POST /v1/preflight` → approve/reject → settle
@@ -23,6 +28,17 @@ With the backend running (`JWT_ISSUER` empty + `POST /v1/dev/bootstrap` done):
 - `/trust` — live receipt anchors (`inprocess:` local marks, or `0x…` registry txs when backend `EVIDENCE_ANCHOR_MODE=rpc`)
 
 Backend demo smoke (API up): `npm run demo:smoke` in `aegora-backend`. For local Hardhat on-chain evidence: `aegora-backend/docs/HARDHAT_EVIDENCE.md` then `npm run demo:smoke:chain`.
+
+### Container
+
+The console image is a standalone Next build. It joins `cindy-edge` so a reverse proxy can reach it, and `aegora-private` so only the console can reach the API.
+
+```bash
+docker network create aegora-private   # once; cindy-edge is the existing proxy network
+docker compose --env-file .env.production up -d --build
+```
+
+Copy `.env.production.example` to `.env.production` first. For a published port on this machine, add `docker-compose.local.yml`. The API side of `aegora-private` lives in `aegora-backend`.
 
 The landing page includes AERI in layered and real 3D modes, with hover reactions, scroll choreography and reduced-motion support. See [AERI behavior and verification](docs/AERI.md).
 
@@ -40,15 +56,19 @@ Read:
 ```text
 src/
 ├── app/
-│   ├── (auth)/
+│   ├── (auth)/          # /login, /signup
+│   ├── auth/            # OIDC login, callback, logout
+│   ├── api/aegora/      # same-origin proxy to the backend
 │   └── (dashboard)/
 │       ├── overview/
 │       ├── agents/
 │       ├── policies/
 │       ├── approvals/
+│       ├── preflight/
 │       ├── services/
 │       ├── transactions/
 │       ├── trust/
+│       ├── developers/
 │       ├── provider/
 │       └── settings/
 ├── features/
@@ -59,15 +79,17 @@ src/
 │   ├── policies/
 │   ├── approvals/
 │   ├── providers/
+│   ├── settings/
+│   ├── developers/
 │   └── transactions/
 ├── components/
-│   ├── ui/          # Button, Card, Stat, Meter, Timeline, DecisionBadge, …
-│   ├── brand/
+│   ├── ui/          # Button, PageHeader, Modal, Meter, …
+│   ├── brand/       # wordmark (uses public/aeri/aegora-brand-mark.png)
 │   └── aeri/
 └── lib/
     ├── domain/      # ALLOW/REVIEW/BLOCK + reason-code copy
-    ├── api/         # OpenAPI client boundary (stub today)
-    └── auth/        # demo session stub → real auth later
+    ├── api/         # typed client generated from backend OpenAPI
+    └── auth/        # signed demo session + OIDC BFF (ADR-0012)
 ```
 
 Feature-specific code belongs in `features/<feature>`. Truly reusable UI primitives belong in `components/ui`. `src/app` stays thin (routes/layouts only). Backend OpenAPI is the API source of truth — do not reimplement financial policy in the browser.
