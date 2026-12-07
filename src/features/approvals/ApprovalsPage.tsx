@@ -1,5 +1,6 @@
 "use client";
 
+import { ApprovalAuditDrawer } from "./ApprovalAuditDrawer";
 import Link from "next/link";
 import {
   useEffect,
@@ -82,6 +83,7 @@ export function ApprovalsPage({
   const [focusId, setFocusId] = useState<string | null>(null);
   const [activePreset, setActivePreset] = useState<ApprovalViewPreset | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const [auditItem, setAuditItem] = useState<ApprovalRequest | null>(null);
   const receiptCount = useRef(0);
   // A failed load must never look like an empty queue: a reviewer would think nothing needs them.
   const [loadFailure, setLoadFailure] = useState<ApprovalFailure | null>(null);
@@ -324,6 +326,7 @@ export function ApprovalsPage({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (auditItem) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
       if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
@@ -417,7 +420,13 @@ export function ApprovalsPage({
         </Notice>
       ) : null}
 
-      {receipt ? <DecisionReceipt key={receipt.key} receipt={receipt} /> : null}
+      {receipt ? (
+        <DecisionReceipt
+          key={receipt.key}
+          receipt={receipt}
+          onOpenAudit={isDemo ? undefined : setAuditItem}
+        />
+      ) : null}
 
       {queueFailure && !queueLoading && waiting.length === 0 ? null : agentFilter && waiting.length === 0 && !queueLoading ? (
         <Card className="flex flex-col items-center gap-3 py-10 text-center">
@@ -482,8 +491,19 @@ export function ApprovalsPage({
       ) : null}
 
       {queueFailure && !queueLoading && approvals.length === 0 ? null : (
-        <DecidedList history={history} />
+        <DecidedList
+          history={history}
+          onOpenAudit={isDemo ? undefined : setAuditItem}
+        />
       )}
+      {!isDemo && auditItem ? (
+        <ApprovalAuditDrawer
+          key={auditItem.id}
+          item={auditItem}
+          api={api}
+          onClose={() => setAuditItem(null)}
+        />
+      ) : null}
     </section>
   );
 }

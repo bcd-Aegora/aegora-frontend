@@ -11,8 +11,13 @@ export type Receipt = {
 };
 
 /** Transient confirmation after a decision. The durable record is the Decided list. */
-export function DecisionReceipt({ receipt }: { receipt: Receipt }) {
-  return (
+export function DecisionReceipt({
+  receipt,
+  onOpenAudit,
+}: {
+  receipt: Receipt;
+  onOpenAudit?: (item: ApprovalRequest) => void;
+}) {  return (
       <div key={receipt.key} className="receipt sticky top-20 z-20" role="status">
         <div>
           <div
@@ -39,12 +44,22 @@ export function DecisionReceipt({ receipt }: { receipt: Receipt }) {
                 {receipt.item.providerName} on {receipt.item.network}. Recorded by {receipt.by} at{" "}
                 {formatUtc(receipt.at)}.
               </p>
-              <Link
-                href={`/transactions?tx=${receipt.item.transactionId}`}
-                className="mt-1 inline-block text-sm font-semibold underline underline-offset-2"
-              >
-                See the audit trail
-              </Link>
+              {onOpenAudit ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenAudit(receipt.item)}
+                  className="mt-1 inline-block text-sm font-semibold underline underline-offset-2"
+                >
+                  See the audit trail
+                </button>
+              ) : (
+                <Link
+                  href={`/transactions?tx=${receipt.item.transactionId}`}
+                  className="mt-1 inline-block text-sm font-semibold underline underline-offset-2"
+                >
+                  See the audit trail
+                </Link>
+              )}
             </div>
           </div>
         </div>
