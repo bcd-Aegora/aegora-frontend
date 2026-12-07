@@ -6,6 +6,8 @@
 
 Next.js web console for owners, developers, approvers, reviewers and providers.
 
+**Live console:** [https://aegora.cindypua.com/](https://aegora.cindypua.com/)
+
 **Status:** Next.js 16 App Router. The marketing landing is `/`. Console routes (`/overview`, `/agents`, `/policies`, `/approvals`, `/preflight`, `/services`, `/transactions`, `/trust`, `/developers`, `/settings`) call the Nest API through the same-origin proxy at `/api/aegora` when `NEXT_PUBLIC_API_BASE_URL` is set. Human sign-in is a signed demo session locally, or portable OIDC when the `OIDC_*` variables are set ([ADR-0012](https://github.com/bcd-Aegora/aegora-docs/blob/main/adr/0012-authentication-model.md)). The browser never sees the API credential.
 
 ### Live API (local)
