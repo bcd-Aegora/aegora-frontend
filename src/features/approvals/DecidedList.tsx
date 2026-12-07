@@ -42,7 +42,13 @@ function StatusIcon({ status }: { status: ApprovalStatus }) {
 }
 
 /** Approved, rejected and expired requests, with who decided and when. */
-export function DecidedList({ history }: { history: ApprovalRequest[] }) {
+export function DecidedList({
+  history,
+  onOpenAudit,
+}: {
+  history: ApprovalRequest[];
+  onOpenAudit?: (item: ApprovalRequest) => void;
+}) {
   return (
     <div className="space-y-4">
       <SectionHeading
@@ -85,12 +91,22 @@ export function DecidedList({ history }: { history: ApprovalRequest[] }) {
                 </p>
                 <div className="mt-2.5 flex flex-wrap items-center gap-3">
                   <StatusBadge tone={STATUS_TONE[entry.status]}>{STATUS_LABEL[entry.status]}</StatusBadge>
-                  <Link
-                    href={`/transactions?tx=${entry.transactionId}`}
-                    className="text-xs font-semibold text-brand-indigo underline underline-offset-2 hover:text-brand-indigo-hover"
-                  >
-                    Audit trail
-                  </Link>
+                  {onOpenAudit ? (
+                    <button
+                      type="button"
+                      onClick={() => onOpenAudit(entry)}
+                      className="text-xs font-semibold text-brand-indigo underline underline-offset-2 hover:text-brand-indigo-hover"
+                    >
+                      Audit trail
+                    </button>
+                  ) : (
+                    <Link
+                      href={`/transactions?tx=${entry.transactionId}`}
+                      className="text-xs font-semibold text-brand-indigo underline underline-offset-2 hover:text-brand-indigo-hover"
+                    >
+                      Audit trail
+                    </Link>
+                  )}
                 </div>
               </div>
             </li>
