@@ -1220,3 +1220,88 @@ html[data-theme="dark"] .console-backdrop .ui-empty {
   color: var(--ink);
   box-shadow: var(--shadow-raise-1);
 }
+
+/* Dark-mode console chrome contrast */
+html[data-theme="dark"] .console-backdrop .console-nav-link:not(.console-nav-active) {
+  color: var(--brand-muted);
+}
+
+html[data-theme="dark"] .console-backdrop .console-nav-active,
+html[data-theme="dark"] .console-backdrop .console-nav-link--rail.console-nav-active,
+html[data-theme="dark"] .console-backdrop[data-rail="collapsed"] .console-nav-link--rail.console-nav-active {
+  background: var(--surface-hover);
+  color: var(--ink);
+  border-color: var(--console-line);
+  box-shadow: inset 3px 0 0 var(--brand-periwinkle);
+}
+
+html[data-theme="dark"] .console-backdrop .console-nav-active svg,
+html[data-theme="dark"] .console-backdrop[data-rail="collapsed"] .console-nav-link--rail.console-nav-active .console-nav-icon svg {
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .console-backdrop .console-nav-link:hover:not(.console-nav-active),
+html[data-theme="dark"] .console-backdrop[data-rail="collapsed"] .console-nav-link--rail:hover:not(.console-nav-active) {
+  background: var(--surface-hover);
+  color: var(--ink);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .console-backdrop .console-rail-user,
+html[data-theme="dark"] .console-backdrop .console-network-chip,
+html[data-theme="dark"] .console-backdrop .console-role-chip,
+html[data-theme="dark"] .console-backdrop .console-rail-handle {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--console-line);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .console-backdrop .console-user-avatar {
+  background: var(--surface-hover);
+  color: var(--ink);
+  border-color: var(--console-line);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .console-backdrop[data-rail="collapsed"] .console-rail-user {
+  background: transparent;
+  border-color: transparent;
+}
+
+html[data-theme="dark"] .console-backdrop .console-rail-handle:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+  box-shadow: none;
+}
+
+/* Dark-mode shared controls and guidance chips */
+html[data-theme="dark"] .console-backdrop [aria-pressed="false"] {
+  background: var(--surface);
+  border-color: var(--console-line);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .console-backdrop [aria-pressed="false"]:hover {
+  background: var(--surface-hover);
+}
+
+html[data-theme="dark"] .console-backdrop .ui-page-next {
+  background: var(--brand-ice);
+  color: var(--ink);
+  box-shadow: none;
+}
+
+/* Dark-mode table headers and row hover states */
+html[data-theme="dark"] .console-backdrop thead {
+  background: var(--brand-ice);
+}
+
+html[data-theme="dark"] .console-backdrop th {
+  color: var(--brand-muted);
+}
+
+html[data-theme="dark"] .console-backdrop tbody tr:hover {
+  background: var(--surface-hover);
+}

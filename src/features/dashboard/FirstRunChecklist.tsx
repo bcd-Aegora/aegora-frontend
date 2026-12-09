@@ -69,14 +69,14 @@ export function FirstRunChecklist({
       </div>
 
       {nextStep ? (
-        <div className="mt-5 rounded-xl border border-brand-indigo/15 bg-[color-mix(in_srgb,var(--brand-indigo)_5%,white)] p-4">
+        <div className="mt-5 rounded-xl border border-brand-indigo/15 bg-surface p-4">
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-muted">Next up</p>
           <p className="mt-1 font-semibold text-brand-indigo">{ACTION[nextStep.id].cta}</p>
           <p className="mt-1 text-sm leading-relaxed text-brand-muted">{ACTION[nextStep.id].why}</p>
           {canLink(nextStep.href) ? (
             <Link
               href={nextStep.href}
-              className="mt-3 inline-flex min-h-10 items-center rounded-xl bg-brand-indigo px-4 text-sm font-semibold text-white hover:bg-brand-indigo-hover"
+              className="mt-3 inline-flex min-h-10 items-center rounded-xl bg-brand-fill px-4 text-sm font-semibold text-brand-on-fill hover:bg-brand-fill-hover"
             >
               {ACTION[nextStep.id].cta}
             </Link>
