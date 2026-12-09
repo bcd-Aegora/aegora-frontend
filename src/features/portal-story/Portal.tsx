@@ -104,19 +104,62 @@ function startFrameLoop(
   });
   observer.observe(box);
   observer.observe(layer);
+
   let frame = 0;
+  let visible = true;
+
   const tick = () => {
+    frame = 0;
+    if (!visible || document.hidden) return;
+
     apply(view, state);
     frame = requestAnimationFrame(tick);
   };
-  frame = requestAnimationFrame(tick);
+
+  const sync = () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+
+    if (visible && !document.hidden) {
+      frame = requestAnimationFrame(tick);
+    }
+  };
+
+  const visibilityObserver = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    sync();
+  });
+
+  visibilityObserver.observe(layer);
+  document.addEventListener("visibilitychange", sync);
+
+  sync();
+
   return () => {
     cancelAnimationFrame(frame);
     observer.disconnect();
+    visibilityObserver.disconnect();
+    document.removeEventListener("visibilitychange", sync);
   };
+
 }
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+
+// interpolation helper
+const RAIL_SAMPLES = 256;
+
+function pointOnRail(points: readonly Point[], t: number): Point {
+  const position = clamp01(t) * (points.length - 1);
+  const index = Math.floor(position);
+  const next = Math.min(index + 1, points.length - 1);
+  const fraction = position - index;
+
+  return {
+    x: points[index].x + (points[next].x - points[index].x) * fraction,
+    y: points[index].y + (points[next].y - points[index].y) * fraction,
+  };
+}
 
 const ORBS_PER_RAIL = 3;
 const ORB_LOOKS = [
@@ -172,6 +215,18 @@ export function PortalMedia({ heroUrl, aeriStillUrl }: MediaProps) {
     // accelerate as you scroll, so the money visibly rushes through the gate at the verdict.
     const railPaths = Array.from(railsEl.querySelectorAll<SVGPathElement>("[data-rail]"));
     const railLengths = railPaths.map((path) => path.getTotalLength());
+    const railPoints = railPaths.map((path, i) => {   // Cache the coordinates
+  const length = railLengths[i];
+  if (!length) return [];
+
+  return Array.from({ length: RAIL_SAMPLES + 1 }, (_, step) => {
+    const point = path.getPointAtLength(
+      (length * step) / RAIL_SAMPLES
+    );
+
+    return { x: point.x, y: point.y };
+  });
+});
     const orbs = Array.from(railsEl.querySelectorAll<SVGCircleElement>("[data-orb]"));
     const seals = Array.from(railsEl.querySelectorAll<SVGGElement>("[data-tag]")).map((g) => ({
       g,
@@ -197,7 +252,7 @@ export function PortalMedia({ heroUrl, aeriStillUrl }: MediaProps) {
       const now = performance.now();
       phase += ((now - lastTime) / 1000) * (0.1 + 1.5 * clamp01(s.p / 0.4));
       lastTime = now;
-      orbs.forEach((orb) => {
+      if (s.p < 0.88) orbs.forEach((orb) => {
         const rail = Number(orb.dataset.orb);
         const slot = Number(orb.dataset.slot);
         const path = railPaths[rail];
@@ -206,15 +261,13 @@ export function PortalMedia({ heroUrl, aeriStillUrl }: MediaProps) {
         const life = phase * ORB_SPEED + slot / ORBS_PER_RAIL;
         const outcome = ORB_OUTCOMES[(Math.floor(life) + rail + slot) % ORB_OUTCOMES.length];
         const pose = orbPose(outcome, life - Math.floor(life));
-        let point: DOMPoint;
-        if (pose.leg === "in") {
-          point = path.getPointAtLength(length * pose.t);
-        } else {
-          const other = railPaths[1 - rail];
-          const otherLength = railLengths[1 - rail];
-          if (!other || !otherLength) return;
-          point = other.getPointAtLength(otherLength * (1 - pose.t));
-        }
+        const points = railPoints[pose.leg === "in" ? rail : 1 - rail]; // Replace the expensive calls: let point: DOMPoint;
+if (!points || points.length < 2) return;
+
+const point = pointOnRail(
+  points,
+  pose.leg === "in" ? pose.t : 1 - pose.t
+);
         orb.setAttribute("cx", point.x.toFixed(1));
         orb.setAttribute("cy", point.y.toFixed(1));
         orb.setAttribute("r", pose.r.toFixed(1));
