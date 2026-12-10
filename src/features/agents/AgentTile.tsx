@@ -16,7 +16,8 @@ import {
 } from "./agentItem";
 import { LOOK_MESSAGE, emblemVariant, limitMessage, lookFor, type Look } from "./agentLook";
 import { emblemFor } from "./emblem";
-import { budgetFigures, spentFor, SPEND_METER_LABEL, usedPercent } from "./spendToday";
+import { awaitingFor } from "./pendingApprovals";
+import { budgetFigures, meterText, spentFor, AWAITING_METER_LABEL, SPEND_METER_LABEL } from "./spendToday";
 
 const RETRY = `${ABOVE_LINK} min-h-11 font-semibold underline underline-offset-2`;
 /** Outlined, so "New agent" stays the only solid button on the page. */
@@ -115,6 +116,7 @@ function Budget(props: AgentItemProps & { look: Look }) {
   const { dailyBudget, perTxMax, approvalThreshold, asset } = rules.rules;
   const limit = toNumber(dailyBudget);
   const spent = spentFor(spend, agent, asset);
+  const awaiting = awaitingFor(props.pending, agent.id, asset);
   const near = spent === null ? null : limitMessage(spent, limit);
 
   return (
@@ -133,8 +135,16 @@ function Budget(props: AgentItemProps & { look: Look }) {
             label={SPEND_METER_LABEL}
             used={spent}
             limit={limit}
-            valueText={`${usedPercent(spent, limit)}%`}
+            valueText={meterText(spent, limit, asset)}
           />
+          {awaiting === null ? null : (
+            <Meter
+              label={AWAITING_METER_LABEL}
+              used={awaiting}
+              limit={limit}
+              valueText={meterText(awaiting, limit, asset)}
+            />
+          )}
         </div>
       ) : (
         <div>

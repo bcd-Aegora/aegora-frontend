@@ -154,7 +154,7 @@ describe("attention order", () => {
     const [bravo, alpha] = FLEET;
     assert.equal(
       attentionRank(bravo, {}, new Set(), {
-        waiting: { kind: "ready", byAgent: new Map([["agt_b", 1]]) },
+        waiting: { kind: "ready", byAgent: new Map([["agt_b", 1]]), amountByAgent: new Map() },
       }),
       2,
     );

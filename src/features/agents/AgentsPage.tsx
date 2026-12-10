@@ -54,7 +54,7 @@ import {
   NewAgentPanel,
 } from "./NewAgentPanel";
 import { NewAgentModal } from "./NewAgentModal";
-import { countPending, pendingFor, type PendingState } from "./pendingApprovals";
+import { pendingFor, readyPending, type PendingState } from "./pendingApprovals";
 import type { SpendState } from "./spendToday";
 import type { Agent, AgentStatus } from "./types";
 import { useAgentLifecycle } from "./useAgentLifecycle";
@@ -180,7 +180,7 @@ export function AgentsPage({
     () => null,
   );
   const demoWaiting = useMemo<PendingState>(
-    () => ({ kind: "ready", byAgent: countPending(currentDemoApprovals(savedDemo)) }),
+    () => readyPending(currentDemoApprovals(savedDemo)),
     [savedDemo],
   );
   /** Follows the role as it is now: a switch must neither keep the old counts nor leave new ones missing. */
@@ -280,7 +280,7 @@ export function AgentsPage({
       setLiveWaiting({ kind: "loading" });
       try {
         const rows = await api.listApprovals("PENDING");
-        if (!isStale()) setLiveWaiting({ kind: "ready", byAgent: countPending(rows) });
+        if (!isStale()) setLiveWaiting(readyPending(rows));
       } catch {
         if (!isStale()) setLiveWaiting({ kind: "failed" });
       }
@@ -655,6 +655,7 @@ export function AgentsPage({
     arrived: pinnedId === agent.id,
     shortId: repeatedNames.get(agent.id),
     waiting: pendingFor(approvalsWaiting, agent.id),
+    pending: approvalsWaiting,
     onSetStatus: (status: AgentStatus) => {
       resetRulesFeedback();
       void lifecycle.setStatus(agent, status);
