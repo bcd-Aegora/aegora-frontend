@@ -45,7 +45,7 @@ function StepProgress({ current }: { current: 0 | 1 }) {
             aria-current={active ? "step" : undefined}
             className={`rounded-xl px-3 py-2 text-sm ${
               active
-                ? "bg-brand-indigo text-white"
+                ? "bg-brand-fill text-brand-on-fill"
                 : done
                   ? "bg-brand-ice text-ink"
                   : "bg-brand-pearl text-brand-muted"
@@ -64,7 +64,7 @@ function StepProgress({ current }: { current: 0 | 1 }) {
 
 function ActionBar({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky bottom-0 z-10 -mx-5 mt-1 border-t border-ink/10 bg-white/95 px-5 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6">
+    <div className="sticky bottom-0 z-10 -mx-5 mt-1 border-t border-ink/10 bg-surface px-5 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6">
       <div className="flex flex-wrap gap-2">{children}</div>
     </div>
   );
