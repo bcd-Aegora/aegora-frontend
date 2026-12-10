@@ -37,8 +37,10 @@ type Props = {
   error: string | null;
   errorTone?: "warning" | "danger";
   onDismissError?: () => void;
-  onCreateProvider: (draft: RegisterProviderDraft) => void | Promise<void>;
+  onCreateProvider: (draft: RegisterProviderDraft) => Promise<{ id: string } | void>;
   onCreateService: (draft: RegisterServiceDraft) => void | Promise<void>;
+  /** Called whenever the service tab opens, so the parent can fetch the latest providers. */
+  onServiceTabOpened?: () => void | Promise<void>;
   onCancel: () => void;
 };
 
@@ -57,6 +59,7 @@ export function RegisterCatalogPanel({
   onDismissError,
   onCreateProvider,
   onCreateService,
+  onServiceTabOpened,
   onCancel,
 }: Props) {
   const [tab, setTab] = useState<Tab>(providers.length > 0 ? "service" : "provider");
@@ -81,6 +84,11 @@ export function RegisterCatalogPanel({
     setProviderErrors({});
     setServiceErrors({});
     onDismissError?.();
+    if (next === "service") {
+      void Promise.resolve(onServiceTabOpened?.()).catch(() => {
+        // A failed refresh keeps the providers already on screen.
+      });
+    }
   };
 
   const effectiveProviderId = providers.some((p) => p.id === providerId)
@@ -119,8 +127,16 @@ export function RegisterCatalogPanel({
     if (inFlight.current || busy) return;
     inFlight.current = true;
     try {
-      if (tab === "provider") await onCreateProvider(providerDraft());
-      else await onCreateService(serviceDraft());
+      if (tab === "provider") {
+        const created = await onCreateProvider(providerDraft());
+        setProviderName("");
+        setVerified(false);
+        if (created && created.id) setProviderId(created.id);
+        // A provider exists to carry a service, so continue on that tab with the new one selected.
+        switchTab("service");
+        return;
+      }
+      await onCreateService(serviceDraft());
     } finally {
       inFlight.current = false;
     }

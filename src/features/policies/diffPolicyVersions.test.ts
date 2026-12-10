@@ -11,7 +11,7 @@ const baseRules: PolicyRules = {
   network: "Base Sepolia",
   providerRule: "Verified providers only",
   categories: "Data, Search",
-  velocityLimit: "10 requests per hour",
+  velocityLimitPerHour: 10,
   expiresAt: "2026-12-31T23:59:00.000Z",
 };
 const version = (n: number, over: Partial<PolicyRules> = {}): PolicyVersion => ({

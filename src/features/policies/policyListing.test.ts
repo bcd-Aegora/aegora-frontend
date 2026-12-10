@@ -26,7 +26,7 @@ const rules = (over: Partial<PolicyRules> = {}): PolicyRules => ({
   network: "Base Sepolia",
   providerRule: "Any",
   categories: "Any",
-  velocityLimit: "none",
+  velocityLimitPerHour: null,
   expiresAt: "",
   ...over,
 });

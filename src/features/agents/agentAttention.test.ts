@@ -14,7 +14,7 @@ const RULES: PolicyRules = {
   network: "Base Sepolia",
   providerRule: "Any provider",
   categories: "Any",
-  velocityLimit: "No velocity limit",
+  velocityLimitPerHour: null,
   expiresAt: "",
 };
 

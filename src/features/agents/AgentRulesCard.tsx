@@ -40,6 +40,10 @@ export function AgentRulesCard({ agent, policy, transactions, day, canRead, canW
   const revoked = agent.status === "REVOKED";
   const rulesHref = `/policies?agent=${encodeURIComponent(agent.id)}`;
   const facts = current ? ruleFacts(current.rules) : [];
+  // The spend panel above states the daily budget, so the rules list leaves it out.
+  const listed = facts.filter((fact) => fact.key !== "dailyBudget");
+  const headline = listed.slice(0, HEADLINE_FACTS);
+  const rest = listed.slice(HEADLINE_FACTS);
 
   return (
     <Card className="space-y-5">
@@ -74,10 +78,10 @@ export function AgentRulesCard({ agent, policy, transactions, day, canRead, canW
               day={day}
             />
           )}
-          <Facts columns={3} items={facts.slice(0, HEADLINE_FACTS)} />
+          <Facts columns={3} items={headline} />
           <div>
             <Disclosure summary="All rules">
-              <Facts columns={3} items={facts.slice(HEADLINE_FACTS)} />
+              <Facts columns={3} items={rest} />
               <p className="text-xs text-brand-muted">
                 Policy hash <code className="font-mono">{shortHash(current.hash)}</code>
                 {current.anchored ? " · committed on-chain as evidence" : " · not yet committed on-chain"}

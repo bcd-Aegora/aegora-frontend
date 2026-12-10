@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { hardNavigate } from "@/components/ui/HardLink";
 import { usePendingApprovals } from "@/features/approvals/approvalsStore";
 import { can, WorkspacePermissions } from "@/lib/auth/permissions";
 import { searchGlossary } from "@/lib/domain/searchGlossary";
@@ -38,7 +38,6 @@ export function CommandPalette({
   /** Organization (OIDC) sign-ins only; demo sessions cannot create workspaces. */
   canCreateWorkspace?: boolean;
 }) {
-  const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
@@ -105,7 +104,7 @@ export function CommandPalette({
   const go = (result: Result | undefined) => {
     if (!result) return;
     dialog.current?.close();
-    if (result.kind === "page") router.push(result.command.href);
+    if (result.kind === "page") hardNavigate(result.command.href);
   };
 
   return (

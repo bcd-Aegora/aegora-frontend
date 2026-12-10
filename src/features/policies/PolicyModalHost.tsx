@@ -16,7 +16,8 @@ import {
 import { PolicyModal, type ModalFeedback } from "./PolicyModal";
 import { applyDraft, validate, type Draft, type DraftErrors } from "./policyDraft";
 import type { RowState } from "./policyListing";
-import { publishWasRejected } from "./policyReview";
+import { LIMITS, publishWasRejected } from "./policyReview";
+import { velocityDraftValue } from "./velocity";
 import type { AgentPolicy, PolicyVersion } from "./types";
 
 export type PolicyModalHostProps = {
@@ -43,7 +44,7 @@ export type PolicyModalHostProps = {
 /** A message about one agent, so a late result never appears in another agent's panel. */
 type Feedback = (NonNullable<ModalFeedback> & { agentId: string }) | null;
 
-const EMPTY_DRAFT: Draft = { dailyBudget: "", perTxMax: "", approvalThreshold: "" };
+const EMPTY_DRAFT: Draft = { dailyBudget: "", perTxMax: "", approvalThreshold: "", velocity: "" };
 
 function initialDraft(policy: AgentPolicy): Draft {
   const current = policy.versions[0].rules;
@@ -52,6 +53,7 @@ function initialDraft(policy: AgentPolicy): Draft {
     dailyBudget: isFirst ? DEFAULT_DISPLAY_LIMITS.dailyBudget : current.dailyBudget,
     perTxMax: isFirst ? DEFAULT_DISPLAY_LIMITS.perTxMax : current.perTxMax,
     approvalThreshold: isFirst ? DEFAULT_DISPLAY_LIMITS.approvalThreshold : current.approvalThreshold,
+    velocity: isFirst ? String(DEFAULT_DISPLAY_LIMITS.velocity) : velocityDraftValue(current.velocityLimitPerHour),
   };
 }
 
@@ -126,11 +128,7 @@ export function usePolicyModalHost({
     }
   }
 
-  const dirty =
-    editing &&
-    (draft.dailyBudget !== baseline.dailyBudget ||
-      draft.perTxMax !== baseline.perTxMax ||
-      draft.approvalThreshold !== baseline.approvalThreshold);
+  const dirty = editing && LIMITS.some(({ key }) => draft[key] !== baseline[key]);
 
   const validateDraft = () => {
     const found = validate(draft);

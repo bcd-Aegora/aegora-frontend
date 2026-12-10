@@ -3,7 +3,7 @@
  * Never use these conversions to authorize a payment — the backend decides.
  */
 
-const DEFAULT_DECIMALS = 6; // USDC-style
+export const DEFAULT_DECIMALS = 6; // USDC-style
 
 export function baseUnitsToDisplay(
   baseUnits: string,

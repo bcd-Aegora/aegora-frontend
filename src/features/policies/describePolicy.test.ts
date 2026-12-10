@@ -11,7 +11,7 @@ export const rules = (over: Partial<PolicyRules> = {}): PolicyRules => ({
   network: "Base Sepolia",
   providerRule: "Verified providers only",
   categories: "Data, Search, Reports",
-  velocityLimit: "10 requests per hour",
+  velocityLimitPerHour: 10,
   expiresAt: "2026-12-31T23:59:00.000Z",
   ...over,
 });
@@ -24,7 +24,7 @@ test("describes a full policy in plain words", () => {
 });
 
 test("any category and no velocity limit read naturally", () => {
-  const text = describePolicy(rules({ categories: "Any", velocityLimit: "No velocity limit" }));
+  const text = describePolicy(rules({ categories: "Any", velocityLimitPerHour: null }));
   assert.match(text, /Any category\./);
   assert.match(text, /No velocity limit\./);
   assert.doesNotMatch(text, /Limited to/);

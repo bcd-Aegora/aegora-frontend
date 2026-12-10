@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/HardLink";
 import { BrandWordmark } from "@/components/brand/BrandWordmark";
 
 export default function NotFound() {

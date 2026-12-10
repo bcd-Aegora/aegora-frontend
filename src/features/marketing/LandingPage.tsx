@@ -22,7 +22,7 @@ export function LandingPage() {
         <div className="landing-hero-copy">
           <h1 id="hero-heading">Autonomy,<br />without losing<br /><span>control.</span></h1>
           <p>Give AI agents the freedom to transact while keeping every payment governed, accountable and verifiable.</p>
-          <div className="landing-actions"><a href="#playground" className="landing-button">Explore the demo <Arrow /></a><Link href="/preflight" className="landing-secondary">Enter the workspace <Arrow diagonal /></Link></div>
+          <div className="landing-actions"><a href="#playground" className="landing-button">Explore the demo <Arrow /></a><Link href="/developers" className="landing-secondary">Enter the workspace <Arrow diagonal /></Link></div>
           <div className="hero-note"><span className="stage-dot" /><span>Built around policy. Designed for accountability.</span></div>
         </div>
         <HeroStage />
@@ -45,7 +45,7 @@ export function LandingPage() {
         <details><summary>What does blockchain evidence prove?</summary><p>Verification-relevant commitments can link a recorded policy or receipt to an on-chain reference. They support auditability; they do not replace authorization or prove a provider’s service quality.</p></details>
         <details><summary>What happens if settlement is uncertain?</summary><p>An unknown outcome must be reconciled before retrying. Authorization is not proof of settlement, and an automatic retry could cause a duplicate payment.</p></details>
       </div></section>
-      <section className="landing-close" aria-labelledby="close-title"><div className="landing-close-rule" aria-hidden="true" /><h2 id="close-title">Let autonomy move.<br /><span>Keep control.</span></h2><p>Follow a request from its first intent to its final evidence.</p><Link href="/preflight" className="landing-button">Start the guided demo <Arrow /></Link><span className="landing-close-note">A simulated workspace. No real funds.</span></section>
+      <section className="landing-close" aria-labelledby="close-title"><div className="landing-close-rule" aria-hidden="true" /><h2 id="close-title">Let autonomy move.<br /><span>Keep control.</span></h2><p>Follow a request from its first intent to its final evidence.</p><Link href="/developers" className="landing-button">Open the console <Arrow /></Link><span className="landing-close-note">A test network. No real funds.</span></section>
       <footer className="landing-footer"><Link href="/" className="landing-brand" aria-label="Aegora home"><BrandWordmark /></Link><p>Autonomy, without losing control.</p><a href="https://github.com/bcd-Aegora/aegora-docs" target="_blank" rel="noreferrer">Documentation <Arrow diagonal /></a><a href="#main-content">Back to top ↑</a></footer>
     </main>
   );

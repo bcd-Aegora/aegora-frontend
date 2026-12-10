@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/HardLink";
 import type { Decision } from "@/lib/domain/decision";
 import { DECISION_META } from "@/lib/domain/decision";
 import { chartCeiling, formatTick } from "./chartScale";

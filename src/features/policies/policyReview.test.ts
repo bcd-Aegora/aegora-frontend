@@ -14,28 +14,38 @@ const rules = {
 
 describe("hasLimitChange", () => {
   it("is false when the amounts are the same, however they are typed", () => {
-    assert.equal(hasLimitChange(rules, { dailyBudget: "25.00", perTxMax: " 10 ", approvalThreshold: "2.0" }), false);
-    assert.equal(hasLimitChange(rules, { dailyBudget: "025", perTxMax: "10", approvalThreshold: "2" }), false);
+    assert.equal(hasLimitChange(rules, { dailyBudget: "25.00", perTxMax: " 10 ", approvalThreshold: "2.0", velocity: "" }), false);
+    assert.equal(hasLimitChange(rules, { dailyBudget: "025", perTxMax: "10", approvalThreshold: "2", velocity: "" }), false);
   });
 
   it("is true when any one limit differs, including by the smallest unit", () => {
-    assert.equal(hasLimitChange(rules, { dailyBudget: "25.000001", perTxMax: "10", approvalThreshold: "2" }), true);
-    assert.equal(hasLimitChange(rules, { dailyBudget: "25", perTxMax: "10", approvalThreshold: "3" }), true);
+    assert.equal(hasLimitChange(rules, { dailyBudget: "25.000001", perTxMax: "10", approvalThreshold: "2", velocity: "" }), true);
+    assert.equal(hasLimitChange(rules, { dailyBudget: "25", perTxMax: "10", approvalThreshold: "3", velocity: "" }), true);
   });
 
   it("counts an unreadable value as a change, so validation gets to report it", () => {
-    assert.equal(hasLimitChange(rules, { dailyBudget: "abc", perTxMax: "10", approvalThreshold: "2" }), true);
-    assert.equal(hasLimitChange(rules, { dailyBudget: "", perTxMax: "10", approvalThreshold: "2" }), true);
+    assert.equal(hasLimitChange(rules, { dailyBudget: "abc", perTxMax: "10", approvalThreshold: "2", velocity: "" }), true);
+    assert.equal(hasLimitChange(rules, { dailyBudget: "", perTxMax: "10", approvalThreshold: "2", velocity: "" }), true);
   });
 });
 
 describe("limitRows", () => {
   it("pairs each current limit with the new one, with the asset, and marks what changed", () => {
-    assert.deepEqual(limitRows(rules, { dailyBudget: " 30 ", perTxMax: "10.00", approvalThreshold: "2" }), [
+    assert.deepEqual(limitRows(rules, { dailyBudget: " 30 ", perTxMax: "10.00", approvalThreshold: "2", velocity: "" }), [
       { key: "dailyBudget", label: "Daily budget", before: "25 USDC", after: "30 USDC", changed: true },
       { key: "perTxMax", label: "Per-payment max", before: "10 USDC", after: "10.00 USDC", changed: false },
       { key: "approvalThreshold", label: "Review above", before: "2 USDC", after: "2 USDC", changed: false },
+      { key: "velocity", label: "Requests per hour", before: "No velocity limit", after: "No velocity limit", changed: false },
     ]);
+  });
+
+  it("reads the request rate as a whole number of requests, and blank as no limit", () => {
+    const withVelocity = { ...rules, velocityLimitPerHour: 10 } as PolicyRules;
+    assert.deepEqual(
+      limitRows(withVelocity, { dailyBudget: "25", perTxMax: "10", approvalThreshold: "2", velocity: "20" }).at(-1),
+      { key: "velocity", label: "Requests per hour", before: "10 requests per hour", after: "20 requests per hour", changed: true },
+    );
+    assert.equal(limitRows(withVelocity, { dailyBudget: "25", perTxMax: "10", approvalThreshold: "2", velocity: "" }).at(-1)?.changed, true);
   });
 });
 

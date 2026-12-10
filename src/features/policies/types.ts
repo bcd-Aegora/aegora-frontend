@@ -6,7 +6,7 @@ export type PolicyRules = {
   network: string;
   providerRule: string;
   categories: string;
-  velocityLimit: string;
+  velocityLimitPerHour: number | null;
   expiresAt: string;
 };
 

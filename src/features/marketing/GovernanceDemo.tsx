@@ -250,7 +250,7 @@ export function GovernanceDemo() {
 
       <div className="landing-underworkbench">
         <span>Nothing real is paid here</span>
-        <Link href="/preflight">
+        <Link href="/developers">
           See the full journey <span aria-hidden="true">↗</span>
         </Link>
       </div>
