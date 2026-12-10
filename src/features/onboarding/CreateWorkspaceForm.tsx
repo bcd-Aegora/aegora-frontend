@@ -47,6 +47,7 @@ export function CreateWorkspaceForm({ email, name, onNameChange, autoFocus, onPe
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending) return;
     setServerError(null);
 
     const check = validateWorkspaceName(name);
