@@ -2,14 +2,16 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { ApiClient } from "@/lib/api/client";
+import { ApiClient, ApiClientError } from "@/lib/api/client";
+import { WORKSPACE_LIMIT_REACHED } from "@/features/onboarding/workspaceQuota";
 import { resolveAuthMode } from "./mode";
 import { OIDC_AT_COOKIE } from "./oidc/tokens";
 import { WORKSPACE_COOKIE, WORKSPACE_COOKIE_OPTIONS } from "./workspace-cookie";
 
 export type CreateWorkspaceResult =
   | { ok: true }
-  | { ok: false; message: string };
+  /** `limitReached`: the server refused because the caller already owns the most workspaces allowed. */
+  | { ok: false; message: string; limitReached?: true };
 
 export async function createWorkspaceAction(
   formData: FormData,
@@ -47,6 +49,9 @@ export async function createWorkspaceAction(
     const workspace = await api.createWorkspace({ name });
     store.set(WORKSPACE_COOKIE, workspace.id, WORKSPACE_COOKIE_OPTIONS);
   } catch (error) {
+    if (error instanceof ApiClientError && error.code === WORKSPACE_LIMIT_REACHED) {
+      return { ok: false, message: error.message, limitReached: true };
+    }
     const message =
       error instanceof Error ? error.message : "Could not create the workspace.";
     return { ok: false, message };

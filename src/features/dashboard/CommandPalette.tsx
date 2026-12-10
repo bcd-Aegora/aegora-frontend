@@ -7,17 +7,8 @@ import { can, WorkspacePermissions } from "@/lib/auth/permissions";
 import { searchGlossary } from "@/lib/domain/searchGlossary";
 import type { SessionRole } from "@/lib/auth/types";
 import { NavIcon } from "./NavIcon";
-import { visibleNav, type NavIconName } from "./nav";
-
-type Command = {
-  id: string;
-  label: string;
-  hint: string;
-  href: string;
-  icon: NavIconName;
-  keywords: string;
-  attention?: boolean;
-};
+import { visibleNav } from "./nav";
+import { workspaceCommands, type PaletteCommand as Command } from "./workspaceCommands";
 
 type Result =
   | { kind: "page"; id: string; command: Command }
@@ -39,7 +30,14 @@ const KEYWORDS: Record<string, string> = {
  * Ctrl/Cmd+K jump menu. Built on the native <dialog>, which gives focus trapping, Esc to close
  * and an inert background for free. Navigation only: it never performs a financial action.
  */
-export function CommandPalette({ role }: { role: SessionRole }) {
+export function CommandPalette({
+  role,
+  canCreateWorkspace = false,
+}: {
+  role: SessionRole;
+  /** Organization (OIDC) sign-ins only; demo sessions cannot create workspaces. */
+  canCreateWorkspace?: boolean;
+}) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
@@ -56,6 +54,7 @@ export function CommandPalette({ role }: { role: SessionRole }) {
       icon: item.icon,
       keywords: KEYWORDS[item.href] ?? "",
     }));
+    pages.push(...workspaceCommands(canCreateWorkspace));
     if (waiting === 0 || !can(role, WorkspacePermissions.APPROVALS_READ)) return pages;
     return [
       {
@@ -69,7 +68,7 @@ export function CommandPalette({ role }: { role: SessionRole }) {
       },
       ...pages,
     ];
-  }, [waiting, role]);
+  }, [waiting, role, canCreateWorkspace]);
 
   const results = useMemo<Result[]>(() => {
     const q = query.trim().toLowerCase();

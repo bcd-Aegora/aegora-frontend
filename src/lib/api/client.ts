@@ -15,6 +15,7 @@ import type {
   ApiServiceHistoryEvent,
   ApiTransaction,
   ApiWorkspaceRole,
+  ApiWorkspaceQuota,
   ApiWorkspaceSummary,
   ApprovalStatus,
 } from "./types";
@@ -91,6 +92,11 @@ export class ApiClient {
 
   async listMyWorkspaces(): Promise<ApiWorkspaceSummary[]> {
     return this.request("GET", "/v1/workspaces");
+  }
+
+  /** Workspaces the caller owns and the most they may own. Needs no workspace header. */
+  async getWorkspaceQuota(): Promise<ApiWorkspaceQuota> {
+    return this.request("GET", "/v1/workspaces/quota");
   }
 
   async createWorkspace(input: { name: string }): Promise<ApiWorkspaceSummary> {

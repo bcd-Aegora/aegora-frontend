@@ -48,7 +48,7 @@ export interface paths {
         /** List workspaces for the authenticated subject */
         get: operations["MembershipsController_listMyWorkspaces"];
         put?: never;
-        /** Create a workspace; caller becomes OWNER */
+        /** Create a workspace; caller becomes OWNER. 409 WORKSPACE_LIMIT_REACHED at the per-owner limit */
         post: operations["MembershipsController_createWorkspace"];
         delete?: never;
         options?: never;
@@ -641,6 +641,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/quota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Workspaces the caller owns and the most they may own */
+        get: operations["MembershipsController_workspaceQuota"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1074,6 +1091,12 @@ export interface components {
         };
         ApiErrorResponseDto: {
             error: components["schemas"]["ApiErrorDetailDto"];
+        };
+        WorkspaceQuotaDto: {
+            /** @description Workspaces the caller owns */
+            owned: number;
+            /** @description Most workspaces one person may own */
+            limit: number;
         };
     };
     responses: never;
@@ -2059,6 +2082,25 @@ export interface operations {
                         userSubject?: string;
                         role?: string;
                     };
+                };
+            };
+        };
+    };
+    MembershipsController_workspaceQuota: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceQuotaDto"];
                 };
             };
         };

@@ -57,6 +57,7 @@ export const config = {
     "/developers/:path*",
     "/settings/:path*",
     "/welcome/:path*",
+    "/workspaces/:path*",
     "/login",
     "/signup",
   ],
