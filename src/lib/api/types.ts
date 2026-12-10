@@ -46,21 +46,15 @@ export type ApiIncident = Schemas["IncidentResponseDto"];
 
 export type ApiErrorBody = Schemas["ApiErrorResponseDto"];
 
-/** Slice C membership APIs (hand-typed until the next OpenAPI sync). */
-export type ApiWorkspaceRole = "OWNER" | "ADMIN" | "DEVELOPER" | "REVIEWER";
+/** Slice C membership APIs (generated from the backend OpenAPI). */
+export type ApiWorkspaceSummary = Schemas["WorkspaceSummaryDto"];
 
-export type ApiWorkspaceSummary = {
-  id: string;
-  name: string;
-  role: ApiWorkspaceRole;
-};
+export type ApiMembership = Schemas["MembershipResponseDto"];
 
-export type ApiMembership = {
-  id: string;
-  workspaceId: string;
-  userSubject: string | null;
-  email: string | null;
-  role: ApiWorkspaceRole;
-  status: "pending" | "active";
-  createdAt: string;
-};
+export type ApiWorkspaceRole = ApiMembership["role"];
+
+/**
+ * Result of the invite email on member creation. `sent` means the provider accepted it
+ * (not delivered); anything else means the owner should share the message manually.
+ */
+export type ApiInviteEmailOutcome = NonNullable<ApiMembership["inviteEmail"]>;
