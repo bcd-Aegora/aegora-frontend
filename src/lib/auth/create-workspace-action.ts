@@ -52,5 +52,6 @@ export async function createWorkspaceAction(
     return { ok: false, message };
   }
 
-  redirect("/overview");
+  // Setup step 2: invite the team (optional), then Overview.
+  redirect("/welcome");
 }

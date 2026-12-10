@@ -21,7 +21,7 @@ const STEPS: { title: string; body: string; target: Target }[] = [
   },
   {
     title: "Your workspace",
-    body: "The name here is the workspace you are in. Use the menu to switch, or create another one. Whoever creates a workspace becomes its owner.",
+    body: "The name here is the workspace you are in. Use the menu to switch or create another; you own the ones you create. Invite teammates from Settings → Members. They join when they sign in with the exact email you invited.",
     target: "workspace",
   },
   {

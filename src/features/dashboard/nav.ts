@@ -40,8 +40,8 @@ export function visibleNav(role: SessionRole): NavItem[] {
   return DASHBOARD_NAV.filter((item) => !item.permission || can(role, item.permission));
 }
 
-/** Routes kept out of the nav that still need a session: the full-page simulator (demos, landing link) and provider studio (reached from the catalog). */
-const UNLISTED_PROTECTED_HREFS = ["/preflight", "/provider"] as const;
+/** Routes kept out of the nav that still need a session: the full-page simulator (demos, landing link), provider studio (reached from the catalog) and setup step 2 (reached after creating a workspace). */
+const UNLISTED_PROTECTED_HREFS = ["/preflight", "/provider", "/welcome"] as const;
 
 /** Protected dashboard path prefixes used at runtime by the proxy. Matcher literals in proxy.ts must stay aligned (nav.test.ts checks this). */
 export const DASHBOARD_HREFS: readonly string[] = [

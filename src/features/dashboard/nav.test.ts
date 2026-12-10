@@ -66,6 +66,11 @@ describe("route protection", () => {
     assert.ok(DASHBOARD_HREFS.includes("/provider"));
   });
 
+  it("protects setup step 2 without listing it in the nav", () => {
+    assert.ok(DASHBOARD_HREFS.includes("/welcome"));
+    assert.ok(!DASHBOARD_NAV.some((item) => item.href === "/welcome"));
+  });
+
   it("has a proxy matcher entry for every protected href", () => {
     // npm test runs from the repo root.
     const proxy = readFileSync(join(process.cwd(), "src", "proxy.ts"), "utf8");
