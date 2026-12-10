@@ -97,7 +97,6 @@ export function MembersPanel({ session }: Props) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
-  const [userSubject, setUserSubject] = useState("");
   const [role, setRole] = useState<ApiWorkspaceRole>("DEVELOPER");
   const [lastAdded, setLastAdded] = useState<LastAdded | null>(null);
   const [pending, startTransition] = useTransition();
@@ -135,32 +134,26 @@ export function MembersPanel({ session }: Props) {
     setFormError(null);
     setLastAdded(null);
     const trimmedEmail = email.trim();
-    const trimmedSubject = userSubject.trim();
 
-    if (!trimmedEmail && !trimmedSubject) {
+    if (!trimmedEmail) {
       setFormError("Enter the person's email address.");
       return;
     }
-    if (trimmedEmail && !isValidInviteEmail(trimmedEmail)) {
+    if (!isValidInviteEmail(trimmedEmail)) {
       setFormError("That email address does not look right. Check it and try again.");
       return;
     }
 
     startTransition(async () => {
       try {
-        const added = await api.addMember({
-          email: trimmedEmail || undefined,
-          userSubject: trimmedSubject || undefined,
-          role,
-        });
+        const added = await api.addMember({ email: trimmedEmail, role });
         setLastAdded({
-          email: added.email ?? (trimmedEmail ? trimmedEmail.toLowerCase() : null),
+          email: added.email ?? trimmedEmail.toLowerCase(),
           roleLabel: roleLabel(role),
           active: added.status === "active",
           inviteEmail: added.inviteEmail,
         });
         setEmail("");
-        setUserSubject("");
         await refresh();
       } catch (error) {
         setFormError(error instanceof ApiClientError ? error.message : "Could not add that member.");
@@ -327,25 +320,6 @@ export function MembersPanel({ session }: Props) {
             onChange={(event) => setEmail(event.target.value)}
             readOnly={pending}
           />
-          <details className="group rounded-xl border border-ink/10 px-4 py-3">
-            <summary className="cursor-pointer list-none text-sm font-semibold text-brand-indigo [&::-webkit-details-marker]:hidden">
-              Advanced: add by IdP subject
-            </summary>
-            <div className="mt-3">
-              <Field
-                appearance="outlined"
-                label="IdP subject"
-                name="userSubject"
-                type="text"
-                autoComplete="off"
-                placeholder="auth0|…"
-                hint="Only if you already know their subject. They become active immediately."
-                value={userSubject}
-                onChange={(event) => setUserSubject(event.target.value)}
-                readOnly={pending}
-              />
-            </div>
-          </details>
           <div className="grid gap-1.5">
             <p className="text-sm font-semibold text-ink">Role</p>
             <MenuSelect

@@ -101,9 +101,9 @@ export class ApiClient {
     return this.request("GET", `/v1/workspaces/${encodeURIComponent(this.workspaceId)}/members`);
   }
 
+  /** Invite by email. The API binds the person's verified subject when they first sign in. */
   async addMember(input: {
-    email?: string;
-    userSubject?: string;
+    email: string;
     role: ApiWorkspaceRole;
   }): Promise<ApiMembership> {
     return this.request(
