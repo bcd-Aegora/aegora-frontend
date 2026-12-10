@@ -263,7 +263,7 @@ export function ConsoleShell({ session, workspaces, children }: Props) {
                 {session.kind === "demo" ? (
                   <DemoRoleSwitcher role={session.role} email={session.email} />
                 ) : null}
-                <CommandPalette role={session.role} />
+                <CommandPalette role={session.role} canCreateWorkspace={session.kind === "oidc"} />
                 <ThemeToggle variant="icon" className="max-[399px]:!min-w-10" />
                 <span className="console-network-chip hidden items-center gap-1.5 lg:inline-flex">
                   <span className="stage-dot" aria-hidden="true" />

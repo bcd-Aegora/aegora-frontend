@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Monogram } from "@/components/ui/Monogram";
 import { Notice } from "@/components/ui/Notice";
@@ -139,6 +140,18 @@ export function SettingsPage({ session }: { session: Session }) {
             </dd>
           </div>
         </dl>
+
+        {session.kind === "oidc" ? (
+          <p className="mt-4 text-sm text-brand-muted">
+            Need a separate team or budget?{" "}
+            <Link
+              href="/workspaces/new"
+              className="font-semibold text-brand-indigo underline decoration-brand-indigo/30 underline-offset-[3px] hover:decoration-brand-indigo"
+            >
+              Create another workspace →
+            </Link>
+          </p>
+        ) : null}
       </article>
 
       <section aria-labelledby="abilities-title" className="glass-thin rounded-2xl p-5 sm:p-6">
