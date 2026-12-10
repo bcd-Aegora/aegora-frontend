@@ -162,16 +162,17 @@ export class ApiClient {
     return this.request("PATCH", `/v1/agents/${encodeURIComponent(id)}`, patch);
   }
 
-  async pauseAgent(id: string): Promise<ApiAgent> {
-    return this.request("POST", `/v1/agents/${id}/pause`);
+  /** The status the caller displayed travels with the request: the API refuses the change if it moved. */
+  async pauseAgent(id: string, expectedStatus?: ApiAgent["status"]): Promise<ApiAgent> {
+    return this.request("POST", `/v1/agents/${id}/pause`, expectedStatus ? { expectedStatus } : undefined);
   }
 
-  async resumeAgent(id: string): Promise<ApiAgent> {
-    return this.request("POST", `/v1/agents/${id}/resume`);
+  async resumeAgent(id: string, expectedStatus?: ApiAgent["status"]): Promise<ApiAgent> {
+    return this.request("POST", `/v1/agents/${id}/resume`, expectedStatus ? { expectedStatus } : undefined);
   }
 
-  async revokeAgent(id: string): Promise<ApiAgent> {
-    return this.request("POST", `/v1/agents/${id}/revoke`);
+  async revokeAgent(id: string, expectedStatus?: ApiAgent["status"]): Promise<ApiAgent> {
+    return this.request("POST", `/v1/agents/${id}/revoke`, expectedStatus ? { expectedStatus } : undefined);
   }
 
   async listPolicies(agentId: string): Promise<ApiPolicy[]> {

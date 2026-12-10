@@ -17,7 +17,7 @@ export function MiniAeri({ visible }: { visible: boolean }) {
       <div className="mini-aeri-heading"><strong>A little guidance?</strong><button type="button" onClick={() => setOpen(false)} aria-label="Close AERI guidance">×</button></div>
       <p>Explore how a request becomes a decision. These examples never move funds.</p>
       <a href="#playground" onClick={() => setOpen(false)}>Try the payment rules →</a>
-      <Link href="/preflight">Follow a request to its evidence →</Link>
+      <Link href="/developers">Follow a request to its evidence →</Link>
       <button type="button" className="mini-aeri-dismiss" onClick={() => setDismissed(true)}>Hide AERI for this visit</button>
     </div>}
     <button className="mini-aeri-launcher" type="button" aria-label={open ? "Close AERI page guide" : "Open AERI page guide"} aria-expanded={open} aria-controls={open ? "mini-aeri-guide" : undefined} onClick={() => setOpen(value => !value)} onPointerMove={event => {

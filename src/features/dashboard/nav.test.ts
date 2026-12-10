@@ -16,7 +16,7 @@ describe("DASHBOARD_NAV", () => {
   });
 
   it("no longer lists the simulator or provider studio", () => {
-    assert.ok(!DASHBOARD_NAV.some((item) => item.href === "/preflight" || item.href === "/provider"));
+    assert.ok(!DASHBOARD_NAV.some((item) => item.href === "/provider"));
   });
 });
 
@@ -62,7 +62,6 @@ describe("route protection", () => {
   });
 
   it("still protects routes that left the nav", () => {
-    assert.ok(DASHBOARD_HREFS.includes("/preflight"));
     assert.ok(DASHBOARD_HREFS.includes("/provider"));
   });
 

@@ -4,13 +4,76 @@ import { formatUtc, toNumber } from "@/lib/format";
 import { baseUnitsToDisplay, displayToBaseUnits } from "@/lib/money";
 import { networkLabel } from "@/lib/networks";
 import type { Draft } from "./policyDraft";
+import { parseVelocity, velocityDraftValue, velocityLabel } from "./velocity";
 import type { PolicyRules } from "./types";
 
-/** The three limits a person can edit, in the order every screen shows them. */
-export const LIMITS: readonly { key: keyof Draft; label: string }[] = [
-  { key: "dailyBudget", label: "Daily budget" },
-  { key: "perTxMax", label: "Per-payment max" },
-  { key: "approvalThreshold", label: "Review above" },
+/** One limit a person can edit: what it is called, how it reads, and how its field looks. */
+export type LimitField = {
+  key: keyof Draft;
+  label: string;
+  /** One sentence under the input. */
+  hint: string;
+  /** What the number counts, shown beside the field. */
+  unit: (rules: PolicyRules) => string;
+  /** The value the rules hold now, in the shape the draft holds it. */
+  current: (rules: PolicyRules) => string;
+  /** A typed or stored value as the review and the field hint read it. */
+  format: (value: string, rules: PolicyRules) => string;
+  /** The value the rules hold now, as a table cell reads it. */
+  cell: (rules: PolicyRules) => string;
+  inputMode: "decimal" | "numeric";
+  /** Input padding that keeps the unit clear of the digits. */
+  fieldClassName: string;
+};
+
+const money = (value: string, rules: PolicyRules) => `${value} ${rules.asset}`;
+
+/** The limits a person can edit: three amounts, then the request rate. */
+export const LIMITS: readonly LimitField[] = [
+  {
+    key: "dailyBudget",
+    label: "Daily budget",
+    hint: "The most this agent can spend in a day.",
+    unit: (rules) => rules.asset,
+    current: (rules) => rules.dailyBudget,
+    format: money,
+    cell: (rules) => rules.dailyBudget,
+    inputMode: "decimal",
+    fieldClassName: "tabular-nums pr-16",
+  },
+  {
+    key: "perTxMax",
+    label: "Per-payment max",
+    hint: "The largest single payment.",
+    unit: (rules) => rules.asset,
+    current: (rules) => rules.perTxMax,
+    format: money,
+    cell: (rules) => rules.perTxMax,
+    inputMode: "decimal",
+    fieldClassName: "tabular-nums pr-16",
+  },
+  {
+    key: "approvalThreshold",
+    label: "Review above",
+    hint: "Payments over this go to a person.",
+    unit: (rules) => rules.asset,
+    current: (rules) => rules.approvalThreshold,
+    format: money,
+    cell: (rules) => rules.approvalThreshold,
+    inputMode: "decimal",
+    fieldClassName: "tabular-nums pr-16",
+  },
+  {
+    key: "velocity",
+    label: "Requests per hour",
+    hint: "Leave blank for no limit.",
+    unit: () => "per hour",
+    current: (rules) => velocityDraftValue(rules.velocityLimitPerHour),
+    format: (value) => velocityLabel(parseVelocity(value)),
+    cell: (rules) => velocityLabel(rules.velocityLimitPerHour),
+    inputMode: "numeric",
+    fieldClassName: "tabular-nums pr-24",
+  },
 ];
 
 /** Same amount typed two ways ("25", "25.00") compares equal. Unreadable text equals only itself. */
@@ -24,17 +87,17 @@ function canonical(amount: string): string {
 
 /** Whether publishing this draft would change any limit. */
 export function hasLimitChange(rules: PolicyRules, draft: Draft): boolean {
-  return LIMITS.some(({ key }) => canonical(rules[key]) !== canonical(draft[key]));
+  return LIMITS.some(({ key, current }) => canonical(current(rules)) !== canonical(draft[key]));
 }
 
 /** Current and proposed value of each limit, for the review step. Display only. */
 export function limitRows(rules: PolicyRules, draft: Draft) {
-  return LIMITS.map(({ key, label }) => ({
+  return LIMITS.map(({ key, label, current, format }) => ({
     key,
     label,
-    before: `${rules[key]} ${rules.asset}`,
-    after: `${draft[key].trim()} ${rules.asset}`,
-    changed: canonical(rules[key]) !== canonical(draft[key]),
+    before: format(current(rules), rules),
+    after: format(draft[key].trim(), rules),
+    changed: canonical(current(rules)) !== canonical(draft[key]),
   }));
 }
 
@@ -70,7 +133,7 @@ export function carriedFacts(rules: ApiPolicyRules) {
     {
       key: "velocityLimitPerHour",
       label: "Velocity",
-      value: velocity != null ? `${velocity} requests per hour` : "No velocity limit",
+      value: velocityLabel(velocity),
     },
     { key: "activeFrom", label: "Starts", value: date(rules.activeFrom, "No start date") },
     { key: "expiresAt", label: "Expires", value: date(rules.expiresAt, "No expiry") },

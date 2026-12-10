@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/HardLink";
 import { Button, ButtonLink, StatusBadge } from "@/components/ui";
 import { AgentAction, AgentIcons } from "./AgentAction";
 import type { RulesState } from "./agentRules";

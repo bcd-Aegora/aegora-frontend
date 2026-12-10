@@ -49,7 +49,6 @@ export const config = {
     "/overview/:path*",
     "/agents/:path*",
     "/policies/:path*",
-    "/preflight/:path*",
     "/approvals/:path*",
     "/services/:path*",
     "/transactions/:path*",

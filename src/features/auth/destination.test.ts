@@ -11,7 +11,7 @@ test("destinationLabel names the console page a visitor was headed to", () => {
 test("destinationLabel stays quiet for the default page and unknown paths", () => {
   assert.equal(destinationLabel("/overview"), null);
   assert.equal(destinationLabel("/agentsmith"), null);
-  assert.equal(destinationLabel("/preflight"), null);
+  assert.equal(destinationLabel("/does-not-exist"), null);
 });
 
 test("authHref carries a destination between sign in and sign up", () => {

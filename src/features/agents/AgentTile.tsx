@@ -1,5 +1,6 @@
-import Link from "next/link";
+import Link from "@/components/ui/HardLink";
 import { Button, ButtonLink, Card, Meter } from "@/components/ui";
+import { Facts } from "@/components/ui/Facts";
 import type { Tint } from "@/components/ui/monogramTint";
 import { formatUtc, toNumber } from "@/lib/format";
 import { AgentAction, AgentIcons } from "./AgentAction";
@@ -15,7 +16,7 @@ import {
 } from "./agentItem";
 import { LOOK_MESSAGE, emblemVariant, limitMessage, lookFor, type Look } from "./agentLook";
 import { emblemFor } from "./emblem";
-import { spentFor } from "./spendToday";
+import { budgetFigures, spentFor, SPEND_METER_LABEL, usedPercent } from "./spendToday";
 
 const RETRY = `${ABOVE_LINK} min-h-11 font-semibold underline underline-offset-2`;
 /** Outlined, so "New agent" stays the only solid button on the page. */
@@ -119,13 +120,22 @@ function Budget(props: AgentItemProps & { look: Look }) {
   return (
     <div className="space-y-2.5">
       {spent !== null ? (
-        <Meter
-          label="Settled today"
-          used={spent}
-          limit={limit}
-          valueText={`${spent.toFixed(2)} of ${limit.toFixed(2)} ${asset}`}
-          headline={<BigFigure value={spent.toFixed(2)} rest={`of ${limit.toFixed(2)} ${asset} a day`} />}
-        />
+        <div className="space-y-2">
+          <dl className="space-y-1.5 text-sm">
+            {budgetFigures(rules.rules, spent).map((figure) => (
+              <div key={figure.label} className="flex items-baseline justify-between gap-3">
+                <dt className="text-brand-muted">{figure.label}</dt>
+                <dd className="font-semibold tabular-nums">{figure.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <Meter
+            label={SPEND_METER_LABEL}
+            used={spent}
+            limit={limit}
+            valueText={`${usedPercent(spent, limit)}%`}
+          />
+        </div>
       ) : (
         <div>
           <p className="text-sm text-brand-muted">Daily budget</p>
@@ -144,17 +154,13 @@ function Budget(props: AgentItemProps & { look: Look }) {
         </div>
       )}
       {near ? <p className="text-sm font-semibold text-warn-ink">{near}</p> : null}
-      <dl className="grid grid-cols-2 gap-3">
-        {[
+      <Facts
+        columns={2}
+        items={[
           { label: "Per-payment max", value: `${perTxMax} ${asset}` },
           { label: "Review above", value: `${approvalThreshold} ${asset}` },
-        ].map((fact) => (
-          <div key={fact.label} className="min-w-0">
-            <dt className="text-xs text-brand-muted">{fact.label}</dt>
-            <dd className="text-sm font-semibold break-words tabular-nums">{fact.value}</dd>
-          </div>
-        ))}
-      </dl>
+        ]}
+      />
       {onOpenRules ? (
         <button
           type="button"

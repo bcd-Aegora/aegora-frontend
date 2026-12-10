@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/HardLink";
 import { openConsoleTour } from "./ConsoleTour";
 import { firstRunProgress, type FirstRunStep } from "./firstRunSteps";
 

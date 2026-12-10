@@ -85,10 +85,10 @@ export function PolicyRow({ policy, state, canWrite, onOpen, onRetry }: Props) {
 
       {real ? (
         <div className="mt-3 grid grid-cols-3 gap-3 md:contents">
-          {LIMITS.map(({ key, label }) => (
+          {LIMITS.map(({ key, label, cell }) => (
             <p key={key} className="min-w-0">
               <span className="block text-xs text-brand-muted md:sr-only">{label}</span>
-              <span className="text-sm font-semibold break-words tabular-nums">{current.rules[key]}</span>
+              <span className="text-sm font-semibold break-words tabular-nums">{cell(current.rules)}</span>
             </p>
           ))}
         </div>

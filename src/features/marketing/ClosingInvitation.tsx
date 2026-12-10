@@ -30,8 +30,8 @@ export function ClosingInvitation() {
           own.
         </p>
         <div className="closing-invitation-actions">
-          <Link href="/preflight" className="primary">
-            <span>Explore the guided demo</span>
+          <Link href="/developers" className="primary">
+            <span>Explore the console</span>
             <span className="primary-orb" aria-hidden="true">
               →
             </span>
@@ -40,7 +40,7 @@ export function ClosingInvitation() {
             Open the console
           </Link>
         </div>
-        <small>Demo workspace · Sample data · No funds move</small>
+        <small>Test network · Sample data · No real funds</small>
       </div>
 
       <div className="closing-receipt" data-tilt aria-label="What the guided demo covers">
@@ -58,7 +58,7 @@ export function ClosingInvitation() {
             </li>
           ))}
         </ol>
-        <Link href="/preflight">
+        <Link href="/developers">
           Follow the journey <span aria-hidden="true">↗</span>
         </Link>
       </div>

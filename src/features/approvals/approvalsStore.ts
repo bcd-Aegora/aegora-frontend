@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { ApiClient } from "@/lib/api/client";
+import { noteDataChanged } from "@/lib/state/dataRevision";
 import { INITIAL_APPROVALS } from "./mockApprovals";
 import type { ApprovalRequest } from "./types";
 
@@ -82,6 +83,7 @@ export function upsertApproval(row: ApprovalRequest) {
     ? state.map((item) => (item.id === row.id ? row : item))
     : [row, ...state];
   emit();
+  noteDataChanged();
 }
 
 const NONE: readonly ApprovalRequest[] = [];

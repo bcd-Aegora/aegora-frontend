@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { ApiFailure } from "@/lib/api/describeApiError";
+import { noteDataChanged } from "@/lib/state/dataRevision";
 import { upsertIncidentIn } from "./incidentRules";
 import type { Incident } from "./types";
 
@@ -47,6 +48,7 @@ export function setIncidentsFailed(failure: ApiFailure) {
 
 export function upsertIncident(incident: Incident) {
   set({ ...snapshot, incidents: upsertIncidentIn(snapshot.incidents, incident) });
+  noteDataChanged();
 }
 
 export function reloadIncidents() {

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/HardLink";
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { Notice } from "@/components/ui/Notice";
 import { ApiClient } from "@/lib/api/client";

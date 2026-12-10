@@ -10,7 +10,8 @@ import {
   SectionHeading,
   SelectField,
 } from "@/components/ui";
-import { describePreflightError } from "@/features/preflight/describePreflightError";
+import { amountBaseUnitsHint } from "./amountHint";
+import { describePreflightError } from "./describePreflightError";
 import { ApiClientError, type ApiClient } from "@/lib/api/client";
 import type { ApiAgent, ApiPreflightResult, ApiProvider } from "@/lib/api/types";
 import { DECISION_META, REASON_COPY } from "@/lib/domain/decision";
@@ -213,7 +214,7 @@ export function PreflightConsole({
             </SelectField>
             <Field
               label="Amount (base units)"
-              hint="Base units: 50000 = 0.05 USDC at 6 decimals"
+              hint={amountBaseUnitsHint(fields.amountBaseUnits, fields.asset)}
               inputMode="numeric"
               value={fields.amountBaseUnits}
               onChange={(e) => setField("amountBaseUnits", e.target.value)}
