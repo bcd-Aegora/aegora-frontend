@@ -41,3 +41,41 @@ jobs:
         if: steps.pkg.outputs.ready == 'true'
       - run: npm run build
         if: steps.pkg.outputs.ready == 'true'
+
+  # Builds the deployable image and hands it to CD as the `images` artifact.
+  # CD triggers on this workflow's success and deploys this exact commit, so
+  # the tag is the commit SHA. Pull requests skip this job.
+  image:
+    if: github.event_name == 'push'
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      IMAGE: aegora-frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build console image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          # Build-time only. The browser never calls this URL; the BFF uses
+          # AEGORA_API_BASE_URL at runtime.
+          build-args: |
+            NEXT_PUBLIC_API_BASE_URL=http://aegora-api:4000
+            NEXT_PUBLIC_APP_ENV=production
+          cache-from: type=gha,scope=console
+          cache-to: type=gha,mode=max,scope=console
+      - name: Export image artifact
+        run: |
+          docker save "$IMAGE:$GITHUB_SHA" | gzip -1 > images.tar.gz
+          ls -lh images.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: images
+          path: images.tar.gz
+          retention-days: 3
+          # The tarball is already gzipped.
+          compression-level: 0
