@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { DASHBOARD_HREFS } from "@/features/dashboard/nav";
 import { resolveAuthMode } from "@/lib/auth/mode";
 import { decodeOidcMeta, OIDC_AT_COOKIE, OIDC_META_COOKIE } from "@/lib/auth/oidc/tokens";
+import { publicUrl } from "@/lib/auth/public-url";
 import { decodeSession, SESSION_COOKIE } from "@/lib/auth/session";
 
 const DASHBOARD_PREFIXES = DASHBOARD_HREFS;
@@ -29,13 +30,13 @@ export async function proxy(request: NextRequest) {
   const authed = await isAuthed(request);
 
   if (isDashboardPath(pathname) && !authed) {
-    const login = new URL("/login", request.url);
+    const login = publicUrl("/login", request);
     login.searchParams.set("next", `${pathname}${search}`);
     return NextResponse.redirect(login);
   }
 
   if ((pathname === "/login" || pathname === "/signup") && authed) {
-    return NextResponse.redirect(new URL("/overview", request.url));
+    return NextResponse.redirect(publicUrl("/overview", request));
   }
 
   return NextResponse.next();

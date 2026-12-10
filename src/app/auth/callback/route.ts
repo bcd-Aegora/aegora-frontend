@@ -6,15 +6,16 @@ import { fetchOidcDiscovery, readOidcEnv } from "@/lib/auth/oidc/discovery";
 import { decodeOidcTransit, OIDC_TRANSIT_COOKIE } from "@/lib/auth/oidc/pkce";
 import { exchangeAuthorizationCode, metaFromTokenResponse } from "@/lib/auth/oidc/token-exchange";
 import { setOidcCookies } from "@/lib/auth/oidc/tokens";
+import { publicUrl } from "@/lib/auth/public-url";
 import { SESSION_COOKIE } from "@/lib/auth/session";
 
 function fail(request: Request): NextResponse {
-  return NextResponse.redirect(new URL("/login?error=oidc", request.url));
+  return NextResponse.redirect(publicUrl("/login?error=oidc", request));
 }
 
 export async function GET(request: Request) {
   if (resolveAuthMode() !== "oidc") {
-    return NextResponse.redirect(new URL("/login?error=auth_mode", request.url));
+    return NextResponse.redirect(publicUrl("/login?error=auth_mode", request));
   }
 
   const url = new URL(request.url);
@@ -67,7 +68,7 @@ export async function GET(request: Request) {
       }
     }
 
-    return NextResponse.redirect(new URL(transit.next, request.url));
+    return NextResponse.redirect(publicUrl(transit.next, request));
   } catch {
     return fail(request);
   }
