@@ -143,7 +143,24 @@ export function PolicyModal({
 
         {feedback ? (
           <div ref={feedbackRef}>
-            <Notice tone={feedback.tone}>{feedback.text}</Notice>
+            <Notice tone={feedback.tone}>
+  <p>{feedback.text}</p>
+  {feedback.tone === "success" &&
+    !editing &&
+    basedOn &&
+    policy.versions[0]?.version === 1 &&
+    policy.versions[0]?.status === "ACTIVE" && (
+      <div className="mt-3 space-y-3">
+        <p>
+          Your first spending rules are published.
+          Continue to your agent to finish setup.
+        </p>
+        <ButtonLink href={`/agents/${policy.agentId}`}>
+          Continue agent setup
+        </ButtonLink>
+      </div>
+    )}
+</Notice>
           </div>
         ) : null}
 
