@@ -7,11 +7,11 @@ import { MenuSelect } from "@/components/ui/MenuSelect";
 import { Notice } from "@/components/ui/Notice";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ApiClient, ApiClientError } from "@/lib/api/client";
-import type { ApiMembership, ApiWorkspaceRole } from "@/lib/api/types";
+import type { ApiInviteEmailOutcome, ApiMembership, ApiWorkspaceRole } from "@/lib/api/types";
 import { DEMO_ROLE_PROFILES } from "@/lib/auth/demo";
 import { can } from "@/lib/auth/permissions";
 import type { Session, SessionRole } from "@/lib/auth/types";
-import { inviteMessage, isValidInviteEmail } from "./inviteMessage";
+import { inviteEmailNotice, inviteMessage, isValidInviteEmail } from "./inviteMessage";
 
 const ROLES: ApiWorkspaceRole[] = ["OWNER", "ADMIN", "DEVELOPER", "REVIEWER"];
 
@@ -29,6 +29,8 @@ type LastAdded = {
   roleLabel: string;
   /** Email-only adds wait for sign-in; subject adds are active at once. */
   active: boolean;
+  /** Backend invite email result; absent when no email was supplied. */
+  inviteEmail?: ApiInviteEmailOutcome;
 };
 
 function roleLabel(role: ApiWorkspaceRole): string {
@@ -146,16 +148,16 @@ export function MembersPanel({ session }: Props) {
 
     startTransition(async () => {
       try {
-        await api.addMember({
+        const added = await api.addMember({
           email: trimmedEmail || undefined,
           userSubject: trimmedSubject || undefined,
           role,
         });
-        const active = Boolean(trimmedSubject);
         setLastAdded({
-          email: trimmedEmail ? trimmedEmail.toLowerCase() : null,
+          email: added.email ?? (trimmedEmail ? trimmedEmail.toLowerCase() : null),
           roleLabel: roleLabel(role),
-          active,
+          active: added.status === "active",
+          inviteEmail: added.inviteEmail,
         });
         setEmail("");
         setUserSubject("");
@@ -165,6 +167,11 @@ export function MembersPanel({ session }: Props) {
       }
     });
   };
+
+  const addedNotice =
+    lastAdded && lastAdded.email && !lastAdded.active
+      ? inviteEmailNotice(lastAdded.inviteEmail, lastAdded.email)
+      : null;
 
   const addedInvite =
     lastAdded && lastAdded.email && !lastAdded.active
@@ -189,8 +196,9 @@ export function MembersPanel({ session }: Props) {
         )}
       </div>
       <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-brand-muted">
-        Only owners can add, change, or remove people. Aegora sends no email. After you add someone, copy the
-        message and send it yourself. They join once they sign in with that same email.
+        Only owners can add, change, or remove people. When you add someone by email, Aegora emails them a
+        sign-in link if invite email is turned on, and you can always copy the message to send yourself. They join
+        once they sign in with that same email.
       </p>
 
       {session.emailClaim === false ? (
@@ -280,17 +288,20 @@ export function MembersPanel({ session }: Props) {
         {configured && members === null && !loadError ? <li className="py-3 text-sm text-brand-muted">Loading members…</li> : null}
       </ul>
 
-      {addedInvite && lastAdded ? (
-        <div className="mt-5 rounded-xl border border-brand-indigo/15 bg-[color-mix(in_srgb,var(--brand-indigo)_5%,white)] p-4">
-          <p className="text-sm font-semibold text-brand-indigo">Send this to {lastAdded.email}</p>
-          <p className="mt-1 text-sm text-brand-muted">
-            Aegora does not email it. Copy the message and send it from your own chat or email.
-          </p>
-          <pre className="mt-3 max-h-44 overflow-auto whitespace-pre-wrap rounded-lg bg-white p-3 text-sm leading-relaxed text-ink">
-            {addedInvite}
-          </pre>
-          <div className="mt-3">
-            <CopyButton text={addedInvite} label="Copy message" />
+      {addedInvite && addedNotice ? (
+        <div className="mt-5 grid gap-3">
+          <Notice tone={addedNotice.tone} className="!shadow-none">
+            <p className="font-semibold">{addedNotice.title}</p>
+            <p className="mt-1">{addedNotice.body}</p>
+          </Notice>
+          <div className="rounded-xl border border-brand-indigo/15 bg-[color-mix(in_srgb,var(--brand-indigo)_5%,white)] p-4">
+            <p className="text-sm font-semibold text-brand-indigo">Invite message</p>
+            <pre className="mt-3 max-h-44 overflow-auto whitespace-pre-wrap rounded-lg bg-white p-3 text-sm leading-relaxed text-ink">
+              {addedInvite}
+            </pre>
+            <div className="mt-3">
+              <CopyButton text={addedInvite} label="Copy message" />
+            </div>
           </div>
         </div>
       ) : null}
