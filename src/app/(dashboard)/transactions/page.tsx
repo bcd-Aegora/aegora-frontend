@@ -17,6 +17,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       initialOpenId={tx}
       initialQuery={q}
       workspaceId={session?.workspaceId ?? "ws_demo"}
+      role={session?.role ?? "owner"}
     />
   );
 }

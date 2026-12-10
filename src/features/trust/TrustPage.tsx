@@ -15,7 +15,9 @@ import {
 } from "@/components/ui";
 import { useIncidentsSnapshot } from "@/features/incidents/incidentsStore";
 import { mapApiTransactions } from "@/features/transactions/mapTransactions";
-import { useF17DemoView } from "@/features/transactions/demoViewPreference";
+import { forgetLegacyDemoModes } from "@/features/dashboard/legacyDemoMode";
+import { TestPaymentLink } from "@/features/dashboard/TestPaymentLink";
+import type { SessionRole } from "@/lib/auth/types";
 import type { Transaction } from "@/features/transactions/types";
 import { ApiClient } from "@/lib/api/client";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
@@ -115,11 +117,20 @@ function mapReceiptsToAnchors(receipts: readonly ApiReceipt[]): EvidenceAnchor[]
     }));
 }
 
-export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string }) {
+export function TrustPage({
+  workspaceId = "ws_demo",
+  role = "owner",
+}: {
+  workspaceId?: string;
+  role?: SessionRole;
+}) {
   const api = useMemo(() => new ApiClient({ workspaceId }), [workspaceId]);
   const configured = api.isConfigured();
-  const { demo, ready: modeReady, chooseDemo } = useF17DemoView(configured);
-  const live = configured && !demo;
+  // Sample data only when no API is configured. A live workspace always shows its real records.
+  const live = configured;
+  useEffect(() => {
+    forgetLegacyDemoModes(workspaceId);
+  }, [workspaceId]);
   const { incidents, load: incidentLoad } = useIncidentsSnapshot();
 
   const [anchors, setAnchors] = useState<EvidenceAnchor[]>(
@@ -133,19 +144,7 @@ export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string })
   const [loadFailure, setLoadFailure] = useState<ApiFailure | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
-  const changeMode = (nextDemo: boolean) => {
-    chooseDemo(nextDemo);
-    setAnchors(nextDemo ? [...EVIDENCE_ANCHORS] : []);
-    setTransactions([]);
-    setAgents([]);
-    setPolicyResults([]);
-    setLoadFailure(null);
-    setPoliciesLoading(!nextDemo);
-    setLoading(!nextDemo);
-  };
-
   useEffect(() => {
-    if (!modeReady) return;
     let cancelled = false;
     if (!live) {
       queueMicrotask(() => {
@@ -213,7 +212,7 @@ export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string })
     return () => {
       cancelled = true;
     };
-  }, [api, live, modeReady, reloadKey]);
+  }, [api, live, reloadKey]);
 
   const agentNames = useMemo(() => new Map(agents.map((a) => [a.id, a.name])), [agents]);
   const incidentRows = useMemo(() => activeIncidentRows(incidents, agentNames), [incidents, agentNames]);
@@ -244,14 +243,6 @@ export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string })
           </StatusBadge>
         }
       />
-
-      {configured && modeReady ? (
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={() => changeMode(live)}>
-            {live ? "Try demo audit (no backend)" : "Return to live audit"}
-          </Button>
-        </div>
-      ) : null}
 
       {!live ? (
         <Notice tone="info">
@@ -305,7 +296,7 @@ export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string })
         ) : riskEvents.length === 0 ? (
           <EmptyState
             title="No risk events"
-            description="Nothing unusual has been caught. Blocks, reviews and incidents will be listed here."
+            description="Blocks, held payments and incidents appear here as they happen."
           />
         ) : (
           <ul className="grid gap-3.5">
@@ -381,7 +372,8 @@ export function TrustPage({ workspaceId = "ws_demo" }: { workspaceId?: string })
         ) : anchors.length === 0 ? (
           <EmptyState
             title="No receipt evidence yet"
-            description="Settle an ALLOW (or approved REVIEW) payment to create a receipt hash."
+            description="Each settled payment leaves a receipt you can check. Settle a test payment to create the first one."
+            action={live ? <TestPaymentLink role={role} /> : undefined}
           />
         ) : (
           <ul className="grid gap-3.5">

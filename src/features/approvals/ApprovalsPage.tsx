@@ -43,6 +43,8 @@ import { currentDemoApprovals, demoApprovalsKey, readSavedDemoApprovals } from "
 import { createDemoApprovals } from "./mockApprovals";
 import type { ApprovalRequest } from "./types";
 import type { ApprovalViewPreset } from "./viewPresets";
+import { forgetLegacyDemoModes } from "@/features/dashboard/legacyDemoMode";
+import { TestPaymentLink } from "@/features/dashboard/TestPaymentLink";
 
 type Pending = PendingDecision | null;
 type Feedback = { tone: "success" | "info" | "warning" | "danger"; text: string } | null;
@@ -65,10 +67,9 @@ export function ApprovalsPage({
     [workspaceId],
   );
   const live = api.isConfigured();
-  const [demoMode, setDemoMode] = useState(!live);
-  const isDemo = demoMode || !live;
+  // Sample requests only when no API is configured. A live workspace always shows its real queue.
+  const isDemo = !live;
   const demoKey = demoApprovalsKey(workspaceId);
-  const modeKey = `aegora:approvals:mode-v1:${workspaceId}`;
   const [demoApprovals, setDemoApprovals] = useState<ApprovalRequest[]>([]);
   const [demoReady, setDemoReady] = useState(false);
   const canRead = can(role, WorkspacePermissions.APPROVALS_READ);
@@ -93,7 +94,7 @@ export function ApprovalsPage({
   const [submitting, setSubmitting] = useState(false);
 
   // Hydrate demo records after mount (never during server rendering).
-  // Live API rows remain untouched, even when the demo is open.
+  // Sample requests are used only without an API; live API rows are never mixed with them.
   useEffect(() => {
     // Read browser-only demo state after mounting, outside the synchronous effect body.
     let cancelled = false;
@@ -101,16 +102,11 @@ export function ApprovalsPage({
       if (cancelled) return;
       setDemoReady(false);
       setDemoApprovals(currentDemoApprovals(readSavedDemoApprovals(demoKey)));
-      try {
-        // Arriving from an agent means "show me what is really waiting", so the saved demo view is skipped.
-        if (live && !agentFilter && window.localStorage.getItem(modeKey) === "demo") setDemoMode(true);
-      } catch {
-        // Storage may be disabled; the demo still works for this page session.
-      }
+      forgetLegacyDemoModes(workspaceId);
       setDemoReady(true);
     });
     return () => { cancelled = true; };
-  }, [demoKey, modeKey, live, agentFilter]);
+  }, [demoKey, workspaceId]);
 
   useEffect(() => {
     if (!demoReady) return;
@@ -120,22 +116,6 @@ export function ApprovalsPage({
       // Browser storage is optional and never affects real approvals.
     }
   }, [demoApprovals, demoReady, demoKey]);
-
-  const switchDemoMode = () => {
-    const next = !demoMode;
-    setDemoMode(next);
-    // Saved only when the person chooses, so a filtered visit from an agent cannot overwrite it.
-    try {
-      window.localStorage.setItem(modeKey, next ? "demo" : "live");
-    } catch {
-      // Remembering the choice is optional.
-    }
-    setPending(null);
-    setNote("");
-    setReceipt(null);
-    setFeedback(null);
-    setFocusId(null);
-  };
 
   const resetDemo = () => {
     setDemoApprovals(createDemoApprovals());
@@ -375,11 +355,6 @@ export function ApprovalsPage({
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        {live ? (
-          <Button variant="secondary" onClick={switchDemoMode}>
-            {isDemo ? "Return to live approvals" : "Try demo approvals (no backend)"}
-          </Button>
-        ) : null}
         {isDemo && demoReady ? (
           <Button variant="secondary" onClick={resetDemo}>Reset demo queue</Button>
         ) : null}
@@ -442,8 +417,10 @@ export function ApprovalsPage({
           </div>
           <h2 className="font-display text-2xl font-semibold tracking-tight">Queue is clear</h2>
           <p className="max-w-sm text-sm leading-relaxed text-brand-muted">
-            New REVIEW requests from agents appear here the moment a policy sends them to a person.
+            When a spending rule sends a payment to a person, it waits here until someone approves or rejects it.
+            {live ? " To see how a review works, send a test payment that needs one." : null}
           </p>
+          {live ? <TestPaymentLink role={role} /> : null}
         </Card>
       ) : waiting.length > 0 ? (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)]">

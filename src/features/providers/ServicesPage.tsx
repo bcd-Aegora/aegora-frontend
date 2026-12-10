@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button, EmptyState, FigureStrip, Notice, PageHeader, StatusBadge, Term } from "@/components/ui";
 import { ApiClient } from "@/lib/api/client";
+import { forgetLegacyDemoModes } from "@/features/dashboard/legacyDemoMode";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
 import type { ApiProvider } from "@/lib/api/types";
 import { can, WorkspacePermissions } from "@/lib/auth/permissions";
@@ -54,7 +55,6 @@ const DEMO_PROVIDERS: ProviderOption[] = Array.from(
 // Local demo data is stored only in this browser, separately for each workspace.
 // The live API catalog never reads from or writes to these keys.
 const demoCatalogKey = (workspaceId: string) => `aegora.demoCatalog.v1:${workspaceId}`;
-const demoModeKey = (workspaceId: string) => `aegora.demoCatalog.mode.v1:${workspaceId}`;
 
 type SavedDemoCatalog = { providers: ProviderOption[]; services: Service[] };
 
@@ -89,9 +89,9 @@ export function ServicesPage({
 }) {
   const searchParams = useSearchParams();
   const api = useMemo(() => new ApiClient({ workspaceId }), [workspaceId]);
-  const [demoCatalog, setDemoCatalog] = useState(!api.isConfigured());
+  // Sample catalog only when no API is configured. A live workspace always shows its real catalog.
+  const live = api.isConfigured();
   const [storageReady, setStorageReady] = useState(false);
-  const live = api.isConfigured() && !demoCatalog;
   const canWrite = can(role, WorkspacePermissions.PROVIDERS_WRITE);
 
   const [services, setServices] = useState<Service[]>(live ? [] : [...DEMO_SERVICES]);
@@ -122,15 +122,9 @@ export function ServicesPage({
     queueMicrotask(() => {
       if (cancelled) return;
       const saved = readDemoCatalog(workspaceId);
-      let storedMode: string | null = null;
-      try {
-        storedMode = window.localStorage.getItem(demoModeKey(workspaceId));
-      } catch {
-        // The catalog still works with temporary React state if storage is unavailable.
-      }
-      const showDemo = !api.isConfigured() || storedMode === "demo";
+      const showDemo = !api.isConfigured();
+      forgetLegacyDemoModes(workspaceId);
       setDemoProviders(saved.providers);
-      setDemoCatalog(showDemo);
       setServices(showDemo ? saved.services : []);
       setLoading(!showDemo);
       setStorageReady(true);
@@ -150,15 +144,6 @@ export function ServicesPage({
       // Browser storage is optional: demo mode remains usable without it.
     }
   }, [storageReady, live, workspaceId, demoProviders, services]);
-
-  useEffect(() => {
-    if (!storageReady) return;
-    try {
-      window.localStorage.setItem(demoModeKey(workspaceId), demoCatalog ? "demo" : "live");
-    } catch {
-      // Storage can be disabled (for example in privacy-restricted browsing).
-    }
-  }, [storageReady, demoCatalog, workspaceId]);
 
   useEffect(() => {
     if (!storageReady || !live) return;
@@ -190,28 +175,6 @@ export function ServicesPage({
       cancelled = true;
     };
   }, [api, live, reloadKey, storageReady]);
-
-  const switchCatalogMode = () => {
-    if (demoCatalog) {
-      // Return to the real API, reloading provider and service rows.
-      setServices([]);
-      setLoading(true);
-      setDemoCatalog(false);
-      setReloadKey((current) => current + 1);
-    } else {
-      // Restore browser-saved demo entries instead of resetting to sample data.
-      const saved = readDemoCatalog(workspaceId);
-      setServices(saved.services);
-      setDemoProviders(saved.providers);
-      setLoading(false);
-      setDemoCatalog(true);
-    }
-    setRegistering(false);
-    setRegisterError(null);
-    setLoadFailure(null);
-    setFeedback(null);
-    setOpenId(null);
-  };
 
   const refreshCatalog = async () => {
     const [providerRows, rows] = await Promise.all([api.listProviders(), api.listServices()]);
@@ -458,12 +421,6 @@ export function ServicesPage({
         }
       />
 
-      {api.isConfigured() ? (
-        <Button variant="secondary" onClick={switchCatalogMode}>
-          {demoCatalog ? "Return to live catalog" : "Try demo catalog (no backend)"}
-        </Button>
-      ) : null}
-
       {loadFailure ? (
         <Notice tone={loadFailure.tone}>
           {loadFailure.text}{" "}
@@ -558,7 +515,7 @@ export function ServicesPage({
           title="No services yet"
           description={
             live
-              ? "Register a provider and service so agents have something to pay."
+              ? "Agents can only pay services listed here. Add the providers you trust, with the price, asset and network."
               : "Providers register their services before agents can pay them."
           }
           action={
