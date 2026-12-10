@@ -19,7 +19,7 @@ services:
         # The browser never calls this URL; the BFF uses AEGORA_API_BASE_URL at runtime.
         NEXT_PUBLIC_API_BASE_URL: "${NEXT_PUBLIC_API_BASE_URL:?missing — run with: docker compose --env-file .env.production build}"
         NEXT_PUBLIC_APP_ENV: "${NEXT_PUBLIC_APP_ENV:-production}"
-    image: aegora-frontend:local
+    image: "${AEGORA_FRONTEND_IMAGE:-aegora-frontend:local}"
     container_name: aegora-frontend          # stable, project-prefixed
     restart: unless-stopped
     env_file:
