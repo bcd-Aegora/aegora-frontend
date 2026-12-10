@@ -131,15 +131,44 @@ export function MarketingFilm({ afterPortal = false }: MarketingFilmProps) {
   }, [afterPortal]);
 
   // Past the film: hide the floating AERI panel so it never sits on top of later sections.
+
   useEffect(() => {
     const el = afterRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([entry]) => setLate(entry.boundingClientRect.top < window.innerHeight * 0.6), {
-      threshold: [0, 0.01, 1],
-    });
-    io.observe(el);
-    return () => io.disconnect();
+    if (!el) return;
+
+    let frame = 0;
+    let previous: boolean | undefined;
+
+    const sync = () => {
+      frame = 0;
+      const next = el.getBoundingClientRect().top < window.innerHeight * 0.6;
+
+      if (next !== previous) {
+        previous = next;
+        setLate(next);
+      }
+    };
+
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(sync);
+    };
+
+    const observer = new IntersectionObserver(schedule);
+    observer.observe(el);
+
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+
+    sync();
+
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
   }, []);
+
 
   // At the footer the small AERI guide is enough: hide the big floating one so there is only one.
   useEffect(() => {
@@ -314,7 +343,7 @@ export function MarketingFilm({ afterPortal = false }: MarketingFilmProps) {
             hot={hot}
             pulse={pulse}
             motion={inputRef}
-            paused={paused || reduced}
+            paused={paused || reduced || !filmInView || late || atFooter}
             idleLife={enhanced && !paused ? IDLE_LIFE : 0}
             onRendererChange={setRenderer}
           />

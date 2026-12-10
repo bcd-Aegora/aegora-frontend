@@ -37,8 +37,7 @@ export function useMarketingMotion({ trackRef, mascotRef, progressBarRef, enable
       }) ? .28 : 1;
       inputRef.current.progress = t;
       velocity += window.scrollY - prevY; prevY = window.scrollY;
-      film?.style.setProperty("--p", t.toFixed(4));
-      if (progressBarRef.current) progressBarRef.current.style.transform = `scaleX(${t})`;
+      
       let closest = Number(sections[0]?.dataset.chapter ?? 0);
       let distance = Infinity;
       sections.forEach((section) => {
@@ -49,6 +48,10 @@ export function useMarketingMotion({ trackRef, mascotRef, progressBarRef, enable
           distance = delta;
         }
       });
+
+      film?.style.setProperty("--p", t.toFixed(4));
+      if (progressBarRef.current) progressBarRef.current.style.transform = `scaleX(${t})`;
+      
       if (closest !== chapter) { chapter = closest; onChapter(closest); }
       if (!settled || paused) { x = targetX; y = targetY; scale = targetScale; settled = true;
         actor.style.transform = `translate3d(${x}px,${y}px,0) scale(${scale})`;
@@ -71,8 +74,18 @@ export function useMarketingMotion({ trackRef, mascotRef, progressBarRef, enable
       const lean = Math.max(-9, Math.min(9, velocity * 0.05));
       const stretch = Math.min(0.1, Math.abs(velocity) * 0.0016);
       velocity *= Math.exp(-7 * dt);
-      film?.style.setProperty("--mx", inputRef.current.x.toFixed(3));
-      film?.style.setProperty("--my", inputRef.current.y.toFixed(3));
+      if (film) {
+        const mx = inputRef.current.x.toFixed(3);
+        const my = inputRef.current.y.toFixed(3);
+
+        if (film.style.getPropertyValue("--mx") !== mx) {
+          film.style.setProperty("--mx", mx);
+        }
+
+        if (film.style.getPropertyValue("--my") !== my) {
+          film.style.setProperty("--my", my);
+        }
+      }
       actor.style.transform = `translate3d(${x + inputRef.current.x * 10}px,${y + inputRef.current.y * 7}px,0) scale(${scale * (1 - stretch * 0.5)},${scale * (1 + stretch)}) rotate(${lean}deg)`;
       frame = requestAnimationFrame(tick);
     };
