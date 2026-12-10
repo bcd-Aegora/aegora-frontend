@@ -11,6 +11,7 @@ import { mapAgentPolicies } from "@/features/policies/mapApiPolicy";
 import { INITIAL_POLICIES } from "@/features/policies/mockPolicies";
 import type { AgentPolicy } from "@/features/policies/types";
 import { mapApiTransactions } from "@/features/transactions/mapTransactions";
+import { usePendingApprovals } from "@/features/approvals/approvalsStore";
 import { DEMO_DAY, INITIAL_TRANSACTIONS } from "@/features/transactions/mockTransactions";
 import type { Transaction } from "@/features/transactions/types";
 import { ApiClient, ApiClientError } from "@/lib/api/client";
@@ -102,6 +103,8 @@ export function AgentDetailPage({
   role?: SessionRole;
 }) {
   const api = useMemo(() => new ApiClient({ workspaceId }), [workspaceId]);
+  // The shell keeps this list fresh, so the rules panel can say what is still waiting.
+  const approvals = usePendingApprovals();
   const live = api.isConfigured();
   const canReadPolicies = can(role, WorkspacePermissions.POLICIES_READ);
   const canWritePolicies = can(role, WorkspacePermissions.POLICIES_WRITE);
@@ -394,6 +397,7 @@ export function AgentDetailPage({
         policy={policy}
         transactions={transactions}
         day={day}
+        approvals={approvals}
         canRead={canReadPolicies}
         canWrite={canWritePolicies}
       />

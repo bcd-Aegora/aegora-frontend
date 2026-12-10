@@ -2,7 +2,7 @@ import Link from "@/components/ui/HardLink";
 import { Button, ButtonLink, StatusBadge } from "@/components/ui";
 import { AgentAction, AgentIcons } from "./AgentAction";
 import type { RulesState } from "./agentRules";
-import { waitingLabel } from "./pendingApprovals";
+import { waitingLabel, type PendingState } from "./pendingApprovals";
 import type { SpendState } from "./spendToday";
 import { STATUS_LABEL, STATUS_TONE } from "./statusStyles";
 import type { Agent, AgentStatus } from "./types";
@@ -27,6 +27,8 @@ export type AgentItemProps = {
   shortId?: string;
   /** Payments from this agent waiting for a person; 0 when none or unknown. */
   waiting: number;
+  /** The same waiting approvals, so a card can also state how much money they hold. */
+  pending: PendingState | undefined;
   /** Undefined when the role cannot read payments. */
   spend: SpendState | undefined;
   onRetrySpend: () => void;

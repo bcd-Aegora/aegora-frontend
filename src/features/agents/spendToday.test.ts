@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Transaction } from "@/features/transactions/types";
 import { INITIAL_TRANSACTIONS } from "@/features/transactions/mockTransactions";
-import { settledToday, spentFor } from "./spendToday";
+import { budgetFigures, meterText, settledToday, spentFor } from "./spendToday";
 
 const tx = (over: Partial<Transaction>): Transaction => ({
   ...INITIAL_TRANSACTIONS[0],
@@ -50,5 +50,21 @@ describe("settledToday", () => {
   it("falls back to the name only for rows that carry no agent id", () => {
     assert.equal(settledToday([tx({ agentId: undefined })], ASK), 2.5);
     assert.equal(settledToday([tx({ agentId: "agt_2", agentName: "Atlas" })], ASK), 0);
+  });
+});
+
+describe("budget figures", () => {
+  const rules = { dailyBudget: "25.00", asset: "USDC" };
+
+  it("names the used figure the approval budget", () => {
+    assert.deepEqual(budgetFigures(rules, 0), [
+      { label: "Daily budget", value: "25.00 USDC" },
+      { label: "Approval Budget Used", value: "0.00 USDC" },
+    ]);
+  });
+
+  it("states the amount, the full budget and the share in a meter", () => {
+    assert.equal(meterText(8, 25, "USDC"), "8.00 of 25 USDC · 32%");
+    assert.equal(meterText(0, 25, "USDC"), "0.00 of 25 USDC · 0%");
   });
 });

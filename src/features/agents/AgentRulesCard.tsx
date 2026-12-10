@@ -1,10 +1,12 @@
 import { ButtonLink, Card, Facts, Notice, SectionHeading, StatusBadge } from "@/components/ui";
+import type { ApprovalRequest } from "@/features/approvals/types";
 import { ruleFacts } from "@/features/policies/policyDraft";
 import type { AgentPolicy } from "@/features/policies/types";
 import type { Transaction } from "@/features/transactions/types";
 import { formatUtc, shortHash } from "@/lib/format";
 import { activeRules } from "./agentRules";
 import { AgentSpend } from "./AgentSpend";
+import { awaitingFor, readyPending } from "./pendingApprovals";
 import type { Agent } from "./types";
 
 type Props = {
@@ -12,6 +14,8 @@ type Props = {
   policy: AgentPolicy | null;
   transactions: readonly Transaction[];
   day: string;
+  /** Approvals the console has loaded, so the panel can state what is still waiting. */
+  approvals: readonly ApprovalRequest[];
   canRead: boolean;
   canWrite: boolean;
 };
@@ -34,10 +38,11 @@ function Disclosure({ summary, children }: { summary: string; children: React.Re
 }
 
 /** What this agent may spend, how much of today is used, and which version says so. */
-export function AgentRulesCard({ agent, policy, transactions, day, canRead, canWrite }: Props) {
+export function AgentRulesCard({ agent, policy, transactions, day, approvals, canRead, canWrite }: Props) {
   const current = activeRules(policy);
   const history = policy?.versions ?? [];
   const revoked = agent.status === "REVOKED";
+  const awaiting = current ? awaitingFor(readyPending(approvals), agent.id, current.rules.asset) : null;
   const rulesHref = `/policies?agent=${encodeURIComponent(agent.id)}`;
   const facts = current ? ruleFacts(current.rules) : [];
   // The spend panel above states the daily budget, so the rules list leaves it out.
@@ -76,6 +81,7 @@ export function AgentRulesCard({ agent, policy, transactions, day, canRead, canW
               rules={current.rules}
               transactions={transactions}
               day={day}
+              awaiting={awaiting}
             />
           )}
           <Facts columns={3} items={headline} />
