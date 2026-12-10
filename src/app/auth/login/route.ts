@@ -9,11 +9,12 @@ import {
   OIDC_TRANSIT_COOKIE,
 } from "@/lib/auth/oidc/pkce";
 import { OIDC_COOKIE_OPTIONS } from "@/lib/auth/oidc/tokens";
+import { publicUrl } from "@/lib/auth/public-url";
 import { safeNextPath } from "@/lib/auth/session";
 
 export async function GET(request: Request) {
   if (resolveAuthMode() !== "oidc") {
-    return NextResponse.redirect(new URL("/login?error=auth_mode", request.url));
+    return NextResponse.redirect(publicUrl("/login?error=auth_mode", request));
   }
 
   const next = safeNextPath(new URL(request.url).searchParams.get("next"));
@@ -46,6 +47,6 @@ export async function GET(request: Request) {
     });
     return response;
   } catch {
-    return NextResponse.redirect(new URL("/login?error=oidc", request.url));
+    return NextResponse.redirect(publicUrl("/login?error=oidc", request));
   }
 }
