@@ -144,14 +144,27 @@ export function ConsoleShell({ session, workspaces, children }: Props) {
 
       {/* One line at every width: the sticky header below is placed by this height. */}
       <p className="console-demo-banner px-4 py-1.5 text-center text-xs">
-        <strong className="font-semibold">Demo session</strong>
-        {" · "}
-        <span className="sm:hidden">{live ? "No settlement." : "No payment is sent."}</span>
-        <span className="hidden sm:inline">
-          {live
-            ? "API connected. Role switcher maps to Matrix A. No settlement."
-            : "Illustrative data only — no payment is ever sent."}
-        </span>
+        {session.kind === "demo" ? (
+          <>
+            <strong className="font-semibold">Demo session</strong>
+            {" · "}
+            <span className="sm:hidden">{live ? "No settlement." : "No payment is sent."}</span>
+            <span className="hidden sm:inline">
+              {live
+                ? "API connected. Role switcher maps to Matrix A. No settlement."
+                : "Illustrative data only — no payment is ever sent."}
+            </span>
+          </>
+        ) : (
+          <>
+            <strong className="font-semibold">Base Sepolia</strong>
+            {" · "}
+            <span className="sm:hidden">Test network.</span>
+            <span className="hidden sm:inline">
+              Test network — policy decisions are live, no real funds move.
+            </span>
+          </>
+        )}
       </p>
 
       <div className="console-shell">
