@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/HardLink";
 import { EmptyState, SectionHeading, StatusBadge, type StatusTone } from "@/components/ui";
 import { formatAmount, formatUtc } from "@/lib/format";
 import type { ApprovalRequest, ApprovalStatus } from "./types";

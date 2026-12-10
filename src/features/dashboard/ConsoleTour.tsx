@@ -1,8 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/Button";
+import { hardNavigate } from "@/components/ui/HardLink";
 
 const OPEN_EVENT = "aegora-open-tour";
 
@@ -68,7 +68,6 @@ function subscribeTourStorage(onChange: () => void) {
 }
 
 export function ConsoleTour({ workspaceId }: { workspaceId: string }) {
-  const router = useRouter();
   // First visit opens the guide. An explicit open or close (event or finish) overrides that default.
   const autoOpen = useSyncExternalStore(
     subscribeTourStorage,
@@ -204,7 +203,7 @@ export function ConsoleTour({ workspaceId }: { workspaceId: string }) {
             onClick={() => {
               if (last) {
                 finish(true);
-                router.push("/overview");
+                hardNavigate("/overview");
                 return;
               }
               setStep((value) => value + 1);

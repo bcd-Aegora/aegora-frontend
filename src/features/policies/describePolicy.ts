@@ -1,4 +1,5 @@
 import type { AgentPolicy, PolicyRules } from "./types";
+import { velocityLabel } from "./velocity";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -33,7 +34,7 @@ export function describePolicy(rules: PolicyRules, agentStatus: AgentPolicy["age
     opening,
     `${rules.providerRule}.`,
     rules.categories === "Any" ? "Any category." : `Categories: ${rules.categories}.`,
-    rules.velocityLimit.startsWith("No") ? `${rules.velocityLimit}.` : `Limited to ${rules.velocityLimit}.`,
+    rules.velocityLimitPerHour === null ? "No velocity limit." : `Limited to ${velocityLabel(rules.velocityLimitPerHour)}.`,
     `Payments above ${rules.approvalThreshold} ${asset} are held for a person to review.`,
   ];
   if (!rules.expiresAt) {

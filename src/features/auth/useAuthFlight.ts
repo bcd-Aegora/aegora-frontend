@@ -22,8 +22,8 @@ type Flight = { from: string; to: AuthMode; href: string };
 
 /** Holds a switch between sign in and sign up until the stage has covered the swap. */
 export function useAuthFlight(mode: AuthMode) {
-  const router = useRouter();
   const pathname = usePathname();
+  const router = useRouter();
   const [flight, setFlight] = useState<Flight | null>(null);
   const [flown, setFlown] = useState(false);
   // The route changing is what ends the cover, so a slow page keeps the stage closed until it is ready.

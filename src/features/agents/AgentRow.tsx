@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/HardLink";
 import { ROW_INTERACTIVE, ROW_SURFACE, StatusBadge } from "@/components/ui";
 import { formatUtc, toNumber } from "@/lib/format";
 import { AgentAction, AgentIcons } from "./AgentAction";
@@ -44,7 +44,7 @@ function Settled({ agent, spend, onRetrySpend, asset, limit }: AgentItemProps & 
   return (
     <p className="text-xs tabular-nums">
       <span className="text-brand-muted">
-        Settled today {spent.toFixed(2)} {asset}
+        Used today {spent.toFixed(2)} {asset}
       </span>
       {near ? <span className="block font-semibold text-warn-ink">{near}</span> : null}
     </p>
@@ -100,7 +100,7 @@ function Rules(props: AgentItemProps) {
   return (
     <div className="min-w-0">
       <p className="text-sm font-semibold tabular-nums">
-        {dailyBudget} {asset} a day · {perTxMax} {asset} max
+        Daily budget {dailyBudget} {asset} · Per-payment max {perTxMax} {asset}
       </p>
       <p className="text-xs text-brand-muted tabular-nums">
         Review above {approvalThreshold} {asset} · {network}

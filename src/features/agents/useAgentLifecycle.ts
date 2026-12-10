@@ -20,10 +20,13 @@ export function useAgentLifecycle({
   api,
   live,
   onUpdated,
+  onRefused,
 }: {
   api: ApiClient;
   live: boolean;
   onUpdated: (next: Agent) => void;
+  /** Called when the API refuses the change, so the page can show the state that actually exists. */
+  onRefused?: () => void;
 }) {
   const [state, dispatch] = useReducer(lifecycleReducer, INITIAL_LIFECYCLE_STATE);
   // The reducer ignores a second "start", but an await in flight needs its own guard.
@@ -48,22 +51,25 @@ export function useAgentLifecycle({
       inFlight.current = true;
       dispatch({ type: "start", id: agent.id });
       try {
-        const updated =
-          status === "PAUSED"
-            ? await api.pauseAgent(agent.id)
-            : status === "REVOKED"
-              ? await api.revokeAgent(agent.id)
-              : await api.resumeAgent(agent.id);
+        // The row shows one status; sending it lets the API refuse an action that a newer change
+        // has overtaken, instead of silently replacing someone else's decision.
+        const actions = {
+          PAUSED: () => api.pauseAgent(agent.id, agent.status),
+          REVOKED: () => api.revokeAgent(agent.id, agent.status),
+          ACTIVE: () => api.resumeAgent(agent.id, agent.status),
+        };
+        const updated = await actions[status]();
         onUpdated(mapApiAgent(updated));
         dispatch({ type: "succeeded", text: lifecycleMessage(agent.name, status, true) });
       } catch (error) {
         const failure = describeApiError(error, { mode: "saving", subject: "agents" });
         dispatch({ type: "failed", tone: failure.tone, text: failure.text });
+        onRefused?.();
       } finally {
         inFlight.current = false;
       }
     },
-    [api, live, onUpdated],
+    [api, live, onUpdated, onRefused],
   );
 
   return {

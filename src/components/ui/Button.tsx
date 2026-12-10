@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/HardLink";
 import type { ComponentPropsWithRef, ReactNode } from "react";
 
 type Variant = "primary" | "approve" | "secondary" | "ghost" | "danger" | "dangerSolid" | "link";

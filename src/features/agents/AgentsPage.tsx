@@ -214,10 +214,21 @@ export function AgentsPage({
   const runRef = useRef(0);
   const { incidents, load: incidentsLoad } = useIncidentsSnapshot();
 
+  /** Re-reads the rows without reloading their rules; another tab may have changed a status. */
+  const refreshAgents = useCallback(async () => {
+    try {
+      const rows = await api.listAgents();
+      setAgents(rows.map(mapApiAgent));
+    } catch {
+      // A refresh that fails leaves the list already on screen untouched.
+    }
+  }, [api]);
+
   const lifecycle = useAgentLifecycle({
     api,
     live,
     onUpdated: (next) => setAgents((current) => current.map((item) => (item.id === next.id ? next : item))),
+    onRefused: refreshAgents,
   });
 
   /** Fetches one agent's rules and merges the answer into state. Never throws. */
@@ -367,6 +378,20 @@ export function AgentsPage({
     loadWaiting,
     resetRulesFeedback,
   ]);
+
+  useEffect(() => {
+    if (!live) return;
+    const refresh = () => void refreshAgents();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [live, refreshAgents]);
 
   // Give focus back to what opened the modal; if it has gone (the post-create notice), the list takes it.
   useEffect(() => {

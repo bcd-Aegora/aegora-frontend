@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/HardLink";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Monogram } from "@/components/ui/Monogram";
 import { Notice } from "@/components/ui/Notice";

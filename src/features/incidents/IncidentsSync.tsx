@@ -1,14 +1,19 @@
 "use client";
 
 import { useEffect } from "react";
+import { useDataRevision } from "@/lib/state/dataRevision";
 import { ApiClient } from "@/lib/api/client";
 import { describeApiError } from "@/lib/api/describeApiError";
 import { markDemoReady, setIncidents, setIncidentsFailed, setIncidentsLoading, useIncidentsSnapshot } from "./incidentsStore";
 import { mapApiIncident } from "./mapApiIncident";
 
-/** Loads active incidents once per console session (and on "Check again"). Renders nothing. */
+/**
+ * Loads active incidents once per console session (and on "Check again", or after a change made
+ * anywhere). Renders nothing.
+ */
 export function IncidentsSync({ workspaceId }: { workspaceId: string }) {
   const { reloadKey } = useIncidentsSnapshot();
+  const dataRevision = useDataRevision();
 
   useEffect(() => {
     const api = new ApiClient({ workspaceId });
@@ -30,7 +35,7 @@ export function IncidentsSync({ workspaceId }: { workspaceId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [workspaceId, reloadKey]);
+  }, [workspaceId, reloadKey, dataRevision]);
 
   return null;
 }

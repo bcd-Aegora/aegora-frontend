@@ -268,8 +268,8 @@ export function MarketingFilm({ afterPortal = false }: MarketingFilmProps) {
             <a href="#questions">Questions</a>
           </nav>
           <div className="header-actions">
-            <Link className="header-demo" href="/preflight">
-              Guided demo
+            <Link className="header-demo" href="/developers">
+              Console
             </Link>
             <Link className="signin" href="/login">
               Sign in <Arrow />
@@ -491,8 +491,8 @@ export function MarketingFilm({ afterPortal = false }: MarketingFilmProps) {
             <span>Then start.</span>
           </h2>
           <p>Short answers before you try a request or open the console demo.</p>
-          <Link href="/preflight" className="primary">
-            <span>Explore the guided demo</span>
+          <Link href="/developers" className="primary">
+            <span>Explore the console</span>
             <span className="primary-orb" aria-hidden="true">
               <Arrow />
             </span>
@@ -538,7 +538,7 @@ export function MarketingFilm({ afterPortal = false }: MarketingFilmProps) {
           </div>
           <div>
             <span>Start</span>
-            <Link href="/preflight">Guided demo</Link>
+            <Link href="/developers">Try a payment</Link>
             <Link href="/signup">Create workspace</Link>
             <Link href="/login">Sign in</Link>
           </div>

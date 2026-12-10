@@ -57,8 +57,8 @@ export function Nav({ theme, active = "idea" }: NavProps) {
       </nav>
 
       <div className={styles.actions}>
-        <Link href="/preflight" className={styles.demo}>
-          Guided demo
+        <Link href="/developers" className={styles.demo}>
+          Try a payment
         </Link>
         <Link href="/login" className={styles.signIn}>
           Open console <Arrow />

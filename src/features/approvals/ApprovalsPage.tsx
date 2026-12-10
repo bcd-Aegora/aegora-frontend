@@ -1,7 +1,7 @@
 "use client";
 
 import { ApprovalAuditDrawer } from "./ApprovalAuditDrawer";
-import Link from "next/link";
+import Link from "@/components/ui/HardLink";
 import {
   useEffect,
   useMemo,
