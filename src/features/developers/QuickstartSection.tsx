@@ -92,7 +92,9 @@ export function QuickstartSection({
                 aria-selected={selectedTab}
                 onClick={() => setKind(value)}
                 className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition md:min-h-8 ${
-                  selectedTab ? "bg-brand-indigo text-white" : "text-brand-indigo hover:bg-white/70"
+                  selectedTab
+  ? "bg-brand-fill text-brand-on-fill"
+  : "text-brand-indigo hover:bg-surface-hover"
                 }`}
               >
                 {label}

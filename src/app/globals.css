@@ -834,3 +834,19 @@ html[data-theme="dark"] .hover\:bg-\[\#eef2ff\]:hover {
 html[data-theme="dark"] .text-\[\#2f3f78\] {
   color: var(--ink);
 }
+
+/* Keep inactive appearance options readable in dark mode. */
+html[data-theme="dark"] .theme-toggle-segment:not([data-active]) {
+  background: transparent;
+  color: var(--brand-muted);
+}
+
+html[data-theme="dark"] .theme-toggle-segment:not([data-active]):hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .theme-toggle-segment[data-active] {
+  background: var(--brand-fill);
+  color: var(--brand-on-fill);
+}
