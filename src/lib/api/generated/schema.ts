@@ -38,6 +38,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List workspaces for the authenticated subject */
+        get: operations["MembershipsController_listMyWorkspaces"];
+        put?: never;
+        /** Create a workspace; caller becomes OWNER */
+        post: operations["MembershipsController_createWorkspace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List members of a workspace */
+        get: operations["MembershipsController_listMembers"];
+        put?: never;
+        /** Add a member by email and/or subject */
+        post: operations["MembershipsController_addMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/members/{membershipId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a member */
+        delete: operations["MembershipsController_removeMember"];
+        options?: never;
+        head?: never;
+        /** Change a member role */
+        patch: operations["MembershipsController_updateMember"];
+        trace?: never;
+    };
     "/v1/agents": {
         parameters: {
             query?: never;
@@ -434,6 +488,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/payments/transactions/{id}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish a SUBMITTED or UNCERTAIN transaction from the chain record. Never pays. Needs on-chain settlement. */
+        post: operations["PaymentsController_reconcile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/payments/transactions": {
         parameters: {
             query?: never;
@@ -553,10 +624,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/dev/claim-demo-workspace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grant the authenticated subject OWNER on ws_demo (local OIDC smoke; non-production only) */
+        post: operations["DevBootstrapController_claimDemoWorkspace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CreateWorkspaceDto: {
+            /** @example Northwind finance */
+            name: string;
+        };
+        WorkspaceSummaryDto: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            role: "OWNER" | "ADMIN" | "DEVELOPER" | "REVIEWER";
+        };
+        MembershipResponseDto: {
+            id: string;
+            workspaceId: string;
+            userSubject?: string | null;
+            email?: string | null;
+            /** @enum {string} */
+            role: "OWNER" | "ADMIN" | "DEVELOPER" | "REVIEWER";
+            /** @enum {string} */
+            status: "pending" | "active";
+            createdAt: string;
+            /**
+             * @description Only on member creation when an email was supplied. `sent` means the provider accepted the invite email (not that it was delivered); otherwise share the invite message manually.
+             * @enum {string}
+             */
+            inviteEmail?: "sent" | "skipped" | "failed";
+        };
+        AddMemberDto: {
+            /** @example ada@example.com */
+            email?: string;
+            /** @example auth0|abc123 */
+            userSubject?: string;
+            /**
+             * @example DEVELOPER
+             * @enum {string}
+             */
+            role: "OWNER" | "ADMIN" | "DEVELOPER" | "REVIEWER";
+        };
+        UpdateMemberDto: {
+            /**
+             * @example ADMIN
+             * @enum {string}
+             */
+            role: "OWNER" | "ADMIN" | "DEVELOPER" | "REVIEWER";
+        };
         CreateAgentDto: {
             /** @example ResearchBot */
             name: string;
@@ -986,6 +1118,140 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    MembershipsController_listMyWorkspaces: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceSummaryDto"][];
+                };
+            };
+        };
+    };
+    MembershipsController_createWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWorkspaceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceSummaryDto"];
+                };
+            };
+        };
+    };
+    MembershipsController_listMembers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipResponseDto"][];
+                };
+            };
+        };
+    };
+    MembershipsController_addMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddMemberDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipResponseDto"];
+                };
+            };
+        };
+    };
+    MembershipsController_removeMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                membershipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MembershipsController_updateMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                membershipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMemberDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipResponseDto"];
                 };
             };
         };
@@ -1605,6 +1871,27 @@ export interface operations {
             };
         };
     };
+    PaymentsController_reconcile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionResponseDto"];
+                };
+            };
+        };
+    };
     PaymentsController_list: {
         parameters: {
             query?: never;
@@ -1748,6 +2035,29 @@ export interface operations {
                             userSubject?: string;
                             role?: string;
                         }[];
+                    };
+                };
+            };
+        };
+    };
+    DevBootstrapController_claimDemoWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        workspaceId?: string;
+                        userSubject?: string;
+                        role?: string;
                     };
                 };
             };

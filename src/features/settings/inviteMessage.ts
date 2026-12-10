@@ -24,7 +24,7 @@ export function inviteSignInUrl(signInUrl: string): string {
 }
 
 /**
- * Text an owner copies into their own chat or email. Aegora sends nothing, so the
+ * Text an owner copies into their own chat or email when no invite email was sent, so the
  * invitee needs the workspace name, the role, the sign-in address, and the exact email.
  */
 export function inviteMessage(input: {
@@ -38,4 +38,41 @@ export function inviteMessage(input: {
     `Sign in at ${inviteSignInUrl(input.signInUrl)} using ${input.email.trim().toLowerCase()}.`,
     "If you already have an account, sign in there. If the page shows No invite found or Create your workspace, tell me so I can check the invite.",
   ].join("\n\n");
+}
+
+export type InviteEmailNotice = {
+  tone: "success" | "warning" | "neutral";
+  title: string;
+  body: string;
+};
+
+/**
+ * What to tell the owner after adding someone by email, based on the API's `inviteEmail`
+ * outcome. `sent` only means the provider accepted the message, so the copy fallback
+ * stays available in every case. A missing outcome is treated as "not emailed".
+ */
+export function inviteEmailNotice(
+  outcome: "sent" | "skipped" | "failed" | undefined,
+  email: string,
+): InviteEmailNotice {
+  switch (outcome) {
+    case "sent":
+      return {
+        tone: "success",
+        title: `Invite emailed to ${email}`,
+        body: "It can take a few minutes and may land in spam. If they cannot find it, copy the message below and send it yourself.",
+      };
+    case "failed":
+      return {
+        tone: "warning",
+        title: `Added ${email}, but the invite email did not send`,
+        body: "Their access is saved. Copy the message below and send it from your own chat or email.",
+      };
+    default:
+      return {
+        tone: "neutral",
+        title: `Send this to ${email}`,
+        body: "Aegora did not email this invite. Email may be turned off, or this workspace reached its daily invite email limit. Copy the message and send it yourself.",
+      };
+  }
 }
