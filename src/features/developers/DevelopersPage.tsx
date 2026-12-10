@@ -14,7 +14,15 @@ import { QuickstartSection } from "./QuickstartSection";
 import { ReasonCodesSection } from "./ReasonCodesSection";
 import { effectiveId } from "./selectable";
 
-export function DevelopersPage({ workspaceId, role }: { workspaceId: string; role: SessionRole }) {
+export function DevelopersPage({
+  workspaceId,
+  role,
+  initialAgentId = "",
+}: {
+  workspaceId: string;
+  role: SessionRole;
+  initialAgentId?: string;
+}) {
   const api = useMemo(() => new ApiClient({ workspaceId }), [workspaceId]);
   const live = api.isConfigured();
   const allowed = can(role, WorkspacePermissions.PREFLIGHT_RUN);
@@ -23,7 +31,7 @@ export function DevelopersPage({ workspaceId, role }: { workspaceId: string; rol
   const [providers, setProviders] = useState<Loaded<ApiProvider>>(
     live ? { status: "loading" } : { status: "ready", items: [] },
   );
-  const [agentId, setAgentId] = useState("");
+  const [agentId, setAgentId] = useState(initialAgentId);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
