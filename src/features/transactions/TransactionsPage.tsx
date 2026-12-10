@@ -16,7 +16,9 @@ import {
   Term,
 } from "@/components/ui";
 import { useApprovals } from "@/features/approvals/approvalsStore";
-import { useF17DemoView } from "./demoViewPreference";
+import { forgetLegacyDemoModes } from "@/features/dashboard/legacyDemoMode";
+import { TestPaymentLink } from "@/features/dashboard/TestPaymentLink";
+import type { SessionRole } from "@/lib/auth/types";
 import { ApiClient } from "@/lib/api/client";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
 import type { Decision } from "@/lib/domain/decision";
@@ -38,16 +40,21 @@ export function TransactionsPage({
   initialOpenId,
   initialQuery,
   workspaceId = "ws_demo",
+  role = "owner",
 }: {
   initialOpenId?: string;
   initialQuery?: string;
   workspaceId?: string;
+  role?: SessionRole;
 }) {
   const approvals = useApprovals();
   const api = useMemo(() => new ApiClient({ workspaceId }), [workspaceId]);
   const configured = api.isConfigured();
-  const { demo, ready: modeReady, chooseDemo } = useF17DemoView(configured);
-  const live = configured && !demo;
+  // Sample data only when no API is configured. A live workspace always shows its real records.
+  const live = configured;
+  useEffect(() => {
+    forgetLegacyDemoModes(workspaceId);
+  }, [workspaceId]);
 
   const [rows, setRows] = useState<Transaction[]>(configured ? [] : [...INITIAL_TRANSACTIONS]);
   const [loading, setLoading] = useState(configured);
@@ -84,16 +91,7 @@ export function TransactionsPage({
     setActivePreset(null);
   };
 
-  const changeMode = (nextDemo: boolean) => {
-    chooseDemo(nextDemo);
-    setRows(nextDemo ? [...INITIAL_TRANSACTIONS] : []);
-    setLoadFailure(null);
-    setLoading(!nextDemo);
-    setOpenId(null);
-  };
-
   useEffect(() => {
-    if (!modeReady) return;
     let cancelled = false;
     if (!live) {
       queueMicrotask(() => {
@@ -144,7 +142,7 @@ export function TransactionsPage({
     return () => {
       cancelled = true;
     };
-  }, [api, live, modeReady, reloadKey, initialOpenId]);
+  }, [api, live, reloadKey, initialOpenId]);
 
   // Give focus back to the row that opened the drawer once it has closed.
   useEffect(() => {
@@ -176,7 +174,7 @@ export function TransactionsPage({
   const filtered = filter !== "ALL" || query.trim() !== "" || outcome !== "ALL";
   const hasUnknownSettlement = visible.some((tx) => getJourneyStage(tx) === "UNKNOWN_SETTLEMENT");
   const linkMissing =
-    modeReady && Boolean(initialOpenId) &&
+    Boolean(initialOpenId) &&
     !loading &&
     !loadFailure &&
     !transactions.some((t) => t.id === initialOpenId);
@@ -198,14 +196,6 @@ export function TransactionsPage({
           </StatusBadge>
         }
       />
-
-      {configured && modeReady ? (
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={() => changeMode(live)}>
-            {live ? "Try demo payments (no backend)" : "Return to live payments"}
-          </Button>
-        </div>
-      ) : null}
 
       {loadFailure ? (
         <Notice tone={loadFailure.tone}>
@@ -343,7 +333,7 @@ export function TransactionsPage({
           description={
             transactions.length === 0
               ? live
-                ? "Settle an ALLOW (or approved REVIEW) from the policy simulator to create the first ledger row."
+                ? "Every payment an agent asks for is recorded here with its decision (allowed, held for review or blocked) and whether it settled."
                 : "When an agent asks to pay, the request and its decision are recorded here."
               : "Nothing matches this decision and search. Clear them to see every payment."
           }
@@ -360,6 +350,8 @@ export function TransactionsPage({
               >
                 Clear filters
               </Button>
+            ) : live ? (
+              <TestPaymentLink role={role} />
             ) : undefined
           }
         />

@@ -49,6 +49,8 @@ export type ApiErrorBody = Schemas["ApiErrorResponseDto"];
 /** Slice C membership APIs (generated from the backend OpenAPI). */
 export type ApiWorkspaceSummary = Schemas["WorkspaceSummaryDto"];
 
+export type ApiWorkspaceQuota = Schemas["WorkspaceQuotaDto"];
+
 export type ApiMembership = Schemas["MembershipResponseDto"];
 
 export type ApiWorkspaceRole = ApiMembership["role"];

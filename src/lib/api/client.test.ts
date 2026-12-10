@@ -166,3 +166,28 @@ test("getDecisionCounts asks the backend for one UTC day", async () => {
     { url: "http://api.test/v1/preflight/decision-counts?day=2026-11-30", method: "GET", body: undefined },
   ]);
 });
+
+test("getWorkspaceQuota reads the caller's owned count and limit", async () => {
+  const calls = captureFetch({ owned: 2, limit: 10 });
+  const quota = await new ApiClient({ baseUrl: "http://api.test" }).getWorkspaceQuota();
+  assert.deepEqual(quota, { owned: 2, limit: 10 });
+  assert.deepEqual(calls, [{ url: "http://api.test/v1/workspaces/quota", method: "GET", body: undefined }]);
+});
+
+test("a refusal at the workspace limit keeps its code for the console to recognise", async () => {
+  captureFetch(
+    {
+      error: {
+        code: "WORKSPACE_LIMIT_REACHED",
+        message: "You own 10 workspaces, the most allowed. Contact support to raise the limit.",
+        correlationId: "cor_1",
+      },
+    },
+    409,
+  );
+  await assert.rejects(
+    new ApiClient({ baseUrl: "http://api.test" }).createWorkspace({ name: "Eleventh" }),
+    (error: unknown) =>
+      error instanceof ApiClientError && error.code === "WORKSPACE_LIMIT_REACHED" && error.status === 409,
+  );
+});

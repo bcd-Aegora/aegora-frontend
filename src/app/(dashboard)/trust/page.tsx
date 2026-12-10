@@ -6,5 +6,5 @@ export const metadata: Metadata = { title: "Audit — Aegora" };
 
 export default async function Page() {
   const session = await getSession();
-  return <TrustPage workspaceId={session?.workspaceId ?? "ws_demo"} />;
+  return <TrustPage workspaceId={session?.workspaceId ?? "ws_demo"} role={session?.role ?? "owner"} />;
 }

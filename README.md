@@ -17,8 +17,12 @@ cp .env.example .env.local
 # NEXT_PUBLIC_API_BASE_URL=http://localhost:4000
 # Leave SESSION_SECRET blank locally. Production needs a private value of at least 32 characters.
 npm install
-npm run dev
+npm run dev:stack   # backend (Docker Postgres/Redis, migrations, API) + console, together
 ```
+
+`npm run dev:stack` expects `aegora-backend` checked out next to this repo (or set `AEGORA_BACKEND_DIR`). It starts Postgres and Redis, applies migrations, then starts the API, or reuses one already answering on `AEGORA_API_BASE_URL` (default `http://localhost:4000`). Once `/health/ready` passes, it starts `next dev`. If any step fails, everything stops and the reason is printed. Ctrl+C stops both servers. Use plain `npm run dev` when the API is already running elsewhere.
+
+If the console says "The API is not configured", `.env.local` is missing `NEXT_PUBLIC_API_BASE_URL` or `AEGORA_API_BASE_URL`, so the console has no API to call.
 
 Leave `OIDC_*` unset for demo mode. The proxy then sends `Bearer dev:<session user id>`. It does not send a shared `AEGORA_API_TOKEN`. With the backend running (`JWT_ISSUER` empty and `POST /v1/dev/bootstrap` done):
 - `/agents` — create/pause/resume/revoke

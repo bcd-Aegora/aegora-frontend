@@ -15,6 +15,7 @@ import type {
   ApiServiceHistoryEvent,
   ApiTransaction,
   ApiWorkspaceRole,
+  ApiWorkspaceQuota,
   ApiWorkspaceSummary,
   ApprovalStatus,
 } from "./types";
@@ -93,6 +94,11 @@ export class ApiClient {
     return this.request("GET", "/v1/workspaces");
   }
 
+  /** Workspaces the caller owns and the most they may own. Needs no workspace header. */
+  async getWorkspaceQuota(): Promise<ApiWorkspaceQuota> {
+    return this.request("GET", "/v1/workspaces/quota");
+  }
+
   async createWorkspace(input: { name: string }): Promise<ApiWorkspaceSummary> {
     return this.request("POST", "/v1/workspaces", input);
   }
@@ -101,9 +107,9 @@ export class ApiClient {
     return this.request("GET", `/v1/workspaces/${encodeURIComponent(this.workspaceId)}/members`);
   }
 
+  /** Invite by email. The API binds the person's verified subject when they first sign in. */
   async addMember(input: {
-    email?: string;
-    userSubject?: string;
+    email: string;
     role: ApiWorkspaceRole;
   }): Promise<ApiMembership> {
     return this.request(
