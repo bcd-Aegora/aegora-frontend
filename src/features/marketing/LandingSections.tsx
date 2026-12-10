@@ -101,7 +101,7 @@ export function FinalCta() {
     <div className="finale-signature" aria-hidden="true">aegora</div>
     <div className="finale-content"><h2 id="cta-title">Let agents ask.<br /><span>Keep the final say.</span></h2>
     <p>Build the boundaries. Follow a request. See the reason behind every decision.</p>
-    <div className="finale-actions"><Link href="/preflight" className="primary">Explore the guided demo <Arrow /></Link><Link href="/signup" className="finale-secondary">Create workspace <Arrow /></Link></div>
-    <small>Simulated workspace � No wallet required � No funds move</small></div>
+    <div className="finale-actions"><Link href="/developers" className="primary">Explore the console <Arrow /></Link><Link href="/signup" className="finale-secondary">Create workspace <Arrow /></Link></div>
+    <small>Test network � No wallet required � No real funds</small></div>
   </section>;
 }

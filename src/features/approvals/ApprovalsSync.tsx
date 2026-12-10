@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useDataRevision } from "@/lib/state/dataRevision";
 import { ApiClient } from "@/lib/api/client";
 import { loadApprovals } from "./loadApprovals";
 import { replaceApprovals, resetApprovals, setApprovalsFailed } from "./approvalsStore";
@@ -8,13 +9,19 @@ import { replaceApprovals, resetApprovals, setApprovalsFailed } from "./approval
 /**
  * Loads the workspace approval queue once per console session so Overview,
  * the nav badge, and Approvals agree without visiting the Approvals page first.
+ * A change made on any page re-reads it, so one decision updates every count at once.
  */
 export function ApprovalsSync({ workspaceId }: { workspaceId: string }) {
+  const dataRevision = useDataRevision();
+
+  useEffect(() => {
+    resetApprovals();
+  }, [workspaceId]);
+
   useEffect(() => {
     const api = new ApiClient({ workspaceId });
     if (!api.isConfigured()) return;
     let cancelled = false;
-    resetApprovals();
     (async () => {
       try {
         await api.bootstrapDemo();
@@ -28,7 +35,7 @@ export function ApprovalsSync({ workspaceId }: { workspaceId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [workspaceId]);
+  }, [workspaceId, dataRevision]);
 
   return null;
 }

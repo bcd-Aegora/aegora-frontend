@@ -8,14 +8,8 @@ import { applyDraft, ruleFacts, validate, type Draft, type DraftErrors } from ".
 import { canDrawScale, carriedFacts, hasLimitChange, limitRows, LIMITS } from "./policyReview";
 import type { AgentPolicy } from "./types";
 
-const HELP: Record<keyof Draft, string> = {
-  dailyBudget: "The most this agent can spend in a day.",
-  perTxMax: "The largest single payment.",
-  approvalThreshold: "Payments over this go to a person.",
-};
-
 /** Rules a new version keeps (or, for the first one, gets) that this form does not edit. */
-const UNEDITED = new Set(["providerRule", "categories", "velocityLimit", "expiresAt"]);
+const UNEDITED = new Set(["providerRule", "categories", "expiresAt"]);
 
 const STEPS = ["Limits", "Review"] as const;
 
@@ -123,18 +117,20 @@ export function PublishPolicyForm({
             Amounts are in {rules.asset} on {rules.network}. Nothing is published until you confirm.
           </p>
         </div>
-        {LIMITS.map(({ key, label }) => (
+        {LIMITS.map((limit) => (
           <Field
-            key={key}
-            label={label}
-            hint={`${HELP[key]} ${isFirst ? "Starts at a suggested value." : `Currently ${rules[key]} ${rules.asset}.`}`}
-            inputMode="decimal"
+            key={limit.key}
+            label={limit.label}
+            hint={`${limit.hint} ${
+              isFirst ? "Starts at a suggested value." : `Currently ${limit.format(limit.current(rules), rules)}.`
+            }`}
+            inputMode={limit.inputMode}
             autoComplete="off"
-            className="pr-16 tabular-nums"
-            trailing={<span className="pr-2 text-sm font-semibold text-brand-muted">{rules.asset}</span>}
-            value={draft[key]}
-            error={errors[key]}
-            onChange={(e) => onDraftChange({ ...draft, [key]: e.target.value })}
+            className={limit.fieldClassName}
+            trailing={<span className="pr-2 text-sm font-semibold text-brand-muted">{limit.unit(rules)}</span>}
+            value={draft[limit.key]}
+            error={errors[limit.key]}
+            onChange={(e) => onDraftChange({ ...draft, [limit.key]: e.target.value })}
           />
         ))}
         {showPreview && preview ? (

@@ -1,6 +1,7 @@
 import type { ApiAgent, ApiPolicy, ApiPolicyRules } from "@/lib/api/types";
 import { baseUnitsToDisplay, displayToBaseUnits } from "@/lib/money";
 import { networkId, networkLabel } from "@/lib/networks";
+import { parseVelocity } from "./velocity";
 import type { AgentPolicy, PolicyRules, PolicyVersion } from "./types";
 
 /** Sensible first-policy defaults for Base Sepolia USDC demos (display amounts). */
@@ -8,6 +9,7 @@ export const DEFAULT_DISPLAY_LIMITS = {
   dailyBudget: "25.00",
   perTxMax: "20.00",
   approvalThreshold: "2.00",
+  velocity: 10,
 } as const;
 
 export function defaultApiRules(): ApiPolicyRules {
@@ -23,7 +25,7 @@ export function defaultApiRules(): ApiPolicyRules {
     providerAllowlist: [],
     providerDenylist: [],
     allowedCategories: ["Data", "Search", "Reports"],
-    velocityLimitPerHour: 10,
+    velocityLimitPerHour: DEFAULT_DISPLAY_LIMITS.velocity,
     activeFrom: null,
     expiresAt: null,
   };
@@ -49,10 +51,7 @@ export function apiRulesToDisplay(rules: ApiPolicyRules): PolicyRules {
       rules.allowedCategories.length > 0
         ? rules.allowedCategories.join(", ")
         : "Any",
-    velocityLimit:
-      rules.velocityLimitPerHour != null
-        ? `${rules.velocityLimitPerHour} requests per hour`
-        : "No velocity limit",
+    velocityLimitPerHour: rules.velocityLimitPerHour ?? null,
     expiresAt: rules.expiresAt ?? "",
   };
 }
@@ -63,6 +62,7 @@ export function mergeDisplayIntoApiRules(
     dailyBudget: string;
     perTxMax: string;
     approvalThreshold: string;
+    velocity: string;
   },
 ): ApiPolicyRules {
   return {
@@ -72,6 +72,7 @@ export function mergeDisplayIntoApiRules(
     approvalThresholdBaseUnits: displayToBaseUnits(
       draft.approvalThreshold.trim(),
     ),
+    velocityLimitPerHour: parseVelocity(draft.velocity),
     allowedNetworks: previous.allowedNetworks.map(networkId),
   };
 }
@@ -139,6 +140,7 @@ export function displayRulesToApiRules(rules: PolicyRules): ApiPolicyRules {
     approvalThresholdBaseUnits: displayToBaseUnits(rules.approvalThreshold),
     allowedAssets: [rules.asset || "USDC"],
     allowedNetworks: [networkId(rules.network || "eip155:84532")],
+    velocityLimitPerHour: rules.velocityLimitPerHour,
     allowedCategories:
       rules.categories && rules.categories !== "Any"
         ? rules.categories.split(",").map((part) => part.trim()).filter(Boolean)

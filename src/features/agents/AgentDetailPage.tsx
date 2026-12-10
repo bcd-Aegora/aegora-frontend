@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/HardLink";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, ButtonLink, Card, EmptyState, Facts, Notice, SectionHeading, StatePanel, StatusBadge } from "@/components/ui";
 import { PageSkeleton } from "@/components/ui/Skeleton";

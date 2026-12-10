@@ -17,6 +17,25 @@ export function spentFor(
   return settledToday(spend.transactions, { agentId: agent.id, agentName: agent.name, asset, day: spend.day });
 }
 
+/** Share of the budget a settled amount has used, 0..100. Display only. */
+export function usedPercent(spent: number, limit: number): number {
+  return limit > 0 ? Math.round(Math.min(spent / limit, 1) * 100) : 0;
+}
+
+/** The meter label every agent budget panel uses. */
+export const SPEND_METER_LABEL = "Used today against the daily budget";
+
+/** The two figures every agent surface states: the day's budget and what is used of it. */
+export function budgetFigures(
+  rules: { dailyBudget: string; asset: string },
+  spent: number,
+): readonly { label: string; value: string }[] {
+  return [
+    { label: "Daily budget", value: `${rules.dailyBudget} ${rules.asset}` },
+    { label: "Used today", value: `${spent.toFixed(2)} ${rules.asset}` },
+  ];
+}
+
 /**
  * What this agent has settled on one UTC day, in one asset. For display only: the backend also counts
  * money held for requests still in flight, and it alone decides what is left of a budget.

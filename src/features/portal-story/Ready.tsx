@@ -131,7 +131,7 @@ export function Ready({ mood, onMood, active, continuumHref }: ReadyProps) {
         </p>
 
         <div className={styles.actions}>
-          <Link href="/preflight" className={styles.primary} data-ready="button">
+          <Link href="/developers" className={styles.primary} data-ready="button">
             Try a decision
           </Link>
           <a href={continuumHref ?? "#story"} className={styles.more} data-ready="button">

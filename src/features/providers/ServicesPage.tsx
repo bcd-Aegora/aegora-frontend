@@ -182,30 +182,33 @@ export function ServicesPage({
     setServices(mapCatalogToServices(providerRows, rows));
   };
 
-  const createProvider = async (draft: RegisterProviderDraft) => {
+  const createProvider = async (
+    draft: RegisterProviderDraft,
+  ): Promise<{ id: string } | void> => {
     if (!canWrite) return;
     if (!live) {
-      setDemoProviders((current) => [
-        ...current,
-        { id: `demo_${crypto.randomUUID()}`, name: draft.name, verified: draft.verified },
-      ]);
-      setRegistering(false);
+      const provider = {
+        id: `demo_${crypto.randomUUID()}`,
+        name: draft.name,
+        verified: draft.verified,
+      };
+      setDemoProviders((current) => [...current, provider]);
       setFeedback({
         tone: "success",
         text: `${draft.name} registered for this demo only. No backend record was created.`,
       });
-      return;
+      return { id: provider.id };
     }
     setRegisterBusy(true);
     setRegisterError(null);
     try {
-      await api.createProvider(draft);
-      await refreshCatalog();
-      setRegistering(false);
+      const created = await api.createProvider(draft);
+      // The panel refreshes the catalog when it opens the service tab, which is where this returns.
       setFeedback({
         tone: "success",
         text: `${draft.name} registered${draft.verified ? " as self-declared verified" : ""}. Add a service before agents can pay it.`,
       });
+      return { id: created.id };
     } catch (error) {
       const failure = describeApiError(error, { mode: "saving", subject: "provider" });
       setRegisterErrorTone(failure.tone);
@@ -453,6 +456,7 @@ export function ServicesPage({
             onDismissError={() => setRegisterError(null)}
             onCreateProvider={createProvider}
             onCreateService={createService}
+            onServiceTabOpened={live ? refreshCatalog : undefined}
             onCancel={() => {
               setRegistering(false);
               setRegisterError(null);

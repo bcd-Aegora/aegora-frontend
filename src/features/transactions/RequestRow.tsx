@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/HardLink";
 import { Card, DecisionBadge, DecisionLine, StatusBadge } from "@/components/ui";
 import type { Decision } from "@/lib/domain/decision";
 import { formatAmount, formatUtc } from "@/lib/format";

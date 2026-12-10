@@ -13,6 +13,7 @@ describe("mapApiPolicy", () => {
       dailyBudget: "10.5",
       perTxMax: "3",
       approvalThreshold: "1.25",
+      velocity: "10",
     });
     assert.equal(merged.dailyBudgetBaseUnits, "10500000");
     assert.equal(merged.perTransactionMaxBaseUnits, "3000000");

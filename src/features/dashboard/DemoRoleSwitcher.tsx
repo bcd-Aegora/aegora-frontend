@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { MenuSelect } from "@/components/ui/MenuSelect";
 import { DEMO_ROLE_PROFILES, SESSION_ROLES } from "@/lib/auth/demo";
@@ -41,7 +40,6 @@ const OPTIONS = SESSION_ROLES.map((value) => ({
  * server action with an empty body, so the role never changed.
  */
 export function DemoRoleSwitcher({ role, email }: Props) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
 
   return (
@@ -62,7 +60,7 @@ export function DemoRoleSwitcher({ role, email }: Props) {
         formData.set("role", next);
         startTransition(async () => {
           await switchDemoRoleAction(formData);
-          router.refresh();
+          window.location.reload();
         });
       }}
     />

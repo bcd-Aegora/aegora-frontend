@@ -191,3 +191,25 @@ test("a refusal at the workspace limit keeps its code for the console to recogni
       error instanceof ApiClientError && error.code === "WORKSPACE_LIMIT_REACHED" && error.status === 409,
   );
 });
+
+test("a status change carries the status the caller displayed", async () => {
+  const calls = captureFetch({ id: "ag_1", status: "PAUSED" });
+  await new ApiClient({ baseUrl: "http://api.test" }).pauseAgent("ag_1", "ACTIVE");
+
+  assert.deepEqual(calls, [
+    {
+      url: "http://api.test/v1/agents/ag_1/pause",
+      method: "POST",
+      body: { expectedStatus: "ACTIVE" },
+    },
+  ]);
+});
+
+test("a status change without a displayed status sends no body", async () => {
+  const calls = captureFetch({ id: "ag_1", status: "ACTIVE" });
+  await new ApiClient({ baseUrl: "http://api.test" }).resumeAgent("ag_1");
+
+  assert.deepEqual(calls, [
+    { url: "http://api.test/v1/agents/ag_1/resume", method: "POST", body: undefined },
+  ]);
+});

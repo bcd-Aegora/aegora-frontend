@@ -19,7 +19,7 @@ const sampleRules: PolicyRules = {
   network: "Base Sepolia",
   providerRule: "Any provider (no allow/deny list)",
   categories: "Data, Search",
-  velocityLimit: "10 requests per hour",
+  velocityLimitPerHour: 10,
   expiresAt: "",
 };
 
