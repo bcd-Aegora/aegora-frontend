@@ -123,12 +123,6 @@ export async function signUpAction(formData: FormData): Promise<{ error: string 
   redirect(next);
 }
 
-export async function signOutAction(): Promise<void> {
-  // Always go through /auth/logout so OIDC mode can clear the IdP SSO session too.
-  // Local-only clears left Auth0 logged in, so Continue silently signed the visitor back in.
-  redirect("/auth/logout");
-}
-
 /** Local Matrix A demo: switch console role + matching backend subject. */
 export async function switchDemoRoleAction(formData: FormData): Promise<void> {
   try {

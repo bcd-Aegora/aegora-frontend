@@ -14,10 +14,12 @@ async function logout(request: Request): Promise<NextResponse> {
 
   const oidc = readOidcEnv();
   const postLogout = new URL("/login?signedOut=1", request.url).toString();
+  // 303 so the browser follows with GET: sign-out forms POST here (see lib/auth/sign-out.ts),
+  // and the IdP end-session endpoint expects a top-level GET navigation, not a replayed POST.
   if (oidc.endSessionUrl) {
-    return NextResponse.redirect(idpLogoutRedirect(oidc.endSessionUrl, oidc.clientId, postLogout));
+    return NextResponse.redirect(idpLogoutRedirect(oidc.endSessionUrl, oidc.clientId, postLogout), 303);
   }
-  return NextResponse.redirect(new URL("/login?signedOut=1", request.url));
+  return NextResponse.redirect(postLogout, 303);
 }
 
 export async function GET(request: Request) {

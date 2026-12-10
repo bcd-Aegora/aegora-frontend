@@ -11,7 +11,7 @@ import { BrandWordmark } from "@/components/brand/BrandWordmark";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Button } from "@/components/ui/Button";
 import { ApiClient } from "@/lib/api/client";
-import { signOutAction } from "@/lib/auth/actions";
+import { SIGN_OUT_PATH } from "@/lib/auth/sign-out";
 import {
   ROLE_THEME,
   displayNameFromEmail,
@@ -214,7 +214,7 @@ export function ConsoleShell({ session, workspaces, children }: Props) {
               </p>
             </div>
 
-            <form action={signOutAction} className="console-rail-signout-form">
+            <form method="post" action={SIGN_OUT_PATH} className="console-rail-signout-form">
               <button
                 type="submit"
                 className="console-rail-signout"
@@ -270,7 +270,7 @@ export function ConsoleShell({ session, workspaces, children }: Props) {
                   Base Sepolia
                 </span>
                 {/* Rail is md+ only; keep Sign out reachable on phones. */}
-                <form action={signOutAction} className="md:hidden">
+                <form method="post" action={SIGN_OUT_PATH} className="md:hidden">
                   <Button
                     variant="secondary"
                     type="submit"
