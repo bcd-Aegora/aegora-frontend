@@ -16,6 +16,7 @@ import {
   SESSION_CONFIG_ERROR,
   AUTH_MODE_ERROR,
   SessionSecretError,
+  resolveSessionSecret,
 } from "./session";
 import type { Session, SessionRole } from "./types";
 import { validateSignIn, validateSignUp } from "./validation";
@@ -144,20 +145,21 @@ export async function switchDemoRoleAction(formData: FormData): Promise<void> {
     throw new Error("Unknown demo role.");
   }
 
+  // Checked first: without a usable secret every cookie reads as signed out, with no explanation.
+  try {
+    resolveSessionSecret();
+  } catch (cause) {
+    if (cause instanceof SessionSecretError) redirect("/login?error=session");
+    throw cause;
+  }
+
   const store = await cookies();
   const current = await decodeSession(store.get(SESSION_COOKIE)?.value);
   if (!current) {
     redirect("/login");
   }
 
-  try {
-    await writeSession(demoSession(roleRaw, current.workspaceName, current.workspaceId));
-  } catch (cause) {
-    if (cause instanceof SessionSecretError) {
-      redirect("/login?error=session");
-    }
-    throw cause;
-  }
+  await writeSession(demoSession(roleRaw, current.workspaceName, current.workspaceId));
   revalidatePath("/", "layout");
   revalidatePath("/overview", "layout");
 }
