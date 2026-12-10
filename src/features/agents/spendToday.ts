@@ -22,8 +22,16 @@ export function usedPercent(spent: number, limit: number): number {
   return limit > 0 ? Math.round(Math.min(spent / limit, 1) * 100) : 0;
 }
 
-/** The meter label every agent budget panel uses. */
-export const SPEND_METER_LABEL = "Used today against the daily budget";
+/** The meter label every agent budget panel uses for the money already spent. */
+export const SPEND_METER_LABEL = "Approval budget used against the full approval budget";
+
+/** The meter label for money still waiting for a decision. */
+export const AWAITING_METER_LABEL = "Awaiting a decision";
+
+/** A meter's own text: what is used, of what, and the share. */
+export function meterText(used: number, limit: number, asset: string): string {
+  return `${used.toFixed(2)} of ${limit} ${asset} \u00b7 ${usedPercent(used, limit)}%`;
+}
 
 /** The two figures every agent surface states: the day's budget and what is used of it. */
 export function budgetFigures(
@@ -32,7 +40,7 @@ export function budgetFigures(
 ): readonly { label: string; value: string }[] {
   return [
     { label: "Daily budget", value: `${rules.dailyBudget} ${rules.asset}` },
-    { label: "Used today", value: `${spent.toFixed(2)} ${rules.asset}` },
+    { label: "Approval Budget Used", value: `${spent.toFixed(2)} ${rules.asset}` },
   ];
 }
 

@@ -29,7 +29,7 @@ describe("summaryFor", () => {
     const summary = summaryFor({
       ...base,
       agents: [agent("a"), agent("b")],
-      waiting: { kind: "ready", byAgent: new Map([["a", 2]]) },
+      waiting: { kind: "ready", byAgent: new Map([["a", 2]]), amountByAgent: new Map() },
     });
     assert.equal(summary?.detail, "2 payments waiting.");
   });

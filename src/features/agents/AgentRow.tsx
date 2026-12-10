@@ -14,6 +14,7 @@ import {
   type AgentItemProps,
 } from "./agentItem";
 import { emblemVariant, limitMessage, lookFor } from "./agentLook";
+import { awaitingFor } from "./pendingApprovals";
 import { spentFor } from "./spendToday";
 
 /** Desktop columns; below lg the row stacks. */
@@ -21,7 +22,7 @@ export const AGENT_GRID =
   "lg:grid lg:grid-cols-[minmax(0,2.6fr)_minmax(5.5rem,0.6fr)_minmax(0,2fr)_minmax(6rem,0.7fr)_8.5rem] lg:items-center lg:gap-4";
 
 /** Today's settled figure under the limits, with the same warning the card gives. */
-function Settled({ agent, spend, onRetrySpend, asset, limit }: AgentItemProps & { asset: string; limit: string }) {
+function Settled({ agent, spend, pending, onRetrySpend, asset, limit }: AgentItemProps & { asset: string; limit: string }) {
   if (!spend) return null;
   if (spend.kind === "loading") return <p className="text-xs text-brand-muted">Loading today&apos;s payments…</p>;
   if (spend.kind === "failed") {
@@ -40,12 +41,18 @@ function Settled({ agent, spend, onRetrySpend, asset, limit }: AgentItemProps & 
     );
   }
   const spent = spentFor(spend, agent, asset) ?? 0;
+  const awaiting = awaitingFor(pending, agent.id, asset);
   const near = limitMessage(spent, toNumber(limit));
   return (
     <p className="text-xs tabular-nums">
       <span className="text-brand-muted">
-        Used today {spent.toFixed(2)} {asset}
+        Approval Budget Used {spent.toFixed(2)} {asset}
       </span>
+      {awaiting === null ? null : (
+        <span className="block text-brand-muted">
+          Awaiting a decision {awaiting.toFixed(2)} {asset}
+        </span>
+      )}
       {near ? <span className="block font-semibold text-warn-ink">{near}</span> : null}
     </p>
   );

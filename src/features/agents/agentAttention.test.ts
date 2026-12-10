@@ -57,7 +57,7 @@ describe("attentionReasonFor", () => {
       attentionReasonFor(a, {
         frozen: new Set(["a"]),
         rules: { a: { kind: "none" } },
-        waiting: { kind: "ready", byAgent: new Map([["a", 2]]) },
+        waiting: { kind: "ready", byAgent: new Map([["a", 2]]), amountByAgent: new Map() },
       }),
       "frozen",
     );
@@ -68,7 +68,7 @@ describe("attentionReasonFor", () => {
     assert.equal(
       attentionReasonFor(agent("a"), {
         ...empty,
-        waiting: { kind: "ready", byAgent: new Map([["a", 1]]) },
+        waiting: { kind: "ready", byAgent: new Map([["a", 1]]), amountByAgent: new Map() },
       }),
       "waiting",
     );
