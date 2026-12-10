@@ -21,7 +21,7 @@ function Mark({ state, number }: { state: SetupStep["state"]; number: number }) 
         state === "done"
           ? "bg-ok-soft text-ok-ink"
           : state === "current"
-            ? "bg-brand-indigo text-white"
+            ? "bg-brand-fill text-brand-on-fill"
             : "bg-brand-ice text-brand-muted"
       }`}
     >
@@ -77,8 +77,8 @@ export function AgentSetup({ steps, agentId, canWriteRules, canConnect }: Props)
             <p className="text-sm font-semibold text-ink">Ask an owner or admin to set its rules.</p>
           )
         ) : canConnect ? (
-          <ButtonLink href="/developers" variant="secondary">
-            See how to connect it
+          <ButtonLink href={`/developers?agent=${encodeURIComponent(agentId)}`}>
+            Connect agent and test request
           </ButtonLink>
         ) : null}
       </div>
