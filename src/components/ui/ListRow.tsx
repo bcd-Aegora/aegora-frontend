@@ -5,7 +5,7 @@
 export const ROW_SURFACE = "glass-thin rounded-2xl p-4 transition duration-200 md:py-3.5";
 
 /** Add when the whole row opens something: pointer cursor and a lift to white on hover (desktop only). */
-export const ROW_INTERACTIVE = "md:cursor-pointer md:hover:!bg-white md:hover:!shadow-[var(--shadow-raise-1)]";
+export const ROW_INTERACTIVE = "md:cursor-pointer md:hover:!bg-surface-hover md:hover:!shadow-[var(--shadow-raise-1)]";
 
 type HeaderProps = {
   /** The same column template the rows use, so headings line up. */
