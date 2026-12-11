@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { describeSettlement, explorerTxUrl } from "./describeSettlement";
+import { ApiClientError } from "@/lib/api/client";
+import { describeSettleError, describeSettlement, explorerTxUrl } from "./describeSettlement";
 
 const HASH = `0x${"ab".repeat(32)}`;
 
@@ -31,4 +32,20 @@ test("never suggests paying again when the outcome is unknown", () => {
   const view = describeSettlement({ status: "UNCERTAIN", failureDetail: null });
   assert.equal(view.tone, "warning");
   assert.match(view.detail, /Do not pay again/);
+});
+
+function refusal(status: number, code: string, message = "refused") {
+  return new ApiClientError(status, { code, message, correlationId: "ref-1" });
+}
+
+test("a pre-send refusal says no money moved and does not claim the record changed", () => {
+  const text = describeSettleError(refusal(409, "PAYMENT_PAYTO_UNRESOLVED", 'No payTo for "prov_1"'));
+  assert.match(text, /No payTo for "prov_1" \(PAYMENT_PAYTO_UNRESOLVED\)\. No money moved\. Reference ref-1\./);
+  assert.doesNotMatch(text, /record changed/);
+});
+
+test("any other conflict sends the user to Payments instead of promising nothing moved", () => {
+  const text = describeSettleError(refusal(409, "TRANSACTION_INVALID_TRANSITION"));
+  assert.match(text, /Check Payments before you try again/);
+  assert.doesNotMatch(text, /No money moved/);
 });
