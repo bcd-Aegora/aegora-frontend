@@ -226,6 +226,7 @@ export function usePolicyModalHost({
   const modal = policy ? (
     <PolicyModal
       key={policy.agentId}
+      workspaceId={workspaceId}
       policy={policy}
       state={state}
       canWrite={canWrite}

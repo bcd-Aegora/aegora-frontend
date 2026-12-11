@@ -56,6 +56,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/quota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Workspaces the caller owns and the most they may own */
+        get: operations["MembershipsController_workspaceQuota"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/members": {
         parameters: {
             query?: never;
@@ -66,7 +83,7 @@ export interface paths {
         /** List members of a workspace */
         get: operations["MembershipsController_listMembers"];
         put?: never;
-        /** Add a member by email and/or subject */
+        /** Invite a member by email */
         post: operations["MembershipsController_addMember"];
         delete?: never;
         options?: never;
@@ -208,6 +225,40 @@ export interface paths {
         get: operations["PoliciesController_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agents/{agentId}/policies/reconciliation-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview reconciliation of an agent policy with the Registry */
+        get: operations["PoliciesController_reconciliationPreview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agents/{agentId}/policies/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reconcile current policy spending limits without re-anchoring */
+        post: operations["PoliciesController_reconcile"];
         delete?: never;
         options?: never;
         head?: never;
@@ -480,8 +531,42 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Settle a payment request after ALLOW (or approved REVIEW). Stub adapter only in this cut. */
+        /** Authorize and settle an ALLOW or approved REVIEW payment through PaymentManager and SpendVault. */
         post: operations["PaymentsController_settle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/payments/approvals/{id}/signing-data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the exact EIP-712 payload for Workspace Approver signatures */
+        get: operations["PaymentsController_getApprovalSigningData"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/payments/approvals/{id}/signatures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit a verified Workspace Approver signature */
+        post: operations["PaymentsController_submitApprovalSignature"];
         delete?: never;
         options?: never;
         head?: never;
@@ -641,23 +726,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/workspaces/quota": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Workspaces the caller owns and the most they may own */
-        get: operations["MembershipsController_workspaceQuota"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -672,6 +740,12 @@ export interface components {
             /** @enum {string} */
             role: "OWNER" | "ADMIN" | "DEVELOPER" | "REVIEWER";
         };
+        WorkspaceQuotaDto: {
+            /** @description Workspaces the caller owns */
+            owned: number;
+            /** @description Most workspaces one person may own */
+            limit: number;
+        };
         MembershipResponseDto: {
             id: string;
             workspaceId: string;
@@ -682,17 +756,13 @@ export interface components {
             /** @enum {string} */
             status: "pending" | "active";
             createdAt: string;
-            /**
-             * @description Only on member creation when an email was supplied. `sent` means the provider accepted the invite email (not that it was delivered); otherwise share the invite message manually.
-             * @enum {string}
-             */
-            inviteEmail?: "sent" | "skipped" | "failed";
         };
         AddMemberDto: {
-            /** @example ada@example.com */
-            email?: string;
-            /** @example auth0|abc123 */
-            userSubject?: string;
+            /**
+             * Format: email
+             * @example ada@example.com
+             */
+            email: string;
             /**
              * @example DEVELOPER
              * @enum {string}
@@ -821,6 +891,56 @@ export interface components {
             expiresAt: string | null;
             createdBySubject: string;
             createdAt: string;
+        };
+        PolicyReconciliationPreviewDto: {
+            agentId: string;
+            policyId: string;
+            policyVersion: number;
+            policyHash: string;
+            chainId: number | null;
+            registryAddress: string | null;
+            asset: string | null;
+            expectedHardLimitBaseUnits: string;
+            expectedAutonomousLimitBaseUnits: string;
+            currentLimitsConfigured: boolean | null;
+            currentHardLimitBaseUnits: string | null;
+            currentAutonomousLimitBaseUnits: string | null;
+            anchorExists: boolean | null;
+            anchorVersion: string | null;
+            anchorPolicyHash: string | null;
+            anchorRevoked: boolean | null;
+            /** @enum {string} */
+            disposition: "READY" | "ALREADY_MATCHED" | "BLOCKED";
+            reason: string | null;
+        };
+        ReconcilePolicyDto: {
+            policyId: string;
+            policyVersion: number;
+            policyHash: string;
+            confirm: boolean;
+        };
+        PolicyReconciliationResponseDto: {
+            id: string;
+            agentId: string;
+            policyId: string;
+            policyVersion: number;
+            chainId: number | null;
+            registryAddress: string | null;
+            asset: string | null;
+            expectedHardLimitBaseUnits: string;
+            expectedAutonomousLimitBaseUnits: string;
+            currentLimitsConfigured: boolean | null;
+            currentHardLimitBaseUnits: string | null;
+            currentAutonomousLimitBaseUnits: string | null;
+            /** @enum {string} */
+            status: "PENDING" | "SUCCEEDED" | "FAILED" | "BLOCKED" | "UNCERTAIN";
+            limitsTxHash: string | null;
+            /** @enum {string} */
+            limitsTransactionStatus: "NOT_STARTED" | "NOT_REQUIRED" | "PENDING" | "CONFIRMED" | "FAILED" | "UNCERTAIN";
+            /** @enum {string} */
+            verificationStatus: "NOT_RUN" | "VERIFIED" | "FAILED";
+            verifiedAt: string | null;
+            errorDetails: string | null;
         };
         DecisionCountsResponseDto: {
             /** @description UTC day, YYYY-MM-DD */
@@ -1017,6 +1137,12 @@ export interface components {
             policyHash: string | null;
             approvalId: string | null;
         };
+        SubmitApprovalSignatureDto: {
+            /** @description Address of the connected Workspace Approver wallet */
+            signerAddress: string;
+            /** @description EIP-712 signature over the exact payment authorization */
+            signature: string;
+        };
         ReceiptResponseDto: {
             id: string;
             workspaceId: string;
@@ -1091,12 +1217,6 @@ export interface components {
         };
         ApiErrorResponseDto: {
             error: components["schemas"]["ApiErrorDetailDto"];
-        };
-        WorkspaceQuotaDto: {
-            /** @description Workspaces the caller owns */
-            owned: number;
-            /** @description Most workspaces one person may own */
-            limit: number;
         };
     };
     responses: never;
@@ -1183,6 +1303,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkspaceSummaryDto"];
+                };
+            };
+        };
+    };
+    MembershipsController_workspaceQuota: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceQuotaDto"];
                 };
             };
         };
@@ -1493,6 +1632,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PolicyResponseDto"];
+                };
+            };
+        };
+    };
+    PoliciesController_reconciliationPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyReconciliationPreviewDto"];
+                };
+            };
+        };
+    };
+    PoliciesController_reconcile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconcilePolicyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyReconciliationResponseDto"];
                 };
             };
         };
@@ -1894,6 +2079,48 @@ export interface operations {
             };
         };
     };
+    PaymentsController_getApprovalSigningData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentsController_submitApprovalSignature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitApprovalSignatureDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     PaymentsController_reconcile: {
         parameters: {
             query?: never;
@@ -2082,25 +2309,6 @@ export interface operations {
                         userSubject?: string;
                         role?: string;
                     };
-                };
-            };
-        };
-    };
-    MembershipsController_workspaceQuota: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkspaceQuotaDto"];
                 };
             };
         };

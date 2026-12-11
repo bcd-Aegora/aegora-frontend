@@ -8,6 +8,8 @@ import type {
   ApiMembership,
   ApiPaidService,
   ApiPolicy,
+  ApiPolicyReconciliationPreview,
+  ApiPolicyReconciliationResult,
   ApiPolicyRules,
   ApiPreflightResult,
   ApiProvider,
@@ -46,6 +48,22 @@ export type ApiClientOptions = {
   workspaceId?: string;
   /** Give up on a request after this long so a hung backend cannot leave a page loading forever. */
   timeoutMs?: number;
+};
+
+export type ApiApprovalSigningData = {
+  typedData: {
+    domain: {
+      name: string;
+      version: string;
+      chainId: number;
+      verifyingContract: string;
+    };
+    types: Record<string, Array<{ name: string; type: string }>>;
+    primaryType: string;
+    message: Record<string, string>;
+  };
+  threshold: number;
+  collected: string[];
 };
 
 const DEFAULT_TIMEOUT_MS = 15_000;
@@ -189,6 +207,26 @@ export class ApiClient {
     return this.request("GET", `/v1/policies/${id}`);
   }
 
+  async getPolicyReconciliationPreview(
+    agentId: string,
+  ): Promise<ApiPolicyReconciliationPreview> {
+    return this.request(
+      "GET",
+      `/v1/agents/${encodeURIComponent(agentId)}/policies/reconciliation-preview`,
+    );
+  }
+
+  async reconcilePolicyLimits(
+    agentId: string,
+    input: { policyId: string; policyVersion: number; policyHash: string },
+  ): Promise<ApiPolicyReconciliationResult> {
+    return this.request(
+      "POST",
+      `/v1/agents/${encodeURIComponent(agentId)}/policies/reconcile`,
+      { ...input, confirm: true },
+    );
+  }
+
   async preflight(input: {
     agentId: string;
     idempotencyKey: string;
@@ -217,6 +255,21 @@ export class ApiClient {
 
   async reject(id: string, note?: string): Promise<ApiApproval> {
     return this.request("POST", `/v1/approvals/${id}/reject`, { note });
+  }
+
+  async getApprovalSigningData(id: string): Promise<ApiApprovalSigningData> {
+    return this.request("GET", `/v1/payments/approvals/${encodeURIComponent(id)}/signing-data`);
+  }
+
+  async submitApprovalSignature(
+    id: string,
+    input: { signerAddress: string; signature: string },
+  ): Promise<{ collected: number; threshold: number }> {
+    return this.request(
+      "POST",
+      `/v1/payments/approvals/${encodeURIComponent(id)}/signatures`,
+      input,
+    );
   }
 
   async listProviders(): Promise<ApiProvider[]> {
