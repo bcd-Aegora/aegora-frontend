@@ -63,3 +63,12 @@ export type ApiWorkspaceRole = ApiMembership["role"];
  * (not delivered); anything else means the owner should share the message manually.
  */
 export type ApiInviteEmailOutcome = NonNullable<ApiMembership["inviteEmail"]>;
+
+/** On-chain approver registration of a linked wallet, derived from chain-sync jobs (ADR-0018 B5). */
+export type ApproverStatus = "none" | "pending" | "active" | "failed";
+
+/** The signed-in user's linked approval wallet (`/v1/me/wallet`). */
+export type ApiLinkedWallet = { address: string; approverStatus: ApproverStatus };
+
+/** A one-time sign-in message the wallet signs to prove it controls the address. */
+export type ApiWalletChallenge = { nonce: string; message: string; expiresAt: string };

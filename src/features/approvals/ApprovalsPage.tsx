@@ -27,6 +27,12 @@ import {
 } from "@/components/ui";
 import { ApiClient, ApiClientError } from "@/lib/api/client";
 import { can, WorkspacePermissions } from "@/lib/auth/permissions";
+import {
+  getEthereumProvider,
+  requestAccounts,
+  signTypedDataV4,
+  switchEthereumChain,
+} from "@/lib/wallet/eip1193";
 import type { SessionRole } from "@/lib/auth/types";
 import { formatAmount, toNumber } from "@/lib/format";
 import { ApprovalDetail, type PendingDecision } from "./ApprovalDetail";
@@ -274,10 +280,33 @@ export function ApprovalsPage({
 
     setSubmitting(true);
     try {
-      const updated =
-        decision === "APPROVED"
-          ? await api.approve(target.id, note.trim() || undefined)
-          : await api.reject(target.id, note.trim() || undefined);
+      let updated;
+      if (decision === "APPROVED") {
+        const provider = getEthereumProvider();
+        if (!provider) {
+          throw new Error(
+            "No browser wallet detected. Install MetaMask and link your wallet in Settings to sign approvals.",
+          );
+        }
+        const payload = await api.getApprovalSigningPayload(target.id);
+        const expiryIso = new Date(
+          Number(payload.message.expiresAt) * 1000,
+        ).toLocaleString();
+        setFeedback({
+          tone: "info",
+          text: `Confirm in MetaMask — Amount: ${formatAmount(target.amount, target.asset)} · Recipient: ${payload.message.payTo} · Agent: ${target.agentName} · Expires: ${expiryIso}`,
+        });
+        const [account] = await requestAccounts(provider);
+        await switchEthereumChain(provider, payload.domain.chainId);
+        const signature = await signTypedDataV4(provider, account, payload);
+        updated = await api.approve(
+          target.id,
+          note.trim() || undefined,
+          signature,
+        );
+      } else {
+        updated = await api.reject(target.id, note.trim() || undefined);
+      }
       // The decision response carries ids only, so keep the names already shown for this row.
       const mapped = {
         ...mapApiApproval(updated),
