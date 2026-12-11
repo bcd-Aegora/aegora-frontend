@@ -3,12 +3,13 @@
 import { useMemo, useRef, useState, useTransition, type FormEvent } from "react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
-import { MenuSelect } from "@/components/ui/MenuSelect";
 import { Notice } from "@/components/ui/Notice";
 import { ApiClient, ApiClientError } from "@/lib/api/client";
 import type { ApiInviteEmailOutcome } from "@/lib/api/types";
 import { inviteEmailNotice, inviteMessage } from "@/features/settings/inviteMessage";
+import { Check, CodeXml, Eye, Landmark, Users, type LucideIcon } from "lucide-react";
 import { SetupFrame } from "./SetupFrame";
+import { SetupHeroMark } from "./setupVisuals";
 import { ArrowRightIcon, CheckIcon, CopyIcon, SpinnerIcon } from "./setupIcons";
 import {
   checkSetupInviteEmail,
@@ -28,10 +29,17 @@ type Props = {
 
 type Added = PreviewMember & { inviteEmail?: ApiInviteEmailOutcome };
 
+const ROLE_ICON: Record<SetupInviteRole, LucideIcon> = {
+  ADMIN: Landmark,
+  DEVELOPER: CodeXml,
+  REVIEWER: Eye,
+};
+
 const ROLE_OPTIONS = SETUP_INVITE_ROLES.map((value) => ({
   value,
   label: setupRoleLabel(value),
   description: setupRoleSummary(value),
+  icon: ROLE_ICON[value],
 }));
 
 /**
@@ -131,6 +139,7 @@ export function SetupTeamStep({ email, workspaceId, workspaceName }: Props) {
       }
     >
       <header>
+        <SetupHeroMark icon={Users} />
         <h1 className="font-display text-[1.95rem] font-semibold leading-[1.05] tracking-[-0.025em] text-ink sm:text-[2.5rem]">
           Invite your team
         </h1>
@@ -160,22 +169,62 @@ export function SetupTeamStep({ email, workspaceId, workspaceName }: Props) {
           readOnly={pending}
         />
 
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <MenuSelect
-            label="Role"
-            heading="What can they do?"
-            shape="control"
-            value={role}
-            options={ROLE_OPTIONS}
-            onChange={setRole}
-            className="min-h-11"
-          />
+        <fieldset className="mt-5" disabled={pending}>
+          <legend className="text-sm font-semibold text-ink">What can they do?</legend>
+          <div className="mt-2 grid gap-2 sm:grid-cols-3">
+            {ROLE_OPTIONS.map((option) => {
+              const selected = option.value === role;
+              const Icon = option.icon;
+              return (
+                <label
+                  key={option.value}
+                  className={`relative flex cursor-pointer items-start gap-3 rounded-xl p-3 ring-1 transition-[box-shadow,background-color] duration-150 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-indigo/50 sm:flex-col sm:gap-2 ${
+                    selected
+                      ? "bg-surface ring-brand-indigo/45 shadow-[0_6px_18px_-10px_var(--brand-indigo)]"
+                      : "bg-surface/60 ring-ink/10 hover:bg-surface hover:ring-ink/20"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="role"
+                    value={option.value}
+                    checked={selected}
+                    onChange={() => setRole(option.value)}
+                    className="sr-only"
+                  />
+                  {selected ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-2.5 right-2.5 grid h-5 w-5 place-items-center rounded-full bg-brand-fill text-brand-on-fill"
+                    >
+                      <Check size={12} strokeWidth={3} />
+                    </span>
+                  ) : null}
+                  <span
+                    aria-hidden="true"
+                    className={`grid h-9 w-9 shrink-0 place-items-center rounded-[10px] transition-colors duration-150 ${
+                      selected ? "bg-brand-fill text-brand-on-fill" : "bg-brand-lilac-soft text-brand-indigo"
+                    }`}
+                  >
+                    <Icon size={17} strokeWidth={1.9} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-ink">{option.label}</span>
+                    <span className="block text-xs leading-snug text-brand-muted">{option.description}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        <div className="mt-4">
           <Button
             type="submit"
             variant={added.length > 0 ? "secondary" : "primary"}
             disabled={pending}
             aria-busy={pending || undefined}
-            className="min-h-11"
+            className="min-h-11 w-full sm:w-auto"
           >
             {pending ? (
               <>

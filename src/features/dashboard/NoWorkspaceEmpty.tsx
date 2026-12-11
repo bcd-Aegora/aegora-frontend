@@ -10,6 +10,8 @@ import { SetupFrame } from "@/features/onboarding/SetupFrame";
 import { WorkspacePreview } from "@/features/onboarding/WorkspacePreview";
 import { CreateWorkspaceForm, TEXT_LINK } from "@/features/onboarding/CreateWorkspaceForm";
 import { CheckIcon, CopyIcon, SpinnerIcon } from "@/features/onboarding/setupIcons";
+import { Building2, MailSearch, Users } from "lucide-react";
+import { SetupHeroMark } from "@/features/onboarding/setupVisuals";
 import { isInviteArrival } from "./workspaceNameSuggestion";
 
 type Props = {
@@ -83,6 +85,7 @@ export function NoWorkspaceEmpty({ email, emailClaim }: Props) {
     return (
       <SetupFrame email={email} roleLine="No workspace yet" workspaceName={showCreateInInviteMode ? name : ""}>
         <header>
+          <SetupHeroMark icon={MailSearch} />
           <h1 className="font-display text-[1.85rem] font-semibold leading-[1.08] tracking-[-0.025em] text-ink sm:text-[2.25rem]">
             No invite found for this account
           </h1>
@@ -174,6 +177,7 @@ export function NoWorkspaceEmpty({ email, emailClaim }: Props) {
       aside={<WorkspacePreview workspaceName={name} ownerEmail={email} members={[]} step={1} />}
     >
       <header>
+        <SetupHeroMark icon={Building2} />
         <h1 className="font-display text-[1.95rem] font-semibold leading-[1.05] tracking-[-0.025em] text-ink sm:text-[2.5rem]">
           Create your workspace
         </h1>
@@ -206,7 +210,8 @@ export function NoWorkspaceEmpty({ email, emailClaim }: Props) {
       <div className="mt-9">{workspaceForm}</div>
 
       <section aria-labelledby="invite-help-heading" className="mt-12 border-t border-ink/10 pt-6">
-        <h2 id="invite-help-heading" className="text-sm font-semibold text-ink">
+        <h2 id="invite-help-heading" className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <Users size={16} strokeWidth={2} aria-hidden="true" className="text-brand-indigo" />
           Joining a teammate&apos;s workspace?
         </h2>
         <p className="mt-1 max-w-[50ch] text-pretty text-sm leading-relaxed text-brand-muted">

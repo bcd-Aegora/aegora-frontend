@@ -1,3 +1,4 @@
+import { Bot, Building2, CircleCheck, ShieldCheck, UserPlus } from "lucide-react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { ApiWorkspaceRole } from "@/lib/api/types";
 import { displayNameFromEmail, initialsFromEmail } from "@/lib/auth/role-theme";
@@ -17,6 +18,12 @@ type Props = {
   step: 1 | 2;
 };
 
+const INSIDE = [
+  { label: "Agents", icon: Bot },
+  { label: "Rules", icon: ShieldCheck },
+  { label: "Approvals", icon: CircleCheck },
+] as const;
+
 /**
  * A small, honest render of the workspace being made: its name as the console will show it,
  * and the people in it. It fills in as the owner types and invites.
@@ -31,13 +38,13 @@ export function WorkspacePreview({ workspaceName, ownerEmail, members, step }: P
         <div className="flex items-center gap-3 border-b border-ink/[0.07] px-5 py-4">
           <span
             aria-hidden="true"
-            className={`grid h-9 w-9 shrink-0 place-items-center rounded-[10px] font-display text-base font-semibold transition-colors duration-200 ${
+            className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl font-display text-base font-semibold transition-colors duration-200 ${
               mark
                 ? "bg-[var(--brand-fill)] text-[var(--brand-on-fill)]"
-                : "border border-dashed border-ink/25 text-transparent"
+                : "bg-brand-lilac-soft text-brand-indigo/70"
             }`}
           >
-            {mark || "·"}
+            {mark || <Building2 size={18} strokeWidth={1.9} />}
           </span>
           <div className="min-w-0 flex-1">
             <p
@@ -52,6 +59,18 @@ export function WorkspacePreview({ workspaceName, ownerEmail, members, step }: P
             </p>
           </div>
         </div>
+
+        <ul className="grid grid-cols-3 gap-2 border-b border-ink/[0.07] px-5 py-3.5" aria-label="What this workspace holds">
+          {INSIDE.map(({ label, icon: Icon }) => (
+            <li
+              key={label}
+              className="flex flex-col items-center gap-1.5 rounded-xl bg-ink/[0.025] px-2 py-2.5 text-center text-[0.7rem] font-semibold text-brand-muted"
+            >
+              <Icon size={16} strokeWidth={1.9} aria-hidden="true" className="text-brand-indigo" />
+              {label}
+            </li>
+          ))}
+        </ul>
 
         <ul className="divide-y divide-ink/[0.06] px-5" aria-label="People in this workspace">
           <PersonRow email={ownerEmail} detail="You" role="Owner" />
@@ -77,11 +96,19 @@ export function WorkspacePreview({ workspaceName, ownerEmail, members, step }: P
 
         {members.length === 0 ? (
           <div className="px-5 pb-5">
-            <p className="rounded-xl border border-dashed border-ink/15 px-4 py-3 text-sm leading-relaxed text-brand-muted">
-              {step === 1
-                ? "Next you can invite the people who build agents, set rules or approve payments."
-                : "People you invite show up here."}
-            </p>
+            <div className="flex items-center gap-3 rounded-xl border border-dashed border-ink/15 px-4 py-3">
+              <span
+                aria-hidden="true"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-dashed border-brand-indigo/30 bg-brand-lilac-soft/60 text-brand-indigo"
+              >
+                <UserPlus size={15} strokeWidth={2} />
+              </span>
+              <p className="text-sm leading-relaxed text-brand-muted">
+                {step === 1
+                  ? "Next you can invite the people who build agents, set rules or approve payments."
+                  : "People you invite show up here."}
+              </p>
+            </div>
           </div>
         ) : (
           <div className="h-2" aria-hidden="true" />
