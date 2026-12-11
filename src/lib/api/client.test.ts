@@ -36,6 +36,27 @@ test("an unconfigured client refuses to call out", async () => {
   await assert.rejects(client.listAgents(), /NEXT_PUBLIC_API_BASE_URL/);
 });
 
+test("createApiKey sends the explicit scopes to the server", async () => {
+  const calls = captureFetch({
+    id: "key_1",
+    name: "Bot",
+    agentId: null,
+    scopes: ["preflight:run"],
+    keyPrefix: "agk_live_abc",
+    createdAt: "2026-12-11T00:00:00.000Z",
+    lastUsedAt: null,
+    revokedAt: null,
+    secretKey: "agk_live_abc",
+  });
+  const client = new ApiClient({ baseUrl: "http://api.test", workspaceId: "ws_1" });
+
+  await client.createApiKey({ name: "Bot", agentId: null, scopes: ["preflight:run"] });
+
+  assert.equal(calls[0]?.method, "POST");
+  assert.equal(calls[0]?.url, "http://api.test/v1/api-keys");
+  assert.deepEqual(calls[0]?.body, { name: "Bot", agentId: null, scopes: ["preflight:run"] });
+});
+
 function captureFetch(responseBody: unknown, status = 200) {
   const calls: { url: string; method: string; body: unknown }[] = [];
   globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
