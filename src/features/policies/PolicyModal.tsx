@@ -18,6 +18,7 @@ export type ModalFeedback = {
 export type DrawerFeedback = ModalFeedback;
 
 type Props = {
+  workspaceId?: string;
   policy: AgentPolicy;
   state: RowState | undefined;
   /** UX only; the backend still enforces policies:write. */
@@ -53,6 +54,7 @@ function useReveal(value: unknown) {
 
 /** One agent's rules in the shared console Modal. Mount it per agent (key by agentId) so local state never leaks. */
 export function PolicyModal({
+  workspaceId,
   policy,
   state,
   canWrite,
@@ -184,6 +186,7 @@ export function PolicyModal({
             form={
               editing ? (
                 <PublishPolicyForm
+                  workspaceId={workspaceId}
                   policy={policy}
                   basedOn={basedOn}
                   busy={busy}

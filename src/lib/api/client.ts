@@ -144,6 +144,13 @@ export class ApiClient {
     );
   }
 
+  async resendInvite(membershipId: string): Promise<ApiMembership> {
+    return this.request(
+      "POST",
+      `/v1/workspaces/${encodeURIComponent(this.workspaceId)}/members/${encodeURIComponent(membershipId)}/resend-invite`,
+    );
+  }
+
   async listAgents(): Promise<ApiAgent[]> {
     return this.request("GET", "/v1/agents");
   }
@@ -198,6 +205,88 @@ export class ApiClient {
 
   async getPolicy(id: string): Promise<ApiPolicy> {
     return this.request("GET", `/v1/policies/${id}`);
+  }
+
+  async listApiKeys(): Promise<
+    Array<{
+      id: string;
+      name: string;
+      agentId: string | null;
+      keyPrefix: string;
+      createdAt: string;
+      lastUsedAt: string | null;
+      revokedAt: string | null;
+    }>
+  > {
+    return this.request("GET", "/v1/api-keys");
+  }
+
+  async createApiKey(input: { name: string; agentId?: string | null }): Promise<{
+    id: string;
+    name: string;
+    agentId: string | null;
+    keyPrefix: string;
+    createdAt: string;
+    lastUsedAt: string | null;
+    revokedAt: string | null;
+    secretKey: string;
+  }> {
+    return this.request("POST", "/v1/api-keys", input);
+  }
+
+  async revokeApiKey(id: string): Promise<void> {
+    await this.request("DELETE", `/v1/api-keys/${encodeURIComponent(id)}`);
+  }
+
+  async listWebhooks(): Promise<
+    Array<{
+      id: string;
+      url: string;
+      events: string[];
+      secretPrefix: string;
+      active: boolean;
+      createdAt: string;
+    }>
+  > {
+    return this.request("GET", "/v1/webhooks");
+  }
+
+  async createWebhook(input: { url: string; events: string[] }): Promise<{
+    id: string;
+    url: string;
+    events: string[];
+    secretPrefix: string;
+    active: boolean;
+    createdAt: string;
+    signingSecret: string;
+  }> {
+    return this.request("POST", "/v1/webhooks", input);
+  }
+
+  async deleteWebhook(id: string): Promise<void> {
+    await this.request("DELETE", `/v1/webhooks/${encodeURIComponent(id)}`);
+  }
+
+  async simulatePolicy(input: {
+    rules: ApiPolicyRules;
+    request: {
+      amountBaseUnits: string;
+      asset: string;
+      network: string;
+      providerId: string;
+      category?: string | null;
+    };
+    spentTodayBaseUnits?: string;
+    spentMonthBaseUnits?: string;
+    requestsInLastHour?: number;
+    providerVerified?: boolean;
+  }): Promise<{
+    decision: "ALLOW" | "REVIEW" | "BLOCK";
+    reasonCodes: string[];
+    policyHash: string;
+    evaluatedAt: string;
+  }> {
+    return this.request("POST", "/v1/policies/simulate", input);
   }
 
   async preflight(input: {

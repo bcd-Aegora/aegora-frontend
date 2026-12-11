@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { Button, Facts, Field, Notice } from "@/components/ui";
 import type { ApiPolicyRules } from "@/lib/api/types";
 import { LimitScale } from "./LimitScale";
+import { DryRunSimulator } from "./DryRunSimulator";
 import { applyDraft, ruleFacts, validate, type Draft, type DraftErrors } from "./policyDraft";
 import { canDrawScale, carriedFacts, hasLimitChange, limitRows, LIMITS } from "./policyReview";
 import type { AgentPolicy } from "./types";
@@ -14,6 +15,7 @@ const UNEDITED = new Set(["providerRule", "categories", "expiresAt"]);
 const STEPS = ["Limits", "Review"] as const;
 
 type Props = {
+  workspaceId?: string;
   policy: AgentPolicy;
   /** The API rules the new version is built on; null in demo mode, where publishing stays in the browser. */
   basedOn: ApiPolicyRules | null;
@@ -66,6 +68,7 @@ function ActionBar({ children }: { children: ReactNode }) {
 
 /** Publishing in two steps: enter the limits, then confirm what changes before anything is sent. */
 export function PublishPolicyForm({
+  workspaceId,
   policy,
   basedOn,
   busy,
@@ -227,6 +230,15 @@ export function PublishPolicyForm({
         </p>
         <Facts items={unedited} />
       </div>
+
+      {basedOn && workspaceId ? (
+        <DryRunSimulator
+          workspaceId={workspaceId}
+          basedOn={basedOn}
+          draft={draft}
+          asset={rules.asset}
+        />
+      ) : null}
 
       <p className="text-sm leading-relaxed">
         Requests evaluated after you publish use version {nextVersion}. Earlier decisions keep citing the

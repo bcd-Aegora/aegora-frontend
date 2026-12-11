@@ -15,7 +15,7 @@ const sample: Transaction = {
   asset: "USDC",
   network: "base-sepolia",
   decision: "ALLOW",
-  reasonCodes: ["POLICY_ALLOW"],
+  reasonCodes: [],
   policyVersion: 2,
   approvedBy: "owner@example.com",
   outcome: "SETTLED",
