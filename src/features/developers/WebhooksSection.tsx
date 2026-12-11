@@ -35,6 +35,7 @@ export function WebhooksSection({
   const [selectedEvents, setSelectedEvents] = useState<string[]>([...ALL_EVENTS]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [testNotice, setTestNotice] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
   const [revealedSecret, setRevealedSecret] = useState<string | null>(null);
 
   useEffect(() => {
@@ -84,6 +85,30 @@ export function WebhooksSection({
       setUrl("");
     } catch (err) {
       setError(err instanceof ApiClientError || err instanceof Error ? err.message : "Could not add webhook.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleTest(id: string) {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setTestNotice(null);
+    try {
+      const res = await api.testWebhook(id);
+      setTestNotice(
+        res.ok
+          ? { tone: "success", text: `Test event delivered (HTTP ${res.statusCode}).` }
+          : {
+              tone: "danger",
+              text: res.statusCode
+                ? `Endpoint returned HTTP ${res.statusCode}.`
+                : "Could not reach endpoint (timeout or network error).",
+            },
+      );
+    } catch (err) {
+      setError(err instanceof ApiClientError || err instanceof Error ? err.message : "Test delivery failed.");
     } finally {
       setBusy(false);
     }
@@ -160,6 +185,8 @@ export function WebhooksSection({
             </Notice>
           ) : null}
 
+          {testNotice ? <Notice tone={testNotice.tone}>{testNotice.text}</Notice> : null}
+
           {error ? <Notice tone="danger">{error}</Notice> : null}
 
           {loading ? (
@@ -178,14 +205,24 @@ export function WebhooksSection({
                     {hook.active ? "Active" : "Paused"}
                   </StatusBadge>
                   {canWrite ? (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      disabled={busy}
-                      onClick={() => void handleDelete(hook.id)}
-                    >
-                      Remove
-                    </Button>
+                    <>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={() => void handleTest(hook.id)}
+                      >
+                        Test
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={() => void handleDelete(hook.id)}
+                      >
+                        Remove
+                      </Button>
+                    </>
                   ) : null}
                 </li>
               ))}

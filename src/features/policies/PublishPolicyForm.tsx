@@ -14,6 +14,21 @@ const UNEDITED = new Set(["providerRule", "categories", "expiresAt"]);
 
 const STEPS = ["Limits", "Review"] as const;
 
+const POLICY_PRESETS: ReadonlyArray<{ label: string; draft: Draft }> = [
+  {
+    label: "Strict sandbox",
+    draft: { dailyBudget: "25.00", perTxMax: "10.00", approvalThreshold: "5.00", velocity: "10" },
+  },
+  {
+    label: "Standard ops",
+    draft: { dailyBudget: "500.00", perTxMax: "100.00", approvalThreshold: "25.00", velocity: "30" },
+  },
+  {
+    label: "High volume",
+    draft: { dailyBudget: "5000.00", perTxMax: "1000.00", approvalThreshold: "250.00", velocity: "100" },
+  },
+];
+
 type Props = {
   workspaceId?: string;
   policy: AgentPolicy;
@@ -119,6 +134,20 @@ export function PublishPolicyForm({
           <p className="mt-1 text-sm text-brand-muted">
             Amounts are in {rules.asset} on {rules.network}. Nothing is published until you confirm.
           </p>
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-medium text-brand-muted">Presets:</span>
+            {POLICY_PRESETS.map((preset) => (
+              <Button
+                key={preset.label}
+                type="button"
+                variant="secondary"
+                className="!min-h-8 !px-2.5 !py-1 !text-xs"
+                onClick={() => onDraftChange(preset.draft)}
+              >
+                {preset.label}
+              </Button>
+            ))}
+          </div>
         </div>
         {LIMITS.map((limit) => (
           <Field

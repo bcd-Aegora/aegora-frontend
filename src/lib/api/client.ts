@@ -267,6 +267,14 @@ export class ApiClient {
     await this.request("DELETE", `/v1/webhooks/${encodeURIComponent(id)}`);
   }
 
+  async testWebhook(id: string): Promise<{
+    ok: boolean;
+    statusCode: number | null;
+    deliveredAt: string;
+  }> {
+    return this.request("POST", `/v1/webhooks/${encodeURIComponent(id)}/test`);
+  }
+
   async simulatePolicy(input: {
     rules: ApiPolicyRules;
     request: {
