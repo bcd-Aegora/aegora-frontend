@@ -41,3 +41,21 @@ test("server and network failures are retryable and never described as an empty 
 test("the correlation id is included for support", () => {
   assert.ok(describeApprovalError(apiError(500), "decide").text.includes("corr_1"));
 });
+
+test("a missing approval wallet says to link one, not that the signature mismatched", () => {
+  const error = new ApiClientError(400, {
+    code: "APPROVAL_SIGNATURE_INVALID",
+    message: "Link your approval wallet in Settings before approving REVIEW payments.",
+    correlationId: "corr_1",
+  });
+  const result = describeApprovalError(error, "decide");
+  assert.match(result.text, /no approval wallet linked/i);
+  assert.match(result.text, /Settings/);
+  assert.doesNotMatch(result.text, /did not match/i);
+  assert.equal(result.retryable, false);
+});
+
+test("a real signature mismatch still says it did not match", () => {
+  const result = describeApprovalError(apiError(400, "APPROVAL_SIGNATURE_INVALID"), "decide");
+  assert.match(result.text, /did not match/i);
+});
