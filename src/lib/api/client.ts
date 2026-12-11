@@ -6,6 +6,7 @@ import type {
   ApiDecisionCounts,
   ApiErrorBody,
   ApiIncident,
+  ApiLinkedWallet,
   ApiMembership,
   ApiPaidService,
   ApiPolicy,
@@ -15,6 +16,7 @@ import type {
   ApiReceipt,
   ApiServiceHistoryEvent,
   ApiTransaction,
+  ApiWalletChallenge,
   ApiWorkspaceRole,
   ApiWorkspaceQuota,
   ApiWorkspaceSummary,
@@ -97,6 +99,26 @@ export class ApiClient {
    */
   async getMe(): Promise<ApiAccountStatus> {
     return this.request("GET", "/v1/me");
+  }
+
+  /** The approval wallet linked to the signed-in user, or null. Read from `/v1/me`. */
+  async getMyWallet(): Promise<ApiLinkedWallet | null> {
+    const me = await this.request<{ wallet?: ApiLinkedWallet | null }>("GET", "/v1/me");
+    return me.wallet ?? null;
+  }
+
+  /** Starts linking: the server returns a one-time message for `address` to sign. */
+  async createWalletChallenge(address: string): Promise<ApiWalletChallenge> {
+    return this.request("POST", "/v1/me/wallet/challenge", { address });
+  }
+
+  /** Finishes linking with the wallet's signature over the challenge message. */
+  async linkWallet(input: { signature: string; nonce: string }): Promise<ApiLinkedWallet> {
+    return this.request("POST", "/v1/me/wallet", input);
+  }
+
+  async unlinkWallet(): Promise<{ unlinked: boolean }> {
+    return this.request("DELETE", "/v1/me/wallet");
   }
 
   async listMyWorkspaces(): Promise<ApiWorkspaceSummary[]> {
