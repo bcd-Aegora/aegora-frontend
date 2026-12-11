@@ -34,7 +34,7 @@ import {
 } from "./serviceListing";
 import { ServiceDrawer, type DrawerFeedback } from "./ServiceDrawer";
 import { ServiceHistory } from "./ServiceHistorySection";
-import { ServiceTable } from "./ServiceTable";
+import { ServiceTable, ServiceTableSkeleton } from "./ServiceTable";
 import { ServiceToolbar } from "./ServiceToolbar";
 import type { Service } from "./types";
 
@@ -287,6 +287,12 @@ export function ServicesPage({
     if (openId === null) triggerRef.current?.focus();
   }, [openId]);
 
+  const startRegistering = () => {
+    setFeedback(null);
+    setRegisterError(null);
+    setRegistering(true);
+  };
+
   const updateQuery = (patch: Partial<ListingQuery>) => setQuery((current) => ({ ...current, ...patch }));
   /** Resets search and filters but keeps the chosen sort: sorting is a preference, not a filter. */
   const clearFilters = () => setQuery((current) => ({ ...DEFAULT_QUERY, sort: current.sort }));
@@ -417,12 +423,25 @@ export function ServicesPage({
         title="Service catalog"
         description={<>The <Term id="provider">providers</Term> and services your agents may pay. Check the price, <Term id="asset" /> and <Term id="network" /> before you allow one.</>}
         next="Allow only providers you trust. Prefer ones marked Verified."
-        eyebrow={
-          <StatusBadge tone={live ? "success" : "neutral"}>
-            {live ? "Live catalog · saved in workspace" : "Demo catalog · saved in this browser only"}
-          </StatusBadge>
+        actions={
+          <>
+            <StatusBadge tone={live ? "success" : "neutral"}>
+              {live ? "Live catalog · saved in workspace" : "Demo catalog · saved in this browser only"}
+            </StatusBadge>
+            {canWrite && view !== "empty" ? (
+              <Button aria-expanded={registering} aria-controls="register-catalog" onClick={startRegistering}>
+                Register provider or service
+              </Button>
+            ) : null}
+          </>
         }
       />
+
+      {!canWrite ? (
+        <Notice tone="info">
+          Your role can view the catalog but cannot register, pause or resume services. Ask an owner to make changes.
+        </Notice>
+      ) : null}
 
       {loadFailure ? (
         <Notice tone={loadFailure.tone}>
@@ -441,12 +460,21 @@ export function ServicesPage({
       {uncovered > 0 ? (
         <Notice tone="warning">
           {uncovered} allowed service{uncovered === 1 ? " is" : "s are"} not covered by any active
-          policy.
+          policy.{" "}
+          {query.uncovered ? null : (
+            <button
+              type="button"
+              onClick={() => updateQuery({ uncovered: true })}
+              className="font-semibold underline underline-offset-4"
+            >
+              Show {uncovered === 1 ? "it" : "them"}
+            </button>
+          )}
         </Notice>
       ) : null}
 
-      {canWrite ? (
-        registering ? (
+      {canWrite && registering ? (
+        <div id="register-catalog">
           <RegisterCatalogPanel
             providers={providerOptions}
             demoMode={!live}
@@ -462,20 +490,7 @@ export function ServicesPage({
               setRegisterError(null);
             }}
           />
-        ) : (
-          <div>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setFeedback(null);
-                setRegisterError(null);
-                setRegistering(true);
-              }}
-            >
-              Register provider or service
-            </Button>
-          </div>
-        )
+        </div>
       ) : null}
 
       {services.length > 0 ? (
@@ -513,7 +528,7 @@ export function ServicesPage({
       ) : null}
 
       {view === "loading" ? (
-        <EmptyState title="Loading services…" description="Fetching the workspace catalog." />
+        <ServiceTableSkeleton />
       ) : view === "empty" ? (
         <EmptyState
           title="No services yet"
@@ -524,16 +539,7 @@ export function ServicesPage({
           }
           action={
             canWrite && !registering ? (
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setFeedback(null);
-                  setRegisterError(null);
-                  setRegistering(true);
-                }}
-              >
-                Register provider or service
-              </Button>
+              <Button onClick={startRegistering}>Register provider or service</Button>
             ) : undefined
           }
         />

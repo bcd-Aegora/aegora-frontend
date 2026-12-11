@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Button,
   CategoryIcon,
   ClearFilters,
   FilterChips,
@@ -11,15 +10,7 @@ import {
   ToggleChip,
   Toolbar,
 } from "@/components/ui";
-import {
-  applyCatalogPreset,
-  CATALOG_VIEW_PRESET_LABELS,
-  matchesCatalogPreset,
-  type CatalogViewPreset,
-} from "./catalogPresets";
 import { ALL_CATEGORIES, SORT_OPTIONS, type AllowedFilter, type ListingQuery } from "./serviceListing";
-
-const PRESETS: CatalogViewPreset[] = ["NEEDS_ATTENTION", "PAUSED", "UNCOVERED"];
 
 type Props = {
   query: ListingQuery;
@@ -52,19 +43,6 @@ export function ServiceToolbar({
 }: Props) {
   return (
     <Toolbar>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Catalog presets">
-        {PRESETS.map((preset) => (
-          <Button
-            key={preset}
-            variant="secondary"
-            aria-pressed={matchesCatalogPreset(preset, query)}
-            className={matchesCatalogPreset(preset, query) ? "ring-2 ring-brand-indigo/30" : undefined}
-            onClick={() => onChange(applyCatalogPreset(preset))}
-          >
-            {CATALOG_VIEW_PRESET_LABELS[preset]}
-          </Button>
-        ))}
-      </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <FilterChips
           label="Filter services by Active or Paused status"
