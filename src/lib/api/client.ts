@@ -1,4 +1,5 @@
 import type {
+  ApiAgentVault,
   ApiAccountStatus,
   ApiAgent,
   ApiApproval,
@@ -294,6 +295,11 @@ export class ApiClient {
   /** Operator status: dependencies, chain, wallet balances, chain-sync and 24h payments. OWNER and ADMIN. */
   async getOpsStatus(): Promise<ApiOpsStatus> {
     return this.request("GET", "/v1/ops/status");
+  }
+
+  /** The agent's on-chain vault next to its budget. Advisory only; agents:read. */
+  async getAgentVault(agentId: string): Promise<ApiAgentVault> {
+    return this.request("GET", `/v1/agents/${encodeURIComponent(agentId)}/vault`);
   }
 
   async listServices(): Promise<ApiPaidService[]> {

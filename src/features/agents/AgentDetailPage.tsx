@@ -28,6 +28,7 @@ import { AgentDetailsForm } from "./AgentDetailsForm";
 import { AgentEmblem } from "./AgentEmblem";
 import { activeRules, setupSteps } from "./agentRules";
 import { AgentRulesCard } from "./AgentRulesCard";
+import { AgentVaultCard } from "./AgentVaultCard";
 import { AgentSetup } from "./AgentSetup";
 import { CopyId } from "./CopyId";
 import { mapApiAgent } from "./mapApiAgent";
@@ -403,6 +404,8 @@ export function AgentDetailPage({
         canRead={canReadPolicies}
         canWrite={canWritePolicies}
       />
+
+      {live ? <AgentVaultCard api={api} agentId={agent.id} /> : null}
 
       <AgentActivitySection
         agent={agent}

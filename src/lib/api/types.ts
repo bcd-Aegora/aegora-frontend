@@ -127,3 +127,41 @@ export type ApiOpsStatus = {
     }[];
   };
 };
+
+/** GET /v1/agents/:id/vault. Advisory: preflight still decides. Amounts are base-unit strings. */
+export type ApiAgentVaultIssue = {
+  severity: "critical" | "warning";
+  code: string;
+  asset: string | null;
+  title: string;
+  action: string;
+};
+
+export type ApiAgentVaultAsset = {
+  symbol: string;
+  address: string;
+  balanceBaseUnits: string;
+  dailyLimitBaseUnits: string;
+  spentTodayBaseUnits: string;
+  remainingTodayBaseUnits: string;
+  spendableNowBaseUnits: string;
+};
+
+export type ApiAgentVault = {
+  agentId: string;
+  checkedAt: string;
+  availability: "ok" | "not_configured" | "unreachable";
+  detail?: string;
+  vault: {
+    chainId: number;
+    vaultAddress: string;
+    vaultPaused: boolean;
+    agentStatus: "NONE" | "ACTIVE" | "PAUSED" | "REVOKED";
+    revokedLocally: boolean;
+  } | null;
+  policy: { version: number; dailyBudgetBaseUnits: string; perTransactionMaxBaseUnits: string } | null;
+  autoFundCapBaseUnits: string | null;
+  assets: ApiAgentVaultAsset[];
+  issues: ApiAgentVaultIssue[];
+  dailyResetAt: string | null;
+};
