@@ -1,3 +1,4 @@
+import { ApiClientError } from "@/lib/api/client";
 import type { ApiTransaction } from "@/lib/api/types";
 
 /** Block explorers for networks that settle on chain. Display only. */
@@ -54,4 +55,27 @@ export function describeSettlement(tx: Pick<ApiTransaction, "status" | "failureD
           "Aegora could not confirm whether funds moved. Do not pay again: open Payments to reconcile it from chain evidence.",
       };
   }
+}
+
+/** Settle refusals raised before anything is sent on chain: retrying after the fix is safe. */
+const REFUSED_BEFORE_SENDING = new Set([
+  "PAYMENT_PAYTO_UNRESOLVED",
+  "CHAIN_SYNC_PENDING",
+  "CHAIN_SYNC_FAILED",
+  "DECISION_STALE",
+  "APPROVAL_EXPIRED",
+]);
+
+/**
+ * Text for a settle call the API answered with an error (status < 500). A conflict can also mean a
+ * payment for this request already exists, so only known pre-send refusals say that no money moved.
+ */
+export function describeSettleError(error: ApiClientError): string {
+  const ref = error.correlationId ? ` Reference ${error.correlationId}.` : "";
+  if (error.status === 401) return `Your session has expired. Sign in again; nothing was paid.${ref}`;
+  if (error.status === 403) return `Your role cannot settle payments in this workspace. Nothing was paid.${ref}`;
+  if (REFUSED_BEFORE_SENDING.has(error.code)) {
+    return `Settlement refused: ${error.message} (${error.code}). No money moved.${ref}`;
+  }
+  return `Settlement refused: ${error.message} (${error.code}). Check Payments before you try again.${ref}`;
 }

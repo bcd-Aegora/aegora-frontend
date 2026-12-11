@@ -5,8 +5,7 @@ import { Button, ButtonLink, Notice } from "@/components/ui";
 import { ApiClientError, type ApiClient } from "@/lib/api/client";
 import type { ApiTransaction } from "@/lib/api/types";
 import { baseUnitsToDisplay } from "@/lib/money";
-import { describePreflightError } from "./describePreflightError";
-import { describeSettlement, explorerTxUrl } from "./describeSettlement";
+import { describeSettleError, describeSettlement, explorerTxUrl } from "./describeSettlement";
 
 type State =
   | { status: "idle" }
@@ -52,7 +51,7 @@ export function SettleNow({
         status: "failed",
         uncertain: !answered,
         message: answered
-          ? describePreflightError(error)
+          ? describeSettleError(error)
           : "No answer from the Aegora API, so the payment may or may not have gone through. Do not pay again: check Payments.",
       });
     } finally {
