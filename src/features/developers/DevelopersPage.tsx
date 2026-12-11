@@ -103,6 +103,7 @@ export function DevelopersPage({
         api={api}
         live={live}
         canReadApprovals={can(role, WorkspacePermissions.APPROVALS_READ)}
+        canSettle={can(role, WorkspacePermissions.PAYMENTS_EXECUTE)}
         agents={agents}
         providers={providers}
         agentId={selectedAgentId}
