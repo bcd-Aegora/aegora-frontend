@@ -65,8 +65,7 @@ const JOURNEY: readonly { label: string; icon: LucideIcon }[] = [
  */
 export function SetupJourney({ current }: { current: 1 | 2 }) {
   return (
-    <nav aria-label="Getting started" className="mb-6 md:mb-7">
-      <ol className="flex items-center gap-2">
+    <ol aria-label="Getting started" className="mb-6 flex items-center gap-2 md:mb-7">
         {JOURNEY.map((stage, index) => {
           const position = index + 1;
           const state = position < current ? "done" : position === current ? "current" : "upcoming";
@@ -82,7 +81,7 @@ export function SetupJourney({ current }: { current: 1 | 2 }) {
               <span
                 className={`inline-flex min-w-0 items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-xs font-semibold transition-colors duration-200 ${
                   state === "current"
-                    ? "bg-surface text-brand-indigo shadow-[0_1px_2px_#192b7814] ring-1 ring-brand-indigo/15"
+                    ? "bg-surface text-brand-indigo shadow-[0_1px_2px_color-mix(in_srgb,var(--brand-indigo)_8%,transparent)] ring-1 ring-brand-indigo/15"
                     : state === "done"
                       ? "text-ok-ink"
                       : "text-brand-muted"
@@ -108,7 +107,6 @@ export function SetupJourney({ current }: { current: 1 | 2 }) {
             </li>
           );
         })}
-      </ol>
-    </nav>
+    </ol>
   );
 }
