@@ -228,8 +228,29 @@ export class ApiClient {
     return this.request("GET", `/v1/approvals/${id}`);
   }
 
-  async approve(id: string, note?: string): Promise<ApiApproval> {
-    return this.request("POST", `/v1/approvals/${id}/approve`, { note });
+  async getApprovalSigningPayload(id: string): Promise<{
+    domain: {
+      name: string;
+      version: string;
+      chainId: number;
+      verifyingContract: string;
+    };
+    types: Record<string, Array<{ name: string; type: string }>>;
+    primaryType: "PaymentApproval";
+    message: Record<string, string>;
+  }> {
+    return this.request("GET", `/v1/approvals/${id}/signing-payload`);
+  }
+
+  async approve(
+    id: string,
+    note?: string,
+    signature?: string,
+  ): Promise<ApiApproval> {
+    return this.request("POST", `/v1/approvals/${id}/approve`, {
+      note,
+      ...(signature ? { signature } : {}),
+    });
   }
 
   async reject(id: string, note?: string): Promise<ApiApproval> {
