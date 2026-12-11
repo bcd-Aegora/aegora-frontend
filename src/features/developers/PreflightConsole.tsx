@@ -23,6 +23,7 @@ import {
 } from "./buildPreflightRequest";
 import type { Loaded } from "./loaded";
 import { effectiveId, isSelectable } from "./selectable";
+import { SettleNow } from "./SettleNow";
 import { shouldRotateKey } from "./shouldRotateKey";
 
 type Result =
@@ -55,6 +56,7 @@ export function PreflightConsole({
   api,
   live,
   canReadApprovals,
+  canSettle,
   agents,
   providers,
   agentId,
@@ -63,6 +65,8 @@ export function PreflightConsole({
   api: ApiClient;
   live: boolean;
   canReadApprovals: boolean;
+  /** UX only (payments:execute): the backend decides. */
+  canSettle: boolean;
   agents: Loaded<ApiAgent>;
   providers: Loaded<ApiProvider>;
   agentId: string;
@@ -349,6 +353,21 @@ export function PreflightConsole({
                     A reviewer must decide this in Approvals. Approval id:{" "}
                     <code className="font-mono text-xs">{result.response.approvalId}</code>
                   </p>
+                ) : null}
+                {result.response.decision === "ALLOW" && canSettle ? (
+                  <SettleNow
+                    key={result.response.requestId}
+                    api={api}
+                    paymentRequestId={result.response.requestId}
+                    amountBaseUnits={result.request.amountBaseUnits}
+                    asset={result.request.asset}
+                    network={result.request.network}
+                    providerName={
+                      (providers.status === "ready"
+                        ? providers.items.find((p) => p.id === result.request.providerId)?.name
+                        : undefined) ?? result.request.providerId
+                    }
+                  />
                 ) : null}
                 <div className="flex flex-wrap gap-2">
                   {result.response.approvalId && canReadApprovals ? (
