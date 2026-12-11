@@ -34,9 +34,9 @@ import {
   switchEthereumChain,
 } from "@/lib/wallet/eip1193";
 import type { SessionRole } from "@/lib/auth/types";
-import { formatAmount, formatUtc, toNumber } from "@/lib/format";
-import { SettleNow } from "@/features/developers/SettleNow";
-import { isSettleable, settleDeadline } from "./settleWindow";
+import { formatAmount, toNumber } from "@/lib/format";
+import { ApprovalSettlement, type SettlementLookup } from "./ApprovalSettlement";
+import { transactionsByPaymentRequest } from "./settlementLookup";
 import { ApprovalDetail, type PendingDecision } from "./ApprovalDetail";
 import { ApprovalQueue } from "./ApprovalQueue";
 import { ApprovalToolbar } from "./ApprovalToolbar";
@@ -105,6 +105,8 @@ export function ApprovalsPage({
   const canRead = can(role, WorkspacePermissions.APPROVALS_READ);
   const canDecide = can(role, WorkspacePermissions.APPROVALS_DECIDE);
   const canSettle = can(role, WorkspacePermissions.PAYMENTS_EXECUTE);
+  const canReadPayments = can(role, WorkspacePermissions.PAYMENTS_READ);
+  const [settlements, setSettlements] = useState<SettlementLookup>({ status: "loading" });
   // "unknown" until /v1/me answers, or when it fails: never block approving on a lookup failure.
   const [wallet, setWallet] = useState<"unknown" | "linked" | "missing">("unknown");
   const liveApprovals = useApprovals();
@@ -202,6 +204,27 @@ export function ApprovalsPage({
       cancelled = true;
     };
   }, [api, live, isDemo, canDecide]);
+
+  // Payment outcome for approved rows. Reloaded with the queue, so a settle made elsewhere shows up.
+  useEffect(() => {
+    if (!live || isDemo) return;
+    let cancelled = false;
+    (async () => {
+      if (!canReadPayments) {
+        if (!cancelled) setSettlements({ status: "unavailable" });
+        return;
+      }
+      try {
+        const rows = await api.listTransactions();
+        if (!cancelled) setSettlements({ status: "ready", byRequest: transactionsByPaymentRequest(rows) });
+      } catch {
+        if (!cancelled) setSettlements({ status: "unavailable" });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [api, live, isDemo, canReadPayments, reloadKey]);
 
   const waiting = forAgent(
     approvals.filter((entry) => entry.status === "PENDING"),
@@ -572,27 +595,11 @@ export function ApprovalsPage({
           history={history}
           onOpenAudit={isDemo ? undefined : setAuditItem}
           renderSettle={
-            isDemo || !canSettle
+            isDemo
               ? undefined
-              : (entry) => {
-                  const deadline = settleDeadline(entry);
-                  if (!entry.amountBaseUnits || !deadline || !isSettleable(entry)) return null;
-                  return (
-                    <div className="mt-3 space-y-1.5">
-                      <p className="text-xs text-brand-muted">
-                        Approved but not paid until settled. Settle by {formatUtc(deadline.toISOString())}.
-                      </p>
-                      <SettleNow
-                        api={api}
-                        paymentRequestId={entry.transactionId}
-                        amountBaseUnits={entry.amountBaseUnits}
-                        asset={entry.asset}
-                        network={entry.network}
-                        providerName={entry.providerName}
-                      />
-                    </div>
-                  );
-                }
+              : (entry) => (
+                  <ApprovalSettlement entry={entry} lookup={settlements} api={api} canSettle={canSettle} />
+                )
           }
         />
       )}

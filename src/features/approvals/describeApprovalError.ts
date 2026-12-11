@@ -29,8 +29,7 @@ export function describeApprovalError(error: unknown, action: "load" | "decide")
             : `You do not have permission to view approvals in this workspace.${ref}`,
       };
     }
-    // The backend uses one code for "no wallet linked" and "wrong signature"; only the message tells them apart.
-    if (error.code === "APPROVAL_SIGNATURE_INVALID" && /link your approval wallet/i.test(error.message)) {
+    if (error.code === "APPROVAL_WALLET_NOT_LINKED") {
       return {
         kind: "warning",
         tone: "warning",
