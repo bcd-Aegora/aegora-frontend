@@ -11,6 +11,14 @@ describe("DASHBOARD_NAV", () => {
     assert.equal(DASHBOARD_NAV.find((item) => item.href === "/policies")?.label, "Budgets");
   });
 
+  it("lists System status for owners and admins only", () => {
+    assert.equal(DASHBOARD_NAV.find((item) => item.href === "/status")?.label, "System status");
+    assert.ok(hrefs("owner").includes("/status"));
+    assert.ok(hrefs("admin").includes("/status"));
+    assert.ok(!hrefs("developer").includes("/status"));
+    assert.ok(!hrefs("reviewer").includes("/status"));
+  });
+
   it("labels the /trust route 'Audit'", () => {
     assert.equal(DASHBOARD_NAV.find((item) => item.href === "/trust")?.label, "Audit");
   });
