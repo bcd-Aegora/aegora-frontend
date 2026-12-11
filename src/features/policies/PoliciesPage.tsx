@@ -13,6 +13,9 @@ import {
   Term,
 } from "@/components/ui";
 import { paginate, rangeLabel } from "@/components/ui/paginationModel";
+import { DailyBudgetArt, PaymentCapArt, ReviewThresholdArt, WalletArt } from "@/components/art/BudgetArt";
+import { HowItWorksStrip, type HowItWorksStep } from "@/components/art/HowItWorksStrip";
+import { NoMatchArt } from "@/components/art/Spot";
 import { ApiClient } from "@/lib/api/client";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
 import type { ApiAgent, ApiPolicyRules } from "@/lib/api/types";
@@ -44,6 +47,24 @@ import type { AgentPolicy } from "./types";
 
 /** How many agents' policies are fetched at once. */
 const LOAD_CONCURRENCY = 6;
+
+const BUDGET_STEPS: readonly HowItWorksStep[] = [
+  {
+    title: "A daily budget",
+    text: "The most an agent can spend in a day. Requests past it are blocked.",
+    Art: DailyBudgetArt,
+  },
+  {
+    title: "A per-payment cap",
+    text: "No single payment can go above this amount, whatever is left today.",
+    Art: PaymentCapArt,
+  },
+  {
+    title: "A review threshold",
+    text: "Payments above it pause until a person approves or rejects them.",
+    Art: ReviewThresholdArt,
+  },
+];
 
 export function PoliciesPage({
   workspaceId = "ws_demo",
@@ -356,13 +377,18 @@ export function PoliciesPage({
         {loading ? (
           <PolicyTableSkeleton />
         ) : loadFailure && policies.length === 0 ? null : policies.length === 0 ? (
-          <EmptyState
-            title="No agents yet"
-            description="Budgets belong to an agent. Create one first, then set its daily budget and review threshold here."
-            action={<ButtonLink href="/agents">Go to agents</ButtonLink>}
-          />
+          <div className="grid gap-4">
+            <EmptyState
+              art={<WalletArt className="w-36" />}
+              title="No agents yet"
+              description="Budgets belong to an agent. Create one first, then set its daily budget and review threshold here."
+              action={<ButtonLink href="/agents">Go to agents</ButtonLink>}
+            />
+            <HowItWorksStrip label="How budgets work" steps={BUDGET_STEPS} />
+          </div>
         ) : visible.length === 0 ? (
           <EmptyState
+            art={<NoMatchArt className="w-32" />}
             title="No agents match"
             description="Nothing matches these filters. Try another status or search, or clear them."
             action={

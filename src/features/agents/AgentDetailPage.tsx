@@ -2,6 +2,7 @@
 
 import Link from "@/components/ui/HardLink";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { NoMatchArt } from "@/components/art/Spot";
 import { Button, ButtonLink, Card, EmptyState, Facts, Notice, SectionHeading, StatePanel, StatusBadge } from "@/components/ui";
 import { PageSkeleton } from "@/components/ui/Skeleton";
 import { canOpen } from "@/features/dashboard/canOpen";
@@ -301,6 +302,7 @@ export function AgentDetailPage({
       <section className="space-y-5">
         <BackLink />
         <EmptyState
+          art={<NoMatchArt className="w-32" />}
           title="Agent not found"
           description={
             live

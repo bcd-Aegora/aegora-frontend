@@ -30,7 +30,7 @@ import { can, WorkspacePermissions } from "@/lib/auth/permissions";
 import type { SessionRole } from "@/lib/auth/types";
 import { mapWithConcurrency } from "@/lib/concurrency";
 import { AgentAction, AgentIcons } from "./AgentAction";
-import { NoMatchArt } from "./AgentArt";
+import { CreateAgentArt, NoMatchArt } from "./AgentArt";
 import { AGENT_GRID, AgentRow } from "./AgentRow";
 import { AgentTile } from "./AgentTile";
 import { AgentToolbar } from "./AgentToolbar";
@@ -831,7 +831,7 @@ export function AgentsPage({
           </ul>
         </div>
       ) : emptyFleet && !canWrite ? (
-        <EmptyState title="No agents yet" description="An owner has to create the first one." />
+        <EmptyState art={<CreateAgentArt className="w-32" />} title="No agents yet" description="An owner has to create the first one." />
       ) : !hasList ? null : visible.length === 0 ? (
         <EmptyState
           art={<NoMatchArt className="w-32" />}

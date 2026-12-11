@@ -3,6 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button, EmptyState, FigureStrip, Notice, PageHeader, StatusBadge, Term } from "@/components/ui";
+import { EmptyCatalogArt, ListedOnlyArt, PriceTagArt, StorefrontArt } from "@/components/art/CatalogArt";
+import { HowItWorksStrip, type HowItWorksStep } from "@/components/art/HowItWorksStrip";
+import { NoMatchArt } from "@/components/art/Spot";
 import { ApiClient } from "@/lib/api/client";
 import { forgetLegacyDemoModes } from "@/features/dashboard/legacyDemoMode";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
@@ -79,6 +82,24 @@ function readDemoCatalog(workspaceId: string): SavedDemoCatalog {
     return fallback();
   }
 }
+
+const CATALOG_STEPS: readonly HowItWorksStep[] = [
+  {
+    title: "Register a provider",
+    text: "Add a provider you trust. Prefer ones marked Verified.",
+    Art: StorefrontArt,
+  },
+  {
+    title: "Set price, asset and network",
+    text: "Each service lists what it costs and where it settles, before any agent pays it.",
+    Art: PriceTagArt,
+  },
+  {
+    title: "Agents pay only what is listed",
+    text: "A request to a provider that is not in the catalog is stopped.",
+    Art: ListedOnlyArt,
+  },
+];
 
 export function ServicesPage({
   workspaceId = "ws_demo",
@@ -530,7 +551,9 @@ export function ServicesPage({
       {view === "loading" ? (
         <ServiceTableSkeleton />
       ) : view === "empty" ? (
+        <div className="grid gap-4">
         <EmptyState
+          art={<EmptyCatalogArt className="w-36" />}
           title="No services yet"
           description={
             live
@@ -543,8 +566,11 @@ export function ServicesPage({
             ) : undefined
           }
         />
+        <HowItWorksStrip label="How the service catalog works" steps={CATALOG_STEPS} />
+        </div>
       ) : view === "no-match" ? (
         <EmptyState
+          art={<NoMatchArt className="w-32" />}
           title="No services match"
           description="Try a different search, category or status, or clear the filters."
           action={
