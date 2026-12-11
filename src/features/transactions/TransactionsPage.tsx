@@ -23,6 +23,7 @@ import { ApiClient } from "@/lib/api/client";
 import { describeApiError, type ApiFailure } from "@/lib/api/describeApiError";
 import type { Decision } from "@/lib/domain/decision";
 import { filterTransactions, OUTCOME_GROUP_OPTIONS, type OutcomeGroup } from "./filterTransactions";
+import { downloadTextFile, transactionsToCsv, transactionsToJson } from "./exportTransactions";
 import { mapApiTransactions } from "./mapTransactions";
 import { INITIAL_TRANSACTIONS } from "./mockTransactions";
 import { getJourneyStage, UNKNOWN_SETTLEMENT_NOTICE } from "./journeyState";
@@ -236,6 +237,34 @@ export function TransactionsPage({
               {TX_VIEW_PRESET_LABELS[preset]}
             </Button>
           ))}
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              disabled={visible.length === 0}
+              onClick={() =>
+                downloadTextFile(
+                  `aegora-payments-${workspaceId}.csv`,
+                  transactionsToCsv(visible),
+                  "text/csv;charset=utf-8",
+                )
+              }
+            >
+              Export CSV
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={visible.length === 0}
+              onClick={() =>
+                downloadTextFile(
+                  `aegora-payments-${workspaceId}.json`,
+                  transactionsToJson(visible),
+                  "application/json;charset=utf-8",
+                )
+              }
+            >
+              Export JSON
+            </Button>
+          </div>
         </div>
         {activePreset ? (
           <div className="flex flex-wrap items-center gap-3 text-sm text-brand-muted">

@@ -103,6 +103,16 @@ export class ApiClient {
     return this.request("POST", "/v1/workspaces", input);
   }
 
+  async renameWorkspace(name: string): Promise<ApiWorkspaceSummary> {
+    return this.request("PATCH", `/v1/workspaces/${encodeURIComponent(this.workspaceId)}`, {
+      name,
+    });
+  }
+
+  async deleteWorkspace(): Promise<void> {
+    await this.request("DELETE", `/v1/workspaces/${encodeURIComponent(this.workspaceId)}`);
+  }
+
   async listMembers(): Promise<ApiMembership[]> {
     return this.request("GET", `/v1/workspaces/${encodeURIComponent(this.workspaceId)}/members`);
   }
