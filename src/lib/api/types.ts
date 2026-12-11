@@ -60,3 +60,17 @@ export type ApiWorkspaceRole = ApiMembership["role"];
  * (not delivered); anything else means the owner should share the message manually.
  */
 export type ApiInviteEmailOutcome = NonNullable<ApiMembership["inviteEmail"]>;
+
+/** REVIEW approver set. `threshold` is null until one has been saved. Owner only. */
+export type ApiApproverSet = Schemas["ApproverSetResponseDto"];
+
+/** Body for replacing the whole set: addresses not listed are deactivated. */
+export type ApiReplaceApproversInput = Schemas["ReplaceApproversDto"];
+
+/**
+ * Saved set plus the Registry reconcile job. `chainSync` is optional in the contract, so callers must
+ * handle it being absent; when present, its status is PENDING until the worker applies it.
+ */
+export type ApiReplaceApproversResult = Schemas["ReplaceApproversResponseDto"];
+
+export type ApiApproverChainSyncStatus = NonNullable<ApiReplaceApproversResult["chainSync"]>["status"];

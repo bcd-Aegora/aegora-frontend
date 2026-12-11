@@ -18,6 +18,7 @@ export const PERMISSION_COPY: Record<WorkspacePermission, string> = {
   "providers:write": "Register providers and services",
   "members:read": "See who is in the workspace",
   "members:write": "Add people and change their roles",
+  "approvers:manage": "Choose who approves held payments and how many must agree",
   "incidents:write": "Stop all payments or freeze an agent",
 };
 

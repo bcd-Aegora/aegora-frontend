@@ -1,6 +1,9 @@
 import type {
   ApiAgent,
   ApiApproval,
+  ApiApproverSet,
+  ApiReplaceApproversInput,
+  ApiReplaceApproversResult,
   ApiAuditTimeline,
   ApiDecisionCounts,
   ApiErrorBody,
@@ -149,6 +152,19 @@ export class ApiClient {
       "POST",
       `/v1/workspaces/${encodeURIComponent(this.workspaceId)}/members/${encodeURIComponent(membershipId)}/resend-invite`,
     );
+  }
+
+  /** Owner only. The API answers 403 for other roles, so callers show that as a permission state. */
+  async getApproverSet(): Promise<ApiApproverSet> {
+    return this.request("GET", "/v1/approvers");
+  }
+
+  /**
+   * Replaces the whole REVIEW approver set. The saved set is the source of truth at once; the
+   * on-chain Registry catches up in the background, which `chainSync.status` reports.
+   */
+  async replaceApproverSet(input: ApiReplaceApproversInput): Promise<ApiReplaceApproversResult> {
+    return this.request("PUT", "/v1/approvers", input);
   }
 
   async listAgents(): Promise<ApiAgent[]> {

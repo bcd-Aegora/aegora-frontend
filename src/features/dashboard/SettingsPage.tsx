@@ -8,6 +8,7 @@ import { DEMO_ROLE_PROFILES } from "@/lib/auth/demo";
 import { permissionsFor, type WorkspacePermission } from "@/lib/auth/permissions";
 import { PERMISSION_COPY, describeRole, ROLE_ORDER } from "@/lib/auth/roleCapabilities";
 import type { Session, SessionRole } from "@/lib/auth/types";
+import { ApproverPanel } from "@/features/settings/ApproverPanel";
 import { MembersPanel } from "@/features/settings/MembersPanel";
 import { WorkspaceActions } from "@/features/settings/WorkspaceActions";
 import { CopyText } from "./CopyText";
@@ -22,6 +23,7 @@ const ABILITY_GROUPS: { label: string; test: (permission: WorkspacePermission) =
     label: "Approvals and payments",
     test: (permission) =>
       permission.startsWith("approvals:") ||
+      permission.startsWith("approvers:") ||
       permission.startsWith("payments:") ||
       permission.startsWith("incidents:"),
   },
@@ -221,6 +223,8 @@ export function SettingsPage({ session }: { session: Session }) {
       </section>
 
       <MembersPanel session={session} />
+
+      <ApproverPanel session={session} />
 
       <Notice>
         Wallet private keys are never shown or stored in the browser. The role shown here only changes what the

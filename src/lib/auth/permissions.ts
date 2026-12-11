@@ -19,6 +19,8 @@ export const WorkspacePermissions = {
   PROVIDERS_WRITE: "providers:write",
   MEMBERS_READ: "members:read",
   MEMBERS_WRITE: "members:write",
+  /** Owner-only: who may approve REVIEW payments on-chain, and how many must agree. Mirrors backend `approvers:manage`. */
+  APPROVERS_MANAGE: "approvers:manage",
   /**
    * Open or clear risk incidents (stop all payments, freeze an agent).
    * Frontend mirror only: the backend has not defined this permission yet (spec §8). UX only.
@@ -45,6 +47,7 @@ const ROLE_PERMISSIONS: Record<SessionRole, readonly WorkspacePermission[]> = {
     WorkspacePermissions.PROVIDERS_WRITE,
     WorkspacePermissions.MEMBERS_READ,
     WorkspacePermissions.MEMBERS_WRITE,
+    WorkspacePermissions.APPROVERS_MANAGE,
     WorkspacePermissions.INCIDENTS_WRITE,
   ],
   admin: [

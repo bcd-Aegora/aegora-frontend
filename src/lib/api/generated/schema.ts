@@ -73,6 +73,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an empty workspace (OWNER only) */
+        delete: operations["MembershipsController_deleteWorkspace"];
+        options?: never;
+        head?: never;
+        /** Rename a workspace (OWNER only) */
+        patch: operations["MembershipsController_renameWorkspace"];
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/members": {
         parameters: {
             query?: never;
@@ -107,6 +125,93 @@ export interface paths {
         head?: never;
         /** Change a member role */
         patch: operations["MembershipsController_updateMember"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/members/{membershipId}/resend-invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resend an invite email for a pending membership */
+        post: operations["MembershipsController_resendInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List API keys in the workspace */
+        get: operations["ApiKeysController_list"];
+        put?: never;
+        /** Create a scoped API key (secret returned once) */
+        post: operations["ApiKeysController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/api-keys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke an API key */
+        delete: operations["ApiKeysController_revoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List registered webhooks in the workspace */
+        get: operations["WebhooksController_list"];
+        put?: never;
+        /** Register an outbound webhook endpoint (signing secret returned once) */
+        post: operations["WebhooksController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/webhooks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a webhook subscription */
+        delete: operations["WebhooksController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/agents": {
@@ -208,6 +313,23 @@ export interface paths {
         put?: never;
         /** Create an immutable policy version for an agent */
         post: operations["PoliciesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/policies/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dry-run draft policy rules against a sample payment request (no side effects) */
+        post: operations["PoliciesController_simulate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -488,6 +610,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/approvers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the REVIEW approver set and threshold (owner only) */
+        get: operations["ApproversController_getApprovers"];
+        /** Replace the REVIEW approver set and threshold; the Registry is reconciled asynchronously (owner only) */
+        put: operations["ApproversController_replaceApprovers"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/payments/settle": {
         parameters: {
             query?: never;
@@ -713,6 +853,66 @@ export interface components {
              */
             role: "OWNER" | "ADMIN" | "DEVELOPER" | "REVIEWER";
         };
+        CreateApiKeyDto: {
+            /** @example Trading bot production key */
+            name: string;
+            /** @example agent_123 */
+            agentId?: string | null;
+        };
+        CreatedApiKeyDto: {
+            id: string;
+            name: string;
+            agentId: string | null;
+            /** @example agk_live_a1b2c3d */
+            keyPrefix: string;
+            createdAt: string;
+            lastUsedAt: string | null;
+            revokedAt: string | null;
+            /** @description Full secret key. Shown once at creation and never persisted in plaintext. */
+            secretKey: string;
+        };
+        ApiKeySummaryDto: {
+            id: string;
+            name: string;
+            agentId: string | null;
+            /** @example agk_live_a1b2c3d */
+            keyPrefix: string;
+            createdAt: string;
+            lastUsedAt: string | null;
+            revokedAt: string | null;
+        };
+        CreateWebhookDto: {
+            /**
+             * Format: uri
+             * @example https://api.example.com/webhooks/aegora
+             */
+            url: string;
+            /**
+             * @example [
+             *       "approval.approved",
+             *       "payment.settled"
+             *     ]
+             */
+            events: ("approval.approved" | "approval.rejected" | "payment.settled")[];
+        };
+        CreatedWebhookDto: {
+            id: string;
+            url: string;
+            events: string[];
+            secretPrefix: string;
+            active: boolean;
+            createdAt: string;
+            /** @description HMAC-SHA256 signing secret. Shown once at creation. */
+            signingSecret: string;
+        };
+        WebhookSummaryDto: {
+            id: string;
+            url: string;
+            events: string[];
+            secretPrefix: string;
+            active: boolean;
+            createdAt: string;
+        };
         CreateAgentDto: {
             /** @example ResearchBot */
             name: string;
@@ -828,6 +1028,40 @@ export interface components {
             expiresAt: string | null;
             createdBySubject: string;
             createdAt: string;
+        };
+        SimulatePolicyRequestDto: {
+            /**
+             * @description Integer base units as string
+             * @example 150000
+             */
+            amountBaseUnits: string;
+            /** @example USDC */
+            asset: string;
+            /** @example eip155:84532 */
+            network: string;
+            /** @example prov_demo */
+            providerId: string;
+            /** @example market-data */
+            category?: string | null;
+        };
+        SimulatePolicyDto: {
+            rules: components["schemas"]["PolicyRulesDto"];
+            request: components["schemas"]["SimulatePolicyRequestDto"];
+            /** @example 0 */
+            spentTodayBaseUnits?: string;
+            /** @example 0 */
+            spentMonthBaseUnits?: string;
+            /** @example 0 */
+            requestsInLastHour?: number;
+            /** @example true */
+            providerVerified?: boolean;
+        };
+        SimulatePolicyResponseDto: {
+            /** @enum {string} */
+            decision: "ALLOW" | "REVIEW" | "BLOCK";
+            reasonCodes: string[];
+            policyHash: string;
+            evaluatedAt: string;
         };
         DecisionCountsResponseDto: {
             /** @description UTC day, YYYY-MM-DD */
@@ -990,6 +1224,58 @@ export interface components {
         DecideApprovalDto: {
             /** @description Optional note recorded with the human decision */
             note?: string | null;
+        };
+        ApproverSetResponseDto: {
+            /** @example ws_123 */
+            workspaceId: string;
+            /**
+             * @description Null until a threshold has been set.
+             * @example 1
+             */
+            threshold: number | null;
+            /**
+             * @example [
+             *       "0x1111111111111111111111111111111111111111"
+             *     ]
+             */
+            approvers: string[];
+        };
+        ReplaceApproversDto: {
+            /**
+             * @description The complete desired approver set. Addresses not listed are deactivated.
+             * @example [
+             *       "0x1111111111111111111111111111111111111111"
+             *     ]
+             */
+            approvers: string[];
+            /**
+             * @description Signatures required for a REVIEW approval. Must not exceed the number of approvers.
+             * @example 1
+             */
+            threshold: number;
+        };
+        ChainSyncStatusResponseDto: {
+            /** @example b1f0c0de-3a7e-4f8e-9d0b-6f2a1c9e7d10 */
+            jobId: string;
+            /** @enum {string} */
+            status: "PENDING" | "PROCESSING" | "SUCCEEDED" | "FAILED" | "SUPERSEDED" | "SKIPPED";
+        };
+        ReplaceApproversResponseDto: {
+            /** @example ws_123 */
+            workspaceId: string;
+            /**
+             * @description Null until a threshold has been set.
+             * @example 1
+             */
+            threshold: number | null;
+            /**
+             * @example [
+             *       "0x1111111111111111111111111111111111111111"
+             *     ]
+             */
+            approvers: string[];
+            /** @description Registry reconcile job. PENDING until the worker applies it; SKIPPED when PAYMENT_MANAGER_MODE is not rpc-v2. */
+            chainSync?: components["schemas"]["ChainSyncStatusResponseDto"];
         };
         SettlePaymentDto: {
             /** @description Payment request id from preflight */
@@ -1207,6 +1493,50 @@ export interface operations {
             };
         };
     };
+    MembershipsController_deleteWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MembershipsController_renameWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWorkspaceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceSummaryDto"];
+                };
+            };
+        };
+    };
     MembershipsController_listMembers: {
         parameters: {
             query?: never;
@@ -1296,6 +1626,150 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MembershipResponseDto"];
                 };
+            };
+        };
+    };
+    MembershipsController_resendInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                membershipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipResponseDto"];
+                };
+            };
+        };
+    };
+    ApiKeysController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeySummaryDto"][];
+                };
+            };
+        };
+    };
+    ApiKeysController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateApiKeyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedApiKeyDto"];
+                };
+            };
+        };
+    };
+    ApiKeysController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WebhooksController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookSummaryDto"][];
+                };
+            };
+        };
+    };
+    WebhooksController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWebhookDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedWebhookDto"];
+                };
+            };
+        };
+    };
+    WebhooksController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1492,6 +1966,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PolicyResponseDto"];
+                };
+            };
+        };
+    };
+    PoliciesController_simulate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulatePolicyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulatePolicyResponseDto"];
                 };
             };
         };
@@ -1887,6 +2384,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApprovalResponseDto"];
+                };
+            };
+        };
+    };
+    ApproversController_getApprovers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApproverSetResponseDto"];
+                };
+            };
+        };
+    };
+    ApproversController_replaceApprovers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceApproversDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplaceApproversResponseDto"];
                 };
             };
         };

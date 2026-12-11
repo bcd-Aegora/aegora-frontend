@@ -234,3 +234,50 @@ test("a status change without a displayed status sends no body", async () => {
     { url: "http://api.test/v1/agents/ag_1/resume", method: "POST", body: undefined },
   ]);
 });
+
+test("getApproverSet reads the owner's REVIEW approver set", async () => {
+  const calls = captureFetch({
+    workspaceId: "ws_demo",
+    threshold: 2,
+    approvers: ["0x00000000000000000000000000000000000000A1"],
+  });
+  const result = await new ApiClient({ baseUrl: "http://api.test", workspaceId: "ws_demo" }).getApproverSet();
+
+  assert.equal(result.threshold, 2);
+  assert.deepEqual(calls, [{ url: "http://api.test/v1/approvers", method: "GET", body: undefined }]);
+});
+
+test("replaceApproverSet sends the whole desired set and threshold in one PUT", async () => {
+  const calls = captureFetch({
+    workspaceId: "ws_demo",
+    threshold: 1,
+    approvers: ["0x00000000000000000000000000000000000000a1"],
+    chainSync: { jobId: "job_1", status: "PENDING" },
+  });
+  const result = await new ApiClient({ baseUrl: "http://api.test", workspaceId: "ws_demo" }).replaceApproverSet({
+    approvers: ["0x00000000000000000000000000000000000000a1"],
+    threshold: 1,
+  });
+
+  assert.equal(result.chainSync?.status, "PENDING");
+  assert.deepEqual(calls, [
+    {
+      url: "http://api.test/v1/approvers",
+      method: "PUT",
+      body: { approvers: ["0x00000000000000000000000000000000000000a1"], threshold: 1 },
+    },
+  ]);
+});
+
+test("a non-owner's approver request surfaces as a 403 the panel can show as permission denied", async () => {
+  captureFetch(
+    { error: { code: "WORKSPACE_ROLE_DENIED", message: "Role ADMIN is not permitted to approvers:manage", correlationId: "cor_2" } },
+    403,
+  );
+  await assert.rejects(new ApiClient({ baseUrl: "http://api.test" }).getApproverSet(), (error: unknown) => {
+    assert.ok(error instanceof ApiClientError);
+    assert.equal(error.status, 403);
+    assert.equal(error.code, "WORKSPACE_ROLE_DENIED");
+    return true;
+  });
+});
