@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { ButtonLink } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
+import { Building2 } from "lucide-react";
 import { CreateWorkspaceForm } from "./CreateWorkspaceForm";
 import { SetupFrame } from "./SetupFrame";
+import { SetupHeroMark } from "./setupVisuals";
 import { WorkspacePreview } from "./WorkspacePreview";
 import {
   isAtWorkspaceLimit,
@@ -46,6 +48,7 @@ export function NewWorkspaceStep({ email, currentWorkspaceName, quota }: Props) 
       }
     >
       <header>
+        <SetupHeroMark icon={Building2} />
         <h1 className="font-display text-[1.95rem] font-semibold leading-[1.05] tracking-[-0.025em] text-ink sm:text-[2.5rem]">
           Create another workspace
         </h1>

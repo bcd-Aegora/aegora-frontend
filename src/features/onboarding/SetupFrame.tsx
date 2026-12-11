@@ -6,9 +6,9 @@ import { SIGN_OUT_PATH } from "@/lib/auth/sign-out";
 import { displayNameFromEmail, initialsFromEmail, ROLE_THEME } from "@/lib/auth/role-theme";
 import { NavIcon } from "@/features/dashboard/NavIcon";
 import { visibleNav } from "@/features/dashboard/nav";
+import { Lock } from "lucide-react";
 import { SignOutIcon } from "./setupIcons";
-
-export const SETUP_STEP_COUNT = 2;
+import { SetupJourney } from "./setupVisuals";
 
 type Props = {
   email: string;
@@ -69,8 +69,9 @@ export function SetupFrame({ email, roleLine, workspaceName, step, aside, footer
           </div>
 
           <div className="console-rail-scroll">
-            <p className="px-3 pb-2 text-[0.72rem] leading-snug text-brand-muted">
-              {step === 2 ? "Opens when you continue to the console." : "Unlocks once your workspace is created."}
+            <p className="mx-1 mb-3 flex items-start gap-2 rounded-xl bg-ink/[0.035] px-3 py-2.5 text-[0.72rem] leading-snug text-brand-muted">
+              <Lock size={13} strokeWidth={2} aria-hidden="true" className="mt-px shrink-0" />
+              <span>{step === 2 ? "Opens when you continue to the console." : "Unlocks once your workspace is created."}</span>
             </p>
             <nav aria-label="Console" className="console-rail-nav">
               {GROUPS.map((group) => {
@@ -144,7 +145,6 @@ export function SetupFrame({ email, roleLine, workspaceName, step, aside, footer
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-                {step ? <SetupProgress step={step} /> : null}
                 <ThemeToggle variant="icon" />
                 <span className="console-network-chip hidden items-center gap-1.5 lg:inline-flex">
                   <span className="stage-dot" aria-hidden="true" />
@@ -166,12 +166,16 @@ export function SetupFrame({ email, roleLine, workspaceName, step, aside, footer
           >
             {aside ? (
               <div className="mx-auto grid w-full max-w-[66rem] gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] xl:gap-x-24">
-                <div className="min-w-0">{children}</div>
+                <div className="min-w-0">
+                  {step ? <SetupJourney current={step} /> : null}
+                  {children}
+                </div>
                 <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-1">{aside}</div>
                 {footer ? <div className="min-w-0 lg:col-start-1 lg:row-start-2">{footer}</div> : null}
               </div>
             ) : (
               <div className="mx-auto w-full max-w-[36rem]">
+                {step ? <SetupJourney current={step} /> : null}
                 {children}
                 {footer}
               </div>
@@ -179,27 +183,6 @@ export function SetupFrame({ email, roleLine, workspaceName, step, aside, footer
           </main>
         </div>
       </div>
-    </div>
-  );
-}
-
-/** "Step 1 of 2" with two short segments, kept in the topbar so it never competes with the heading. */
-function SetupProgress({ step }: { step: 1 | 2 }) {
-  return (
-    <div className="flex items-center gap-2.5" role="group" aria-label={`Setup, step ${step} of ${SETUP_STEP_COUNT}`}>
-      <span aria-hidden="true" className="flex gap-1">
-        {Array.from({ length: SETUP_STEP_COUNT }, (_, index) => (
-          <span
-            key={index}
-            className={`h-1 w-5 rounded-full transition-colors duration-300 ${
-              index < step ? "bg-[var(--brand-fill)]" : "bg-ink/15"
-            }`}
-          />
-        ))}
-      </span>
-      <span aria-hidden="true" className="text-xs font-semibold tabular-nums text-brand-muted">
-        {step} of {SETUP_STEP_COUNT}
-      </span>
     </div>
   );
 }
