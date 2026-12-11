@@ -34,7 +34,9 @@ import {
   switchEthereumChain,
 } from "@/lib/wallet/eip1193";
 import type { SessionRole } from "@/lib/auth/types";
-import { formatAmount, toNumber } from "@/lib/format";
+import { formatAmount, formatUtc, toNumber } from "@/lib/format";
+import { SettleNow } from "@/features/developers/SettleNow";
+import { isSettleable, settleDeadline } from "./settleWindow";
 import { ApprovalDetail, type PendingDecision } from "./ApprovalDetail";
 import { ApprovalQueue } from "./ApprovalQueue";
 import { ApprovalToolbar } from "./ApprovalToolbar";
@@ -102,6 +104,9 @@ export function ApprovalsPage({
   const [demoReady, setDemoReady] = useState(false);
   const canRead = can(role, WorkspacePermissions.APPROVALS_READ);
   const canDecide = can(role, WorkspacePermissions.APPROVALS_DECIDE);
+  const canSettle = can(role, WorkspacePermissions.PAYMENTS_EXECUTE);
+  // "unknown" until /v1/me answers, or when it fails: never block approving on a lookup failure.
+  const [wallet, setWallet] = useState<"unknown" | "linked" | "missing">("unknown");
   const liveApprovals = useApprovals();
   const approvals = isDemo ? demoApprovals : liveApprovals;
   const [loading, setLoading] = useState(live && canRead);
@@ -179,6 +184,24 @@ export function ApprovalsPage({
       cancelled = true;
     };
   }, [api, live, reloadKey, canRead, isDemo]);
+
+  // Approving signs with the caller's linked wallet. Check up front so a reviewer without one is told
+  // before MetaMask opens. UX only: the backend rejects an approval from an unlinked caller itself.
+  useEffect(() => {
+    if (!live || isDemo || !canDecide) return;
+    let cancelled = false;
+    api
+      .getMyWallet()
+      .then((linked) => {
+        if (!cancelled) setWallet(linked ? "linked" : "missing");
+      })
+      .catch(() => {
+        if (!cancelled) setWallet("unknown");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [api, live, isDemo, canDecide]);
 
   const waiting = forAgent(
     approvals.filter((entry) => entry.status === "PENDING"),
@@ -278,6 +301,15 @@ export function ApprovalsPage({
       return;
     }
 
+    if (decision === "APPROVED" && wallet === "missing") {
+      setFeedback({
+        tone: "warning",
+        text: "Link your approval wallet in Settings → Approval wallet before approving. Approvals are signed with that wallet. Nothing was recorded or paid.",
+      });
+      setPending(null);
+      return;
+    }
+
     setSubmitting(true);
     try {
       let updated;
@@ -330,7 +362,7 @@ export function ApprovalsPage({
         tone: decision === "APPROVED" ? "success" : "info",
         text:
           decision === "APPROVED"
-            ? `Approved ${formatAmount(mapped.amount, mapped.asset)} to ${mapped.providerName}. The decision is recorded. Settlement is a separate step and uses a stub adapter in this build, so no funds moved.`
+            ? `Approved ${formatAmount(mapped.amount, mapped.asset)} to ${mapped.providerName}. Your signed decision is recorded, but nothing is paid yet. Settle it from Decided below within 60 minutes, or let the agent settle it.`
             : `Rejected ${formatAmount(mapped.amount, mapped.asset)} to ${mapped.providerName}. No funds moved.`,
       });
     } catch (error) {
@@ -437,6 +469,19 @@ export function ApprovalsPage({
         ) : null}
       </div>
 
+      {wallet === "missing" && waiting.length > 0 ? (
+        <Notice tone="warning">
+          <p className="font-semibold">Connect an approval wallet to approve requests</p>
+          <p>
+            Approving a payment is signed in MetaMask with your linked wallet. You have none linked yet, so
+            approvals will be refused. Rejecting does not need a wallet.{" "}
+            <Link href="/settings" className="font-semibold underline underline-offset-4">
+              Link a wallet in Settings
+            </Link>
+          </p>
+        </Notice>
+      ) : null}
+
       {agentFilter ? (
         <Notice tone="info">
           Showing only {filterName}.{" "}
@@ -526,6 +571,29 @@ export function ApprovalsPage({
         <DecidedList
           history={history}
           onOpenAudit={isDemo ? undefined : setAuditItem}
+          renderSettle={
+            isDemo || !canSettle
+              ? undefined
+              : (entry) => {
+                  const deadline = settleDeadline(entry);
+                  if (!entry.amountBaseUnits || !deadline || !isSettleable(entry)) return null;
+                  return (
+                    <div className="mt-3 space-y-1.5">
+                      <p className="text-xs text-brand-muted">
+                        Approved but not paid until settled. Settle by {formatUtc(deadline.toISOString())}.
+                      </p>
+                      <SettleNow
+                        api={api}
+                        paymentRequestId={entry.transactionId}
+                        amountBaseUnits={entry.amountBaseUnits}
+                        asset={entry.asset}
+                        network={entry.network}
+                        providerName={entry.providerName}
+                      />
+                    </div>
+                  );
+                }
+          }
         />
       )}
       {!isDemo && auditItem ? (

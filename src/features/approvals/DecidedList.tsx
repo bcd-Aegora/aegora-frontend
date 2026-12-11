@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "@/components/ui/HardLink";
 import { DecisionLogArt } from "@/components/art/ApprovalArt";
 import { EmptyState, SectionHeading, StatusBadge, type StatusTone } from "@/components/ui";
@@ -46,9 +47,12 @@ function StatusIcon({ status }: { status: ApprovalStatus }) {
 export function DecidedList({
   history,
   onOpenAudit,
+  renderSettle,
 }: {
   history: ApprovalRequest[];
   onOpenAudit?: (item: ApprovalRequest) => void;
+  /** The settle control for a row, or null when that row cannot be paid from here. */
+  renderSettle?: (item: ApprovalRequest) => ReactNode;
 }) {
   return (
     <div className="space-y-4">
@@ -110,6 +114,7 @@ export function DecidedList({
                     </Link>
                   )}
                 </div>
+                {renderSettle ? renderSettle(entry) : null}
               </div>
             </li>
           ))}

@@ -16,7 +16,7 @@ type State =
   | { status: "failed"; message: string; uncertain: boolean };
 
 /**
- * Pays an ALLOW decision from the console, the same call an agent makes
+ * Pays an ALLOW decision or an approved REVIEW from the console, the same call an agent makes
  * (`POST /v1/payments/settle`). UX only: the backend checks permission, policy,
  * on-chain readiness and idempotency.
  */

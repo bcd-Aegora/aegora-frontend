@@ -40,6 +40,10 @@ test("without lookups the ids are shown, never blank", () => {
   assert.equal(m.providerVerified, false);
 });
 
+test("keeps the exact base-unit amount, so an approved request can be settled", () => {
+  assert.equal(mapApiApproval(row).amountBaseUnits, "150000");
+});
+
 test("keeps the agent id, so a queue can be filtered to one agent", () => {
   assert.equal(mapApiApproval(row).agentId, "agent_1");
 });
