@@ -65,8 +65,33 @@ export function ApprovalWalletCard({ workspaceId }: { workspaceId: string }) {
   }, [api, live]);
 
   useEffect(() => {
-    void loadWallet();
-  }, [loadWallet]);
+    if (!live) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const me = await api.request<MeResponse>("GET", "/v1/me");
+        if (!cancelled) {
+          setWallet(me.wallet ?? null);
+          setError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof ApiClientError
+              ? err.message
+              : "Could not load your linked approval wallet.",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [api, live]);
 
   async function handleLink() {
     setError(null);
