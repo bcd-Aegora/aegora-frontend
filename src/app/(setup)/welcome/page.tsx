@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default async function WelcomePage() {
   const access = await resolveDashboardAccess();
   if (access.state === "signed_out") redirect("/login?next=/welcome");
-  if (access.state === "empty") redirect("/overview");
+  if (access.state === "empty" || access.state === "unavailable") redirect("/overview");
 
   const { session } = access;
   if (session.kind !== "oidc" || session.role !== "owner") redirect("/overview");

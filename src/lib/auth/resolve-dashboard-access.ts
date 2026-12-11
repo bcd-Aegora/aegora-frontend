@@ -8,10 +8,13 @@ import { OIDC_AT_COOKIE } from "./oidc/tokens";
 import { accessTokenHasEmailClaim } from "./oidc/token-exchange";
 import type { Session } from "./types";
 import { WORKSPACE_COOKIE } from "./workspace-cookie";
+import { classifyWorkspaceLookupFailure } from "./workspace-lookup-failure";
 
 export type DashboardAccess =
   | { state: "signed_out" }
   | { state: "empty"; userId: string; email: string; emailClaim: boolean }
+  /** Memberships could not be loaded (rate limit, outage, misconfiguration). Not the same as none. */
+  | { state: "unavailable" }
   | { state: "ready"; session: Session; workspaces: ApiWorkspaceSummary[] };
 
 /**
@@ -57,7 +60,7 @@ export async function resolveDashboardAccess(): Promise<DashboardAccess> {
     process.env.NEXT_PUBLIC_API_BASE_URL ??
     ""
   ).replace(/\/$/, "");
-  if (!apiBase) return empty;
+  if (!apiBase) return { state: "unavailable" };
 
   try {
     const api = new ApiClient({
@@ -87,7 +90,7 @@ export async function resolveDashboardAccess(): Promise<DashboardAccess> {
       },
       workspaces,
     };
-  } catch {
-    return empty;
+  } catch (error) {
+    return { state: classifyWorkspaceLookupFailure(error) };
   }
 }
