@@ -1,38 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Notice, StatusBadge } from "@/components/ui";
+import { useEffect, useMemo, useState } from "react";
+import { Button, Notice, StatusBadge, type StatusTone } from "@/components/ui";
 import { ApiClient, ApiClientError } from "@/lib/api/client";
+import type { ApiLinkedWallet, ApproverStatus } from "@/lib/api/types";
 import {
   getEthereumProvider,
   personalSign,
   requestAccounts,
 } from "@/lib/wallet/eip1193";
 
-type ApproverStatus = "none" | "pending" | "active" | "failed";
-
-type LinkedWallet = {
-  address: string;
-  approverStatus: ApproverStatus;
-};
-
-type MeResponse = {
-  wallet?: LinkedWallet | null;
-};
-
-type ChallengeResponse = {
-  nonce: string;
-  message: string;
-  expiresAt: string;
-};
-
 const STATUS_BADGE: Record<
   ApproverStatus,
-  { label: string; tone: "neutral" | "warn" | "ok" | "danger" }
+  { label: string; tone: StatusTone }
 > = {
   none: { label: "Not synced", tone: "neutral" },
-  pending: { label: "Syncing on chain", tone: "warn" },
-  active: { label: "Active approver", tone: "ok" },
+  pending: { label: "Syncing on chain", tone: "warning" },
+  active: { label: "Active approver", tone: "success" },
   failed: { label: "Sync failed", tone: "danger" },
 };
 
@@ -40,33 +24,40 @@ export function ApprovalWalletCard({ workspaceId }: { workspaceId: string }) {
   const api = useMemo(() => new ApiClient({ workspaceId }), [workspaceId]);
   const live = api.isConfigured();
 
-  const [wallet, setWallet] = useState<LinkedWallet | null>(null);
+  const [wallet, setWallet] = useState<ApiLinkedWallet | null>(null);
   const [loading, setLoading] = useState(live);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
-  const loadWallet = useCallback(async () => {
-    if (!live) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const me = await api.request<MeResponse>("GET", "/v1/me");
-      setWallet(me.wallet ?? null);
-    } catch (err) {
-      setError(
-        err instanceof ApiClientError
-          ? err.message
-          : "Could not load your linked approval wallet.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [api, live]);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    void loadWallet();
-  }, [loadWallet]);
+    if (!live) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const linked = await api.getMyWallet();
+        if (cancelled) return;
+        setWallet(linked);
+        setError(null);
+      } catch (err) {
+        if (cancelled) return;
+        setError(err instanceof ApiClientError ? err.message : "Could not load your linked approval wallet.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [api, live, reloadKey]);
+
+  function reloadWallet() {
+    setLoading(true);
+    setError(null);
+    setReloadKey((n) => n + 1);
+  }
 
   async function handleLink() {
     setError(null);
@@ -82,20 +73,13 @@ export function ApprovalWalletCard({ workspaceId }: { workspaceId: string }) {
     setBusy(true);
     try {
       const [address] = await requestAccounts(provider);
-      const challenge = await api.request<ChallengeResponse>(
-        "POST",
-        "/v1/me/wallet/challenge",
-        { address },
-      );
+      const challenge = await api.createWalletChallenge(address);
       const signature = await personalSign(
         provider,
         challenge.message,
         address,
       );
-      const linked = await api.request<LinkedWallet>("POST", "/v1/me/wallet", {
-        signature,
-        nonce: challenge.nonce,
-      });
+      const linked = await api.linkWallet({ signature, nonce: challenge.nonce });
       setWallet(linked);
       setInfo(
         "Wallet linked. On-chain approver registration will sync shortly.",
@@ -118,7 +102,7 @@ export function ApprovalWalletCard({ workspaceId }: { workspaceId: string }) {
     setInfo(null);
     setBusy(true);
     try {
-      await api.request("DELETE", "/v1/me/wallet");
+      await api.unlinkWallet();
       setWallet(null);
       setInfo("Approval wallet unlinked.");
     } catch (err) {
@@ -180,7 +164,7 @@ export function ApprovalWalletCard({ workspaceId }: { workspaceId: string }) {
                 </p>
               )}
               {wallet.approverStatus === "failed" && (
-                <p className="mt-2 text-xs text-danger-ink">
+                <p className="mt-2 text-xs text-bad-ink">
                   On-chain approver registration failed. Check chain-sync jobs
                   or retry linking.
                 </p>
@@ -193,7 +177,7 @@ export function ApprovalWalletCard({ workspaceId }: { workspaceId: string }) {
           )}
 
           {error && <Notice tone="danger">{error}</Notice>}
-          {info && <Notice tone="ok">{info}</Notice>}
+          {info && <Notice tone="success">{info}</Notice>}
 
           <div className="flex flex-wrap items-center gap-3">
             <Button
@@ -212,7 +196,7 @@ export function ApprovalWalletCard({ workspaceId }: { workspaceId: string }) {
                 <Button
                   type="button"
                   variant="secondary"
-                  onClick={() => void loadWallet()}
+                  onClick={reloadWallet}
                   disabled={busy}
                 >
                   Refresh status
