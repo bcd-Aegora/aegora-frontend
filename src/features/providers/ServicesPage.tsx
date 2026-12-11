@@ -86,7 +86,7 @@ function readDemoCatalog(workspaceId: string): SavedDemoCatalog {
 const CATALOG_STEPS: readonly HowItWorksStep[] = [
   {
     title: "Register a provider",
-    text: "Add a provider you trust. Prefer ones marked Verified.",
+    text: "Add a provider you trust. Agents can only pay providers that are verified and active.",
     Art: StorefrontArt,
   },
   {
