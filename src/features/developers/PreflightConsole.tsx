@@ -24,6 +24,7 @@ import {
 import type { Loaded } from "./loaded";
 import { effectiveId, isSelectable } from "./selectable";
 import { SettleNow } from "./SettleNow";
+import { VaultCoverageNote } from "./VaultCoverageNote";
 import { shouldRotateKey } from "./shouldRotateKey";
 
 type Result =
@@ -362,6 +363,15 @@ export function PreflightConsole({
                     A reviewer must decide this in Approvals. Approval id:{" "}
                     <code className="font-mono text-xs">{result.response.approvalId}</code>
                   </p>
+                ) : null}
+                {result.response.decision === "ALLOW" ? (
+                  <VaultCoverageNote
+                    key={`vault-${result.response.requestId}`}
+                    api={api}
+                    agentId={result.request.agentId}
+                    asset={result.request.asset}
+                    amountBaseUnits={result.request.amountBaseUnits}
+                  />
                 ) : null}
                 {result.response.decision === "ALLOW" && canSettle ? (
                   <SettleNow
