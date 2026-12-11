@@ -41,6 +41,10 @@ import { mapApiApproval } from "./mapApiApproval";
 import { loadApprovals } from "./loadApprovals";
 import { currentDemoApprovals, demoApprovalsKey, readSavedDemoApprovals } from "./demoApprovalStore";
 import { createDemoApprovals } from "./mockApprovals";
+import {
+  assertWalletNetworkMatches,
+  type Eip1193Provider,
+} from "./wallet-network";
 import type { ApprovalRequest } from "./types";
 import type { ApprovalViewPreset } from "./viewPresets";
 import { forgetLegacyDemoModes } from "@/features/dashboard/legacyDemoMode";
@@ -92,6 +96,7 @@ export function ApprovalsPage({
   const [query, setQuery] = useState<ListingQuery>(DEFAULT_QUERY);
   // Guards against a double click sending the same decision twice.
   const [submitting, setSubmitting] = useState(false);
+  const [signingId, setSigningId] = useState<string | null>(null);
 
   // Hydrate demo records after mount (never during server rendering).
   // Sample requests are used only without an API; live API rows are never mixed with them.
@@ -279,7 +284,7 @@ export function ApprovalsPage({
         tone: decision === "APPROVED" ? "success" : "info",
         text:
           decision === "APPROVED"
-            ? `Approved ${formatAmount(mapped.amount, mapped.asset)} to ${mapped.providerName}. The decision is recorded. Settlement is a separate step and uses a stub adapter in this build, so no funds moved.`
+            ? `Approved ${formatAmount(mapped.amount, mapped.asset)} to ${mapped.providerName}. Collect the required Workspace Approver wallet signatures before submitting settlement.`
             : `Rejected ${formatAmount(mapped.amount, mapped.asset)} to ${mapped.providerName}. No funds moved.`,
       });
     } catch (error) {
@@ -294,6 +299,89 @@ export function ApprovalsPage({
       }
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const settleAfterApproval = async (target: ApprovalRequest) => {
+    const transaction = await api.settlePayment(target.transactionId);
+    setFeedback({
+      tone: transaction.status === "SETTLED" ? "success" : "warning",
+      text:
+        transaction.status === "SETTLED"
+          ? `Payment confirmed on chain${transaction.settlementReference ? ` · ${transaction.settlementReference}` : ""}.`
+          : `Payment status is ${transaction.status}. Check transaction history before retrying.`,
+    });
+    setReloadKey((key) => key + 1);
+  };
+
+  const collectSignatureAndSettle = async (target: ApprovalRequest) => {
+    if (isDemo || signingId) return;
+    setSigningId(target.id);
+    let signatureSaved = false;
+    try {
+      const signing = await api.getApprovalSigningData(target.id);
+      const ethereum = (window as Window & { ethereum?: Eip1193Provider })
+        .ethereum;
+      if (!ethereum) {
+        throw new Error("No browser wallet is available. Install or enable an EIP-1193 wallet.");
+      }
+      const accounts = await ethereum.request({ method: "eth_requestAccounts" });
+      if (!Array.isArray(accounts) || typeof accounts[0] !== "string") {
+        throw new Error("The wallet did not return an account.");
+      }
+      const signerAddress = accounts[0];
+      await assertWalletNetworkMatches(
+        ethereum,
+        signing.typedData.domain.chainId,
+      );
+      const alreadySigned = signing.collected.some(
+        (address) => address.toLowerCase() === signerAddress.toLowerCase(),
+      );
+      if (alreadySigned) {
+        signatureSaved = true;
+        if (signing.collected.length < signing.threshold) {
+          setFeedback({
+            tone: "info",
+            text: `This wallet has already signed (${signing.collected.length}/${signing.threshold}). More Workspace Approvers must sign before settlement.`,
+          });
+          setReloadKey((key) => key + 1);
+          return;
+        }
+        await settleAfterApproval(target);
+        return;
+      }
+      const signature = await ethereum.request({
+        method: "eth_signTypedData_v4",
+        params: [signerAddress, JSON.stringify(signing.typedData)],
+      });
+      if (typeof signature !== "string") {
+        throw new Error("The wallet did not return a signature.");
+      }
+      const progress = await api.submitApprovalSignature(target.id, {
+        signerAddress,
+        signature,
+      });
+      signatureSaved = true;
+      if (progress.collected < progress.threshold) {
+        setFeedback({
+          tone: "info",
+          text: `Wallet signature saved (${progress.collected}/${progress.threshold}). More Workspace Approvers must sign before settlement.`,
+        });
+        setReloadKey((key) => key + 1);
+        return;
+      }
+
+      await settleAfterApproval(target);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : "The request failed.";
+      setFeedback({
+        tone: "warning",
+        text: signatureSaved
+          ? `Signature saved, but settlement was not confirmed: ${detail} Check transaction history before retrying.`
+          : `No signature was saved: ${detail}`,
+      });
+    } finally {
+      setSigningId(null);
     }
   };
 
@@ -471,6 +559,8 @@ export function ApprovalsPage({
         <DecidedList
           history={history}
           onOpenAudit={isDemo ? undefined : setAuditItem}
+          onCollectSignature={isDemo ? undefined : collectSignatureAndSettle}
+          signingId={signingId}
         />
       )}
       {!isDemo && auditItem ? (

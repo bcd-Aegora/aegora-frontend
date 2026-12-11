@@ -45,9 +45,13 @@ function StatusIcon({ status }: { status: ApprovalStatus }) {
 export function DecidedList({
   history,
   onOpenAudit,
+  onCollectSignature,
+  signingId,
 }: {
   history: ApprovalRequest[];
   onOpenAudit?: (item: ApprovalRequest) => void;
+  onCollectSignature?: (item: ApprovalRequest) => void;
+  signingId?: string | null;
 }) {
   return (
     <div className="space-y-4">
@@ -91,6 +95,16 @@ export function DecidedList({
                 </p>
                 <div className="mt-2.5 flex flex-wrap items-center gap-3">
                   <StatusBadge tone={STATUS_TONE[entry.status]}>{STATUS_LABEL[entry.status]}</StatusBadge>
+                  {entry.status === "APPROVED" && onCollectSignature ? (
+                    <button
+                      type="button"
+                      onClick={() => onCollectSignature(entry)}
+                      disabled={signingId === entry.id}
+                      className="text-xs font-semibold text-brand-indigo underline underline-offset-2 hover:text-brand-indigo-hover disabled:cursor-wait disabled:opacity-60"
+                    >
+                      {signingId === entry.id ? "Signing and submitting…" : "Sign & submit payment"}
+                    </button>
+                  ) : null}
                   {onOpenAudit ? (
                     <button
                       type="button"

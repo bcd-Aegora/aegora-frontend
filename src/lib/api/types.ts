@@ -25,6 +25,11 @@ export type ApiPolicy = Omit<Schemas["PolicyResponseDto"], "rules"> & {
   rules: ApiPolicyRules;
 };
 
+export type ApiPolicyReconciliationPreview =
+  Schemas["PolicyReconciliationPreviewDto"];
+export type ApiPolicyReconciliationResult =
+  Schemas["PolicyReconciliationResponseDto"];
+
 export type ApiPreflightResult = Schemas["PreflightResponseDto"];
 export type ApiDecisionCounts = Schemas["DecisionCountsResponseDto"];
 
@@ -51,7 +56,9 @@ export type ApiWorkspaceSummary = Schemas["WorkspaceSummaryDto"];
 
 export type ApiWorkspaceQuota = Schemas["WorkspaceQuotaDto"];
 
-export type ApiMembership = Schemas["MembershipResponseDto"];
+export type ApiMembership = Schemas["MembershipResponseDto"] & {
+  inviteEmail?: "sent" | "skipped" | "failed";
+};
 
 export type ApiWorkspaceRole = ApiMembership["role"];
 
