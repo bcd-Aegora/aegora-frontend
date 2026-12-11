@@ -174,7 +174,7 @@ export function WebhooksSection({
                     <p className="truncate font-mono text-xs font-semibold text-ink">{hook.url}</p>
                     <p className="text-xs text-brand-muted">{hook.events.join(", ")}</p>
                   </div>
-                  <StatusBadge tone={hook.active ? "ok" : "neutral"}>
+                  <StatusBadge tone={hook.active ? "success" : "neutral"}>
                     {hook.active ? "Active" : "Paused"}
                   </StatusBadge>
                   {canWrite ? (

@@ -8,7 +8,6 @@ import type { ApiAgent, ApiProvider } from "@/lib/api/types";
 import { can, WorkspacePermissions } from "@/lib/auth/permissions";
 import type { SessionRole } from "@/lib/auth/types";
 import type { Loaded } from "./loaded";
-import { LockedSection } from "./LockedSection";
 import { PreflightConsole } from "./PreflightConsole";
 import { QuickstartSection } from "./QuickstartSection";
 import { ReasonCodesSection } from "./ReasonCodesSection";

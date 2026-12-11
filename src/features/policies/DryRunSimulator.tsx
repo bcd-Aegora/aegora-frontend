@@ -75,10 +75,10 @@ export function DryRunSimulator({
 
   const tone =
     result?.decision === "ALLOW"
-      ? "ok"
+      ? "success"
       : result?.decision === "REVIEW"
-        ? "warn"
-        : "bad";
+        ? "warning"
+        : "danger";
 
   return (
     <div className="space-y-3 rounded-xl border border-ink/10 bg-brand-pearl/60 p-3.5">

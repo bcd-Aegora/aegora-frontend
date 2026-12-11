@@ -261,9 +261,12 @@ export function MembersPanel({ session }: Props) {
                           setFormError(null);
                           try {
                             const updated = await api.resendInvite(member.id);
-                            setInviteNotice(
-                              inviteMessageForOutcome(updated.email ?? member.email ?? "", updated.inviteEmail),
-                            );
+                            setLastAdded({
+                              email: updated.email ?? member.email ?? null,
+                              roleLabel: roleLabel(member.role),
+                              active: false,
+                              inviteEmail: updated.inviteEmail,
+                            });
                           } catch (error) {
                             setFormError(
                               error instanceof ApiClientError

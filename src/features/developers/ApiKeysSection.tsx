@@ -148,7 +148,7 @@ export function ApiKeysSection({
                     <p className="truncate font-semibold text-ink">{key.name}</p>
                     <p className="font-mono text-xs text-brand-muted">{key.keyPrefix}…</p>
                   </div>
-                  <StatusBadge tone={key.revokedAt ? "neutral" : "ok"}>
+                  <StatusBadge tone={key.revokedAt ? "neutral" : "success"}>
                     {key.revokedAt ? "Revoked" : "Active"}
                   </StatusBadge>
                   {canWrite && !key.revokedAt ? (
