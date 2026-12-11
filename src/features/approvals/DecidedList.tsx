@@ -1,4 +1,5 @@
 import Link from "@/components/ui/HardLink";
+import { DecisionLogArt } from "@/components/art/ApprovalArt";
 import { EmptyState, SectionHeading, StatusBadge, type StatusTone } from "@/components/ui";
 import { formatAmount, formatUtc } from "@/lib/format";
 import type { ApprovalRequest, ApprovalStatus } from "./types";
@@ -64,6 +65,7 @@ export function DecidedList({
       />
       {history.length === 0 ? (
         <EmptyState
+          art={<DecisionLogArt className="w-32" />}
           title="Nothing decided yet"
           description="Approved and rejected requests are listed here, with who decided and when."
         />

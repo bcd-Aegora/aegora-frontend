@@ -10,6 +10,10 @@ import {
   type FormEvent,
 } from "react";
 import { AeriMascot } from "@/components/aeri/AeriMascot";
+import { DecideArt, ReadRequestArt } from "@/components/art/ApprovalArt";
+import { ReviewThresholdArt } from "@/components/art/BudgetArt";
+import { HowItWorksStrip, type HowItWorksStep } from "@/components/art/HowItWorksStrip";
+import { NoMatchArt } from "@/components/art/Spot";
 import {
   Button,
   ButtonLink,
@@ -48,6 +52,24 @@ import { TestPaymentLink } from "@/features/dashboard/TestPaymentLink";
 
 type Pending = PendingDecision | null;
 type Feedback = { tone: "success" | "info" | "warning" | "danger"; text: string } | null;
+
+const APPROVAL_STEPS: readonly HowItWorksStep[] = [
+  {
+    title: "A rule pauses a payment",
+    text: "When a request is over the review threshold, the policy holds it here. Nothing is paid yet.",
+    Art: ReviewThresholdArt,
+  },
+  {
+    title: "Read the request",
+    text: "Check the amount, the provider, the asset and network, and which rule paused it.",
+    Art: ReadRequestArt,
+  },
+  {
+    title: "Approve or reject",
+    text: "Approve to let it settle, or reject to stop it. Either way, the decision is recorded.",
+    Art: DecideArt,
+  },
+];
 
 export function ApprovalsPage({
   reviewer,
@@ -405,12 +427,14 @@ export function ApprovalsPage({
 
       {queueFailure && !queueLoading && waiting.length === 0 ? null : agentFilter && waiting.length === 0 && !queueLoading ? (
         <Card className="flex flex-col items-center gap-3 py-10 text-center">
+          <NoMatchArt className="w-32" />
           <h2 className="font-display text-2xl font-semibold tracking-tight">Nothing waiting for this agent</h2>
           <ButtonLink href="/approvals" variant="secondary">
             Show all requests
           </ButtonLink>
         </Card>
       ) : waiting.length === 0 && !queueLoading ? (
+        <>
         <Card tone="featured" className="opal-edge rise flex flex-col items-center gap-3 py-12 text-center">
           <div className="h-36 w-36" aria-hidden="true">
             <AeriMascot mood="happy" renderMode="auto" />
@@ -422,6 +446,8 @@ export function ApprovalsPage({
           </p>
           {live ? <TestPaymentLink role={role} /> : null}
         </Card>
+        <HowItWorksStrip label="How approvals work" steps={APPROVAL_STEPS} />
+        </>
       ) : waiting.length > 0 ? (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)]">
           <ApprovalQueue

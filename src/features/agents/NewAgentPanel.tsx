@@ -3,7 +3,7 @@
 import { type FormEvent, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
-import { CreateAgentArt } from "./AgentArt";
+import { NameAgentArt } from "./AgentArt";
 import { MAX_NAME_LENGTH, availableSuggestions, validateAgentName } from "./agentName";
 
 /** Default wallet metadata for a new bounded test agent (public metadata only — no keys). */
@@ -77,7 +77,7 @@ export function NewAgentPanel({
           : "grid gap-5 p-5 sm:p-6"
       }
     >
-      {framed ? <CreateAgentArt className="hidden w-36 md:block" /> : null}
+      {framed ? <NameAgentArt className="hidden w-36 md:block" /> : null}
 
       <div className="flex min-w-0 max-w-xl flex-col gap-4">
         <h2 className="font-display text-xl font-semibold tracking-tight">New agent</h2>
