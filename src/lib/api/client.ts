@@ -228,6 +228,42 @@ export class ApiClient {
     return this.request("GET", `/v1/approvals/${id}`);
   }
 
+  async getMe(): Promise<{
+    wallet?: {
+      address: string;
+      approverStatus: "none" | "pending" | "active" | "failed";
+    } | null;
+  }> {
+    return this.request("GET", "/v1/me");
+  }
+
+  async createWalletChallenge(address?: string): Promise<{
+    nonce: string;
+    message: string;
+    expiresAt: string;
+  }> {
+    return this.request("POST", "/v1/me/wallet/challenge", {
+      ...(address ? { address } : {}),
+    });
+  }
+
+  async linkWallet(
+    signature: string,
+    nonce?: string,
+  ): Promise<{
+    address: string;
+    approverStatus: "none" | "pending" | "active" | "failed";
+  }> {
+    return this.request("POST", "/v1/me/wallet", {
+      signature,
+      ...(nonce ? { nonce } : {}),
+    });
+  }
+
+  async unlinkWallet(): Promise<{ unlinked: boolean }> {
+    return this.request("DELETE", "/v1/me/wallet");
+  }
+
   async getApprovalSigningPayload(id: string): Promise<{
     domain: {
       name: string;

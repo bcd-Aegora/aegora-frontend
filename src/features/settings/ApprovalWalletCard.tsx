@@ -16,23 +16,13 @@ type LinkedWallet = {
   approverStatus: ApproverStatus;
 };
 
-type MeResponse = {
-  wallet?: LinkedWallet | null;
-};
-
-type ChallengeResponse = {
-  nonce: string;
-  message: string;
-  expiresAt: string;
-};
-
 const STATUS_BADGE: Record<
   ApproverStatus,
-  { label: string; tone: "neutral" | "warn" | "ok" | "danger" }
+  { label: string; tone: "neutral" | "warning" | "success" | "danger" }
 > = {
   none: { label: "Not synced", tone: "neutral" },
-  pending: { label: "Syncing on chain", tone: "warn" },
-  active: { label: "Active approver", tone: "ok" },
+  pending: { label: "Syncing on chain", tone: "warning" },
+  active: { label: "Active approver", tone: "success" },
   failed: { label: "Sync failed", tone: "danger" },
 };
 
@@ -51,7 +41,7 @@ export function ApprovalWalletCard({ workspaceId }: { workspaceId: string }) {
     setLoading(true);
     setError(null);
     try {
-      const me = await api.request<MeResponse>("GET", "/v1/me");
+      const me = await api.getMe();
       setWallet(me.wallet ?? null);
     } catch (err) {
       setError(
@@ -69,7 +59,7 @@ export function ApprovalWalletCard({ workspaceId }: { workspaceId: string }) {
     let cancelled = false;
     (async () => {
       try {
-        const me = await api.request<MeResponse>("GET", "/v1/me");
+        const me = await api.getMe();
         if (!cancelled) {
           setWallet(me.wallet ?? null);
           setError(null);
@@ -107,20 +97,13 @@ export function ApprovalWalletCard({ workspaceId }: { workspaceId: string }) {
     setBusy(true);
     try {
       const [address] = await requestAccounts(provider);
-      const challenge = await api.request<ChallengeResponse>(
-        "POST",
-        "/v1/me/wallet/challenge",
-        { address },
-      );
+      const challenge = await api.createWalletChallenge(address);
       const signature = await personalSign(
         provider,
         challenge.message,
         address,
       );
-      const linked = await api.request<LinkedWallet>("POST", "/v1/me/wallet", {
-        signature,
-        nonce: challenge.nonce,
-      });
+      const linked = await api.linkWallet(signature, challenge.nonce);
       setWallet(linked);
       setInfo(
         "Wallet linked. On-chain approver registration will sync shortly.",
@@ -143,7 +126,7 @@ export function ApprovalWalletCard({ workspaceId }: { workspaceId: string }) {
     setInfo(null);
     setBusy(true);
     try {
-      await api.request("DELETE", "/v1/me/wallet");
+      await api.unlinkWallet();
       setWallet(null);
       setInfo("Approval wallet unlinked.");
     } catch (err) {
@@ -218,7 +201,7 @@ export function ApprovalWalletCard({ workspaceId }: { workspaceId: string }) {
           )}
 
           {error && <Notice tone="danger">{error}</Notice>}
-          {info && <Notice tone="ok">{info}</Notice>}
+          {info && <Notice tone="success">{info}</Notice>}
 
           <div className="flex flex-wrap items-center gap-3">
             <Button
