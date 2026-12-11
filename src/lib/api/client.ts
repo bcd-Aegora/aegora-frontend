@@ -1,4 +1,5 @@
 import type {
+  ApiAccountStatus,
   ApiAgent,
   ApiApproval,
   ApiAuditTimeline,
@@ -88,6 +89,14 @@ export class ApiClient {
   } | null> {
     if (process.env.NODE_ENV === "production") return null;
     return this.request("POST", "/v1/dev/bootstrap");
+  }
+
+  /**
+   * The signed-in person's latest status: whether the IdP says their email is verified, and their
+   * workspaces. Reading it binds invites to a newly verified email. Needs no workspace header.
+   */
+  async getMe(): Promise<ApiAccountStatus> {
+    return this.request("GET", "/v1/me");
   }
 
   async listMyWorkspaces(): Promise<ApiWorkspaceSummary[]> {

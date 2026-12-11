@@ -51,6 +51,9 @@ export type ApiWorkspaceSummary = Schemas["WorkspaceSummaryDto"];
 
 export type ApiWorkspaceQuota = Schemas["WorkspaceQuotaDto"];
 
+/** `GET /v1/me`: live email verification and the caller's workspaces. */
+export type ApiAccountStatus = Schemas["AccountStatusDto"];
+
 export type ApiMembership = Schemas["MembershipResponseDto"];
 
 export type ApiWorkspaceRole = ApiMembership["role"];
