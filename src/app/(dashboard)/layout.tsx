@@ -11,6 +11,7 @@ export default async function DashboardLayout({
 }) {
   const access = await resolveDashboardAccess();
   if (access.state === "signed_out") redirect("/login?next=/overview");
+  if (access.state === "unverified") redirect("/verify-email");
   if (access.state === "unavailable") return <WorkspaceLookupFailed />;
   if (access.state === "empty") {
     return <NoWorkspaceEmpty email={access.email} emailClaim={access.emailClaim} />;

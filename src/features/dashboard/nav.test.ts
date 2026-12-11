@@ -75,6 +75,11 @@ describe("route protection", () => {
     assert.ok(!DASHBOARD_NAV.some((item) => item.href.startsWith("/workspaces")));
   });
 
+  it("protects the verify-email page without listing it in the nav", () => {
+    assert.ok(DASHBOARD_HREFS.includes("/verify-email"));
+    assert.ok(!DASHBOARD_NAV.some((item) => item.href === "/verify-email"));
+  });
+
   it("has a proxy matcher entry for every protected href", () => {
     // npm test runs from the repo root.
     const proxy = readFileSync(join(process.cwd(), "src", "proxy.ts"), "utf8");

@@ -73,6 +73,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an empty workspace (OWNER only) */
+        delete: operations["MembershipsController_deleteWorkspace"];
+        options?: never;
+        head?: never;
+        /** Rename a workspace (OWNER only) */
+        patch: operations["MembershipsController_renameWorkspace"];
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/members": {
         parameters: {
             query?: never;
@@ -107,6 +125,78 @@ export interface paths {
         head?: never;
         /** Change a member role */
         patch: operations["MembershipsController_updateMember"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/members/{membershipId}/resend-invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resend an invite email for a pending membership */
+        post: operations["MembershipsController_resendInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in person's latest account status: email verification and workspaces
+         * @description Reads email verification live from the IdP when the access token predates it, and binds pending invites once the email is verified. Poll it from a "please verify your email" screen.
+         */
+        get: operations["AccountController_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List API keys in the workspace */
+        get: operations["ApiKeysController_list"];
+        put?: never;
+        /** Create a scoped API key (secret returned once) */
+        post: operations["ApiKeysController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/api-keys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke an API key */
+        delete: operations["ApiKeysController_revoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/agents": {
@@ -208,6 +298,23 @@ export interface paths {
         put?: never;
         /** Create an immutable policy version for an agent */
         post: operations["PoliciesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/policies/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dry-run draft policy rules against a sample payment request (no side effects) */
+        post: operations["PoliciesController_simulate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -713,6 +820,61 @@ export interface components {
              */
             role: "OWNER" | "ADMIN" | "DEVELOPER" | "REVIEWER";
         };
+        AccountStatusDto: {
+            /** @description IdP subject of the signed-in person */
+            subject: string;
+            /** @description Email the IdP holds for this person, verified or not; null when the IdP shares none */
+            email: string | null;
+            /** @description True only when the IdP says the email is verified, read live from the IdP when the access token does not already say so. Invites bind only to a verified email. */
+            emailVerified: boolean;
+            /** @description Workspaces this person belongs to, after binding any invites to a verified email */
+            workspaces: components["schemas"]["WorkspaceSummaryDto"][];
+        };
+        ApiErrorDetailDto: {
+            /**
+             * @description Stable machine-readable error code
+             * @example POLICY_NOT_FOUND
+             */
+            code: string;
+            /** @description Human-readable explanation (no stack traces) */
+            message: string;
+            /**
+             * Format: uuid
+             * @description Correlation id for support and audit trails
+             */
+            correlationId: string;
+        };
+        ApiErrorResponseDto: {
+            error: components["schemas"]["ApiErrorDetailDto"];
+        };
+        CreateApiKeyDto: {
+            /** @example Trading bot production key */
+            name: string;
+            /** @example agent_123 */
+            agentId?: string | null;
+        };
+        CreatedApiKeyDto: {
+            id: string;
+            name: string;
+            agentId: string | null;
+            /** @example agk_live_a1b2c3d */
+            keyPrefix: string;
+            createdAt: string;
+            lastUsedAt: string | null;
+            revokedAt: string | null;
+            /** @description Full secret key. Shown once at creation and never persisted in plaintext. */
+            secretKey: string;
+        };
+        ApiKeySummaryDto: {
+            id: string;
+            name: string;
+            agentId: string | null;
+            /** @example agk_live_a1b2c3d */
+            keyPrefix: string;
+            createdAt: string;
+            lastUsedAt: string | null;
+            revokedAt: string | null;
+        };
         CreateAgentDto: {
             /** @example ResearchBot */
             name: string;
@@ -828,6 +990,40 @@ export interface components {
             expiresAt: string | null;
             createdBySubject: string;
             createdAt: string;
+        };
+        SimulatePolicyRequestDto: {
+            /**
+             * @description Integer base units as string
+             * @example 150000
+             */
+            amountBaseUnits: string;
+            /** @example USDC */
+            asset: string;
+            /** @example eip155:84532 */
+            network: string;
+            /** @example prov_demo */
+            providerId: string;
+            /** @example market-data */
+            category?: string | null;
+        };
+        SimulatePolicyDto: {
+            rules: components["schemas"]["PolicyRulesDto"];
+            request: components["schemas"]["SimulatePolicyRequestDto"];
+            /** @example 0 */
+            spentTodayBaseUnits?: string;
+            /** @example 0 */
+            spentMonthBaseUnits?: string;
+            /** @example 0 */
+            requestsInLastHour?: number;
+            /** @example true */
+            providerVerified?: boolean;
+        };
+        SimulatePolicyResponseDto: {
+            /** @enum {string} */
+            decision: "ALLOW" | "REVIEW" | "BLOCK";
+            reasonCodes: string[];
+            policyHash: string;
+            evaluatedAt: string;
         };
         DecisionCountsResponseDto: {
             /** @description UTC day, YYYY-MM-DD */
@@ -1082,23 +1278,6 @@ export interface components {
             policyHash: string | null;
             steps: components["schemas"]["AuditTimelineStepDto"][];
         };
-        ApiErrorDetailDto: {
-            /**
-             * @description Stable machine-readable error code
-             * @example POLICY_NOT_FOUND
-             */
-            code: string;
-            /** @description Human-readable explanation (no stack traces) */
-            message: string;
-            /**
-             * Format: uuid
-             * @description Correlation id for support and audit trails
-             */
-            correlationId: string;
-        };
-        ApiErrorResponseDto: {
-            error: components["schemas"]["ApiErrorDetailDto"];
-        };
     };
     responses: never;
     parameters: never;
@@ -1207,6 +1386,50 @@ export interface operations {
             };
         };
     };
+    MembershipsController_deleteWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MembershipsController_renameWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWorkspaceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceSummaryDto"];
+                };
+            };
+        };
+    };
     MembershipsController_listMembers: {
         parameters: {
             query?: never;
@@ -1296,6 +1519,126 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MembershipResponseDto"];
                 };
+            };
+        };
+    };
+    MembershipsController_resendInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                membershipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipResponseDto"];
+                };
+            };
+        };
+    };
+    AccountController_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountStatusDto"];
+                };
+            };
+            /** @description FORBIDDEN: called with an API key instead of a user token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponseDto"];
+                };
+            };
+            /** @description IDENTITY_PROVIDER_UNAVAILABLE: the IdP could not confirm the account; retry. Never means "not verified". */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponseDto"];
+                };
+            };
+        };
+    };
+    ApiKeysController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeySummaryDto"][];
+                };
+            };
+        };
+    };
+    ApiKeysController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateApiKeyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedApiKeyDto"];
+                };
+            };
+        };
+    };
+    ApiKeysController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1492,6 +1835,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PolicyResponseDto"];
+                };
+            };
+        };
+    };
+    PoliciesController_simulate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulatePolicyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulatePolicyResponseDto"];
                 };
             };
         };
