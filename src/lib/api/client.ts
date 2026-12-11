@@ -143,6 +143,13 @@ export class ApiClient {
     );
   }
 
+  async resendInvite(membershipId: string): Promise<ApiMembership> {
+    return this.request(
+      "POST",
+      `/v1/workspaces/${encodeURIComponent(this.workspaceId)}/members/${encodeURIComponent(membershipId)}/resend-invite`,
+    );
+  }
+
   async listAgents(): Promise<ApiAgent[]> {
     return this.request("GET", "/v1/agents");
   }
