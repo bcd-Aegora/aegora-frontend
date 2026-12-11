@@ -250,6 +250,36 @@ export function MembersPanel({ session }: Props) {
                       });
                     }}
                   />
+                  {isPending ? (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={pending}
+                      className="!min-h-10"
+                      onClick={() => {
+                        startTransition(async () => {
+                          setFormError(null);
+                          try {
+                            const updated = await api.resendInvite(member.id);
+                            setLastAdded({
+                              email: updated.email ?? member.email ?? null,
+                              roleLabel: roleLabel(member.role),
+                              active: false,
+                              inviteEmail: updated.inviteEmail,
+                            });
+                          } catch (error) {
+                            setFormError(
+                              error instanceof ApiClientError
+                                ? error.message
+                                : "Could not resend that invite.",
+                            );
+                          }
+                        });
+                      }}
+                    >
+                      Resend invite
+                    </Button>
+                  ) : null}
                   <Button
                     type="button"
                     variant="secondary"
