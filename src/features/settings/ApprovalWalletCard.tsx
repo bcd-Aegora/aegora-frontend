@@ -51,7 +51,7 @@ export function ApprovalWalletCard({ workspaceId }: { workspaceId: string }) {
     setLoading(true);
     setError(null);
     try {
-      const me = await api.request<MeResponse>("/v1/me");
+      const me = await api.request<MeResponse>("GET", "/v1/me");
       setWallet(me.wallet ?? null);
     } catch (err) {
       setError(
@@ -83,20 +83,18 @@ export function ApprovalWalletCard({ workspaceId }: { workspaceId: string }) {
     try {
       const [address] = await requestAccounts(provider);
       const challenge = await api.request<ChallengeResponse>(
+        "POST",
         "/v1/me/wallet/challenge",
-        {
-          method: "POST",
-          body: { address },
-        },
+        { address },
       );
       const signature = await personalSign(
         provider,
         challenge.message,
         address,
       );
-      const linked = await api.request<LinkedWallet>("/v1/me/wallet", {
-        method: "POST",
-        body: { signature, nonce: challenge.nonce },
+      const linked = await api.request<LinkedWallet>("POST", "/v1/me/wallet", {
+        signature,
+        nonce: challenge.nonce,
       });
       setWallet(linked);
       setInfo(
@@ -120,7 +118,7 @@ export function ApprovalWalletCard({ workspaceId }: { workspaceId: string }) {
     setInfo(null);
     setBusy(true);
     try {
-      await api.request("/v1/me/wallet", { method: "DELETE" });
+      await api.request("DELETE", "/v1/me/wallet");
       setWallet(null);
       setInfo("Approval wallet unlinked.");
     } catch (err) {
