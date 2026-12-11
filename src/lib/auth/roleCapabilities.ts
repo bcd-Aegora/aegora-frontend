@@ -19,6 +19,7 @@ export const PERMISSION_COPY: Record<WorkspacePermission, string> = {
   "members:read": "See who is in the workspace",
   "members:write": "Add people and change their roles",
   "incidents:write": "Stop all payments or freeze an agent",
+  "chain-sync:manage": "See system status and retry on-chain sync",
 };
 
 export const ROLE_ORDER: readonly SessionRole[] = ["owner", "admin", "developer", "reviewer"];

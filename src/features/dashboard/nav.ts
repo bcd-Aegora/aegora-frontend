@@ -11,6 +11,7 @@ export type NavIconName =
   | "trust"
   | "provider"
   | "developers"
+  | "status"
   | "settings";
 
 export type NavItem = {
@@ -33,6 +34,7 @@ export const DASHBOARD_NAV: readonly NavItem[] = [
   // Audit maps to approvals:read until the backend defines an audit permission (spec §8).
   { href: "/trust", label: "Audit", icon: "trust", group: "Commerce", permission: WorkspacePermissions.APPROVALS_READ },
   { href: "/developers", label: "Developers", icon: "developers", group: "Workspace", permission: WorkspacePermissions.PREFLIGHT_RUN },
+  { href: "/status", label: "System status", icon: "status", group: "Workspace", permission: WorkspacePermissions.CHAIN_SYNC_MANAGE },
   { href: "/settings", label: "Settings", icon: "settings", group: "Workspace" },
 ];
 

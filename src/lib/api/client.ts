@@ -8,6 +8,7 @@ import type {
   ApiIncident,
   ApiLinkedWallet,
   ApiMembership,
+  ApiOpsStatus,
   ApiPaidService,
   ApiPolicy,
   ApiPolicyRules,
@@ -288,6 +289,11 @@ export class ApiClient {
     verified?: boolean;
   }): Promise<ApiProvider> {
     return this.request("POST", "/v1/providers", input);
+  }
+
+  /** Operator status: dependencies, chain, wallet balances, chain-sync and 24h payments. OWNER and ADMIN. */
+  async getOpsStatus(): Promise<ApiOpsStatus> {
+    return this.request("GET", "/v1/ops/status");
   }
 
   async listServices(): Promise<ApiPaidService[]> {

@@ -55,6 +55,7 @@ export const config = {
     "/trust/:path*",
     "/provider/:path*",
     "/developers/:path*",
+    "/status/:path*",
     "/settings/:path*",
     "/welcome/:path*",
     "/workspaces/:path*",

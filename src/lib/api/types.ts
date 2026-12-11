@@ -72,3 +72,58 @@ export type ApiLinkedWallet = { address: string; approverStatus: ApproverStatus 
 
 /** A one-time sign-in message the wallet signs to prove it controls the address. */
 export type ApiWalletChallenge = { nonce: string; message: string; expiresAt: string };
+
+/** GET /v1/ops/status (OWNER, ADMIN). Balances are integer strings; addresses are public. */
+export type OpsSeverity = "critical" | "warning";
+export type OpsOverall = "ok" | "warning" | "critical";
+
+export type ApiOpsIssue = {
+  severity: OpsSeverity;
+  code: string;
+  title: string;
+  action: string;
+};
+
+export type ApiOpsWalletRole = "REGISTRAR" | "PAYMENT_AUTHORIZER" | "SETTLEMENT_SIGNER" | "FUND_MANAGER";
+
+export type ApiOpsWallet = {
+  role: ApiOpsWalletRole;
+  address: string;
+  nativeWei: string;
+  usdcBaseUnits: string | null;
+};
+
+export type ApiOpsStatus = {
+  overall: OpsOverall;
+  checkedAt: string;
+  issues: ApiOpsIssue[];
+  dependencies: { name: string; kind: string; status: string; detail?: string }[];
+  chain: {
+    configured: boolean;
+    reachable: boolean;
+    error?: string;
+    chainId?: number;
+    blockNumber?: number;
+    blockAgeSeconds?: number;
+    wallets: ApiOpsWallet[];
+    autoFundCapBaseUnits: string | null;
+  };
+  chainSync: {
+    pending: number;
+    processing: number;
+    failed: number;
+    stuck: number;
+    oldestOpenCreatedAt: string | null;
+  };
+  payments: {
+    windowHours: number;
+    byStatus: Record<"CREATED" | "SUBMITTED" | "SETTLED" | "FAILED" | "UNCERTAIN", number>;
+    uncertain: {
+      id: string;
+      paymentRequestId: string;
+      amountBaseUnits: string;
+      asset: string;
+      createdAt: string;
+    }[];
+  };
+};
