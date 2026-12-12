@@ -8,10 +8,11 @@ import type { ApiAgent, ApiPaidService } from "@/lib/api/types";
 import { can, WorkspacePermissions } from "@/lib/auth/permissions";
 import type { SessionRole } from "@/lib/auth/types";
 import type { Loaded } from "./loaded";
-import { LockedSection } from "./LockedSection";
 import { PreflightConsole } from "./PreflightConsole";
 import { QuickstartSection } from "./QuickstartSection";
 import { ReasonCodesSection } from "./ReasonCodesSection";
+import { ApiKeysSection } from "./ApiKeysSection";
+import { LockedSection } from "./LockedSection";
 import { effectiveId } from "./selectable";
 
 export function DevelopersPage({
@@ -115,12 +116,15 @@ export function DevelopersPage({
       <ReasonCodesSection />
 
       <section aria-label="API keys and webhooks" className="space-y-3">
-        <SectionHeading title="API keys and webhooks" hint="Not available until the backend issues them." />
+        <SectionHeading title="API keys and webhooks" hint="Manage API keys for your agents." />
         <div className="grid gap-3 sm:grid-cols-2">
-          <LockedSection title="API keys">
-            The backend does not issue API keys yet. Until it does, requests use your signed-in workspace
-            session and the workspace id header shown in the snippet. Nothing here creates or stores a key.
-          </LockedSection>
+          <ApiKeysSection
+            workspaceId={workspaceId}
+            live={live}
+            canWrite={can(role, WorkspacePermissions.PROVIDERS_WRITE)}
+            agentId={selectedAgentId}
+          />
+          {/* Swap in <WebhooksSection> once the backend imports WebhooksModule; until then /v1/webhooks is a 404. */}
           <LockedSection title="Webhooks">
             The backend does not send webhooks yet. For now, check Approvals and Payments in the console, or
             poll the audit timeline for a payment.

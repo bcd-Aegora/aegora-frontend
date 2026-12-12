@@ -136,6 +136,16 @@ export class ApiClient {
     return this.request("POST", "/v1/workspaces", input);
   }
 
+  async renameWorkspace(name: string): Promise<ApiWorkspaceSummary> {
+    return this.request("PATCH", `/v1/workspaces/${encodeURIComponent(this.workspaceId)}`, {
+      name,
+    });
+  }
+
+  async deleteWorkspace(): Promise<void> {
+    await this.request("DELETE", `/v1/workspaces/${encodeURIComponent(this.workspaceId)}`);
+  }
+
   async listMembers(): Promise<ApiMembership[]> {
     return this.request("GET", `/v1/workspaces/${encodeURIComponent(this.workspaceId)}/members`);
   }
@@ -228,6 +238,96 @@ export class ApiClient {
 
   async getPolicy(id: string): Promise<ApiPolicy> {
     return this.request("GET", `/v1/policies/${id}`);
+  }
+
+  async listApiKeys(): Promise<
+    Array<{
+      id: string;
+      name: string;
+      agentId: string | null;
+      keyPrefix: string;
+      createdAt: string;
+      lastUsedAt: string | null;
+      revokedAt: string | null;
+    }>
+  > {
+    return this.request("GET", "/v1/api-keys");
+  }
+
+  async createApiKey(input: { name: string; agentId?: string | null }): Promise<{
+    id: string;
+    name: string;
+    agentId: string | null;
+    keyPrefix: string;
+    createdAt: string;
+    lastUsedAt: string | null;
+    revokedAt: string | null;
+    secretKey: string;
+  }> {
+    return this.request("POST", "/v1/api-keys", input);
+  }
+
+  async revokeApiKey(id: string): Promise<void> {
+    await this.request("DELETE", `/v1/api-keys/${encodeURIComponent(id)}`);
+  }
+
+  async listWebhooks(): Promise<
+    Array<{
+      id: string;
+      url: string;
+      events: string[];
+      secretPrefix: string;
+      active: boolean;
+      createdAt: string;
+    }>
+  > {
+    return this.request("GET", "/v1/webhooks");
+  }
+
+  async createWebhook(input: { url: string; events: string[] }): Promise<{
+    id: string;
+    url: string;
+    events: string[];
+    secretPrefix: string;
+    active: boolean;
+    createdAt: string;
+    signingSecret: string;
+  }> {
+    return this.request("POST", "/v1/webhooks", input);
+  }
+
+  async deleteWebhook(id: string): Promise<void> {
+    await this.request("DELETE", `/v1/webhooks/${encodeURIComponent(id)}`);
+  }
+
+  async testWebhook(id: string): Promise<{
+    ok: boolean;
+    statusCode: number | null;
+    deliveredAt: string;
+  }> {
+    return this.request("POST", `/v1/webhooks/${encodeURIComponent(id)}/test`);
+  }
+
+  async simulatePolicy(input: {
+    rules: ApiPolicyRules;
+    request: {
+      amountBaseUnits: string;
+      asset: string;
+      network: string;
+      providerId: string;
+      category?: string | null;
+    };
+    spentTodayBaseUnits?: string;
+    spentMonthBaseUnits?: string;
+    requestsInLastHour?: number;
+    providerVerified?: boolean;
+  }): Promise<{
+    decision: "ALLOW" | "REVIEW" | "BLOCK";
+    reasonCodes: string[];
+    policyHash: string;
+    evaluatedAt: string;
+  }> {
+    return this.request("POST", "/v1/policies/simulate", input);
   }
 
   async preflight(input: {

@@ -10,6 +10,7 @@ import { PERMISSION_COPY, describeRole, ROLE_ORDER } from "@/lib/auth/roleCapabi
 import type { Session, SessionRole } from "@/lib/auth/types";
 import { ApprovalWalletCard } from "@/features/settings/ApprovalWalletCard";
 import { MembersPanel } from "@/features/settings/MembersPanel";
+import { WorkspaceActions } from "@/features/settings/WorkspaceActions";
 import { CopyText } from "./CopyText";
 
 const ABILITY_GROUPS: { label: string; test: (permission: WorkspacePermission) => boolean }[] = [
@@ -145,15 +146,23 @@ export function SettingsPage({ session }: { session: Session }) {
         </dl>
 
         {session.kind === "oidc" ? (
-          <p className="mt-4 text-sm text-brand-muted">
-            Need a separate team or budget?{" "}
-            <Link
-              href="/workspaces/new"
-              className="font-semibold text-brand-indigo underline decoration-brand-indigo/30 underline-offset-[3px] hover:decoration-brand-indigo"
-            >
-              Create another workspace →
-            </Link>
-          </p>
+          <>
+            <p className="mt-4 text-sm text-brand-muted">
+              Need a separate team or budget?{" "}
+              <Link
+                href="/workspaces/new"
+                className="font-semibold text-brand-indigo underline decoration-brand-indigo/30 underline-offset-[3px] hover:decoration-brand-indigo"
+              >
+                Create another workspace →
+              </Link>
+            </p>
+            {session.role === "owner" ? (
+              <WorkspaceActions
+                workspaceId={session.workspaceId}
+                workspaceName={session.workspaceName}
+              />
+            ) : null}
+          </>
         ) : null}
       </article>
 

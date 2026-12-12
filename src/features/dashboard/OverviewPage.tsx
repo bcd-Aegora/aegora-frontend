@@ -45,6 +45,7 @@ import {
 } from "./countDecisions";
 import { providerReliability } from "./providerReliability";
 import { formatTotals, sumByAsset } from "./sumByAsset";
+import { topProvidersBySpend } from "./topProvidersBySpend";
 
 const PANEL = "rounded-xl border border-ink/10 bg-white p-4 shadow-[0_1px_2px_#192b7814] sm:p-5";
 
@@ -450,6 +451,41 @@ export function OverviewPage({
 
       {!firstRunComplete(steps) ? (
         <FirstRunChecklist steps={steps} canLink={canLink} canInvite={role === "owner"} />
+      ) : null}
+
+      {topProvidersBySpend(transactions).length > 0 ? (
+        <section aria-label="Top providers by spend" className={`space-y-3 ${PANEL}`}>
+          <SectionHeading
+            title="Top providers by spend"
+            hint="Settled volume across this workspace."
+            action={
+              canLink("/transactions") ? (
+                <Link
+                  href="/transactions"
+                  className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-indigo underline underline-offset-2"
+                >
+                  Payments
+                </Link>
+              ) : null
+            }
+          />
+          <ul className="divide-y divide-ink/10">
+            {topProvidersBySpend(transactions).map((row) => (
+              <li
+                key={`${row.providerName}-${row.asset}`}
+                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5 text-sm"
+              >
+                <div className="min-w-0">
+                  <p className="font-medium text-ink">{row.providerName}</p>
+                  <p className="text-xs text-brand-muted">
+                    {row.settledCount} settled payment{row.settledCount === 1 ? "" : "s"}
+                  </p>
+                </div>
+                <p className="tabular-nums font-semibold text-ink">{row.formattedTotal}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
     </div>
   );
