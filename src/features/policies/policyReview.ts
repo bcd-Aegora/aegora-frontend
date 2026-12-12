@@ -111,14 +111,13 @@ export function canDrawScale(rules: PolicyRules): boolean {
 
 /**
  * Every rule a new version takes over from the one it is built on, read from the object that will be
- * sent, so the review cannot leave one out. The three edited limits are shown separately.
+ * sent, so the review cannot leave one out. The edited limits are shown separately.
  */
 export function carriedFacts(rules: ApiPolicyRules) {
   const asset = rules.allowedAssets[0] ?? "USDC";
   const list = (values: readonly string[], empty: string) => (values.length > 0 ? values.join(", ") : empty);
   const date = (iso: string | null | undefined, empty: string) => (iso ? formatUtc(iso) : empty);
   const monthly = rules.monthlyBudgetBaseUnits;
-  const velocity = rules.velocityLimitPerHour;
   return [
     { key: "allowedAssets", label: "Assets", value: list(rules.allowedAssets, "None listed") },
     { key: "allowedNetworks", label: "Networks", value: list(rules.allowedNetworks.map(networkLabel), "None listed") },
@@ -130,11 +129,6 @@ export function carriedFacts(rules: ApiPolicyRules) {
     { key: "providerAllowlist", label: "Allowed providers", value: list(rules.providerAllowlist, "No allow list") },
     { key: "providerDenylist", label: "Denied providers", value: list(rules.providerDenylist, "No deny list") },
     { key: "allowedCategories", label: "Categories", value: list(rules.allowedCategories, "Any") },
-    {
-      key: "velocityLimitPerHour",
-      label: "Velocity",
-      value: velocityLabel(velocity),
-    },
     { key: "activeFrom", label: "Starts", value: date(rules.activeFrom, "No start date") },
     { key: "expiresAt", label: "Expires", value: date(rules.expiresAt, "No expiry") },
   ];

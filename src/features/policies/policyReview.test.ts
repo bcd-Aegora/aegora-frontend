@@ -58,7 +58,7 @@ describe("canDrawScale", () => {
 });
 
 describe("carriedFacts", () => {
-  const edited = ["dailyBudgetBaseUnits", "perTransactionMaxBaseUnits", "approvalThresholdBaseUnits"];
+  const edited = ["dailyBudgetBaseUnits", "perTransactionMaxBaseUnits", "approvalThresholdBaseUnits", "velocityLimitPerHour"];
 
   it("accounts for every rule the form does not edit, so none is carried unseen", () => {
     const rules = defaultApiRules();
@@ -86,13 +86,12 @@ describe("carriedFacts", () => {
   });
 
   it("says plainly when a rule is unset", () => {
-    const facts = carriedFacts({ ...defaultApiRules(), allowedCategories: [], velocityLimitPerHour: null });
+    const facts = carriedFacts({ ...defaultApiRules(), allowedCategories: [] });
     const value = (key: string) => facts.find((fact) => fact.key === key)?.value;
     assert.equal(value("monthlyBudgetBaseUnits"), "None");
     assert.equal(value("providerAllowlist"), "No allow list");
     assert.equal(value("providerDenylist"), "No deny list");
     assert.equal(value("allowedCategories"), "Any");
-    assert.equal(value("velocityLimitPerHour"), "No velocity limit");
     assert.equal(value("activeFrom"), "No start date");
     assert.equal(value("expiresAt"), "No expiry");
   });
