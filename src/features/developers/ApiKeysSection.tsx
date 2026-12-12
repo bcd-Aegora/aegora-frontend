@@ -3,11 +3,17 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Button, Field, Notice, StatusBadge } from "@/components/ui";
 import { ApiClient, ApiClientError } from "@/lib/api/client";
+import {
+  API_KEY_SCOPES,
+  DEFAULT_API_KEY_SCOPES,
+  type ApiKeyScope,
+} from "./api-key-scopes";
 
 type KeyItem = {
   id: string;
   name: string;
   agentId: string | null;
+  scopes: string[];
   keyPrefix: string;
   createdAt: string;
   lastUsedAt: string | null;
@@ -29,6 +35,7 @@ export function ApiKeysSection({
   const [keys, setKeys] = useState<KeyItem[]>([]);
   const [loading, setLoading] = useState(live);
   const [name, setName] = useState("");
+  const [selectedScopes, setSelectedScopes] = useState<ApiKeyScope[]>([...DEFAULT_API_KEY_SCOPES]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [revealedSecret, setRevealedSecret] = useState<string | null>(null);
@@ -52,12 +59,22 @@ export function ApiKeysSection({
     };
   }, [api, live]);
 
+  function toggleScope(scope: ApiKeyScope) {
+    setSelectedScopes((prev) =>
+      prev.includes(scope) ? prev.filter((s) => s !== scope) : [...prev, scope],
+    );
+  }
+
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || !live) return;
     const trimmed = name.trim();
     if (!trimmed) {
       setError("Give the API key a name.");
+      return;
+    }
+    if (selectedScopes.length === 0) {
+      setError("Choose at least one scope.");
       return;
     }
     setBusy(true);
@@ -67,6 +84,7 @@ export function ApiKeysSection({
       const created = await api.createApiKey({
         name: trimmed,
         agentId: agentId || null,
+        scopes: selectedScopes,
       });
       setKeys((prev) => [created, ...prev]);
       setRevealedSecret(created.secretKey);
@@ -99,7 +117,8 @@ export function ApiKeysSection({
       <div>
         <h3 className="font-display text-base font-semibold tracking-tight text-brand-indigo">API keys</h3>
         <p className="mt-1 text-sm text-brand-muted">
-          Scoped keys for agent backends. Secrets are hashed on the server and shown once at creation.
+          Scoped keys for agent backends. A key carries only the scopes you pick and never approves payments or
+          manages members. Secrets are hashed on the server and shown once at creation.
         </p>
       </div>
 
@@ -108,8 +127,8 @@ export function ApiKeysSection({
       ) : (
         <>
           {canWrite ? (
-            <form onSubmit={handleCreate} noValidate className="flex flex-wrap items-end gap-2">
-              <div className="min-w-[12rem] flex-1">
+            <form onSubmit={handleCreate} noValidate className="space-y-3">
+              <div className="min-w-[12rem] max-w-md">
                 <Field
                   appearance="outlined"
                   label="Key name"
@@ -121,6 +140,23 @@ export function ApiKeysSection({
                   readOnly={busy}
                 />
               </div>
+              <fieldset className="flex flex-wrap gap-2" disabled={busy}>
+                <legend className="sr-only">Scopes</legend>
+                {API_KEY_SCOPES.map((scope) => {
+                  const checked = selectedScopes.includes(scope.value);
+                  return (
+                    <label
+                      key={scope.value}
+                      title={scope.hint}
+                      className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-ink/10 bg-surface px-2.5 py-1 text-xs font-medium text-ink"
+                    >
+                      <input type="checkbox" checked={checked} onChange={() => toggleScope(scope.value)} />
+                      {scope.label}
+                      <span className="font-mono text-[10px] text-brand-muted">{scope.value}</span>
+                    </label>
+                  );
+                })}
+              </fieldset>
               <Button type="submit" disabled={busy}>
                 {busy ? "Creating…" : "Create key"}
               </Button>
@@ -147,6 +183,10 @@ export function ApiKeysSection({
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-ink">{key.name}</p>
                     <p className="font-mono text-xs text-brand-muted">{key.keyPrefix}…</p>
+                    <p className="text-xs text-brand-muted">
+                      {key.scopes.length > 0 ? key.scopes.join(", ") : "No scopes"}
+                      {key.agentId ? ` · bound to agent ${key.agentId}` : ""}
+                    </p>
                   </div>
                   <StatusBadge tone={key.revokedAt ? "neutral" : "success"}>
                     {key.revokedAt ? "Revoked" : "Active"}

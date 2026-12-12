@@ -245,6 +245,7 @@ export class ApiClient {
       id: string;
       name: string;
       agentId: string | null;
+      scopes: string[];
       keyPrefix: string;
       createdAt: string;
       lastUsedAt: string | null;
@@ -254,10 +255,16 @@ export class ApiClient {
     return this.request("GET", "/v1/api-keys");
   }
 
-  async createApiKey(input: { name: string; agentId?: string | null }): Promise<{
+  async createApiKey(input: {
+    name: string;
+    agentId?: string | null;
+    /** Required. The server refuses an empty list and any scope the caller does not hold. */
+    scopes: readonly string[];
+  }): Promise<{
     id: string;
     name: string;
     agentId: string | null;
+    scopes: string[];
     keyPrefix: string;
     createdAt: string;
     lastUsedAt: string | null;
