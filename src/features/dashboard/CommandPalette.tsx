@@ -23,6 +23,7 @@ const KEYWORDS: Record<string, string> = {
   "/services": "services catalog providers marketplace reliability health success rate incidents",
   "/transactions": "transactions ledger payments history requests audit",
   "/trust": "audit risk events evidence anchored",
+  "/status": "status health ops gas balance wallet rpc chain sync uncertain monitoring",
   "/settings": "workspace account profile",
 };
 

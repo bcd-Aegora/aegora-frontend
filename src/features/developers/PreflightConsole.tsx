@@ -13,7 +13,7 @@ import {
 import { amountBaseUnitsHint } from "./amountHint";
 import { describePreflightError } from "./describePreflightError";
 import { ApiClientError, type ApiClient } from "@/lib/api/client";
-import type { ApiAgent, ApiPreflightResult, ApiProvider } from "@/lib/api/types";
+import type { ApiAgent, ApiPaidService, ApiPreflightResult } from "@/lib/api/types";
 import { DECISION_META, REASON_COPY } from "@/lib/domain/decision";
 import {
   buildPreflightRequest,
@@ -23,6 +23,8 @@ import {
 } from "./buildPreflightRequest";
 import type { Loaded } from "./loaded";
 import { effectiveId, isSelectable } from "./selectable";
+import { SettleNow } from "./SettleNow";
+import { VaultCoverageNote } from "./VaultCoverageNote";
 import { shouldRotateKey } from "./shouldRotateKey";
 
 type Result =
@@ -55,16 +57,23 @@ export function PreflightConsole({
   api,
   live,
   canReadApprovals,
+  canSettle,
   agents,
-  providers,
+  services,
   agentId,
   onAgentChange,
 }: {
   api: ApiClient;
   live: boolean;
   canReadApprovals: boolean;
+  /** UX only (payments:execute): the backend decides. */
+  canSettle: boolean;
   agents: Loaded<ApiAgent>;
-  providers: Loaded<ApiProvider>;
+  /**
+   * Preflight and settlement name the payee by service external key: settlement resolves it to the
+   * service's payTo address. A provider id passes preflight but has no payTo, so it cannot settle.
+   */
+  services: Loaded<ApiPaidService>;
   agentId: string;
   onAgentChange: (id: string) => void;
 }) {
@@ -98,15 +107,17 @@ export function PreflightConsole({
     setFields((f) => ({ ...f, [name]: value }));
   }
 
-  const noProviders = providers.status === "ready" && providers.items.length === 0;
-  const listFailed = agents.status === "failed" || providers.status === "failed";
+  const noServices = services.status === "ready" && services.items.length === 0;
+  const listFailed = agents.status === "failed" || services.status === "failed";
   const noAgents = agents.status === "ready" && agents.items.length === 0;
-  const providerId = providers.status === "ready" ? effectiveId(providers.items, fields.providerId) : "";
+  // fields.providerId holds the chosen service's id; the request carries its external key.
+  const serviceId = services.status === "ready" ? effectiveId(services.items, fields.providerId) : "";
+  const service = services.status === "ready" ? services.items.find((s) => s.id === serviceId) : undefined;
   const canSend =
     agents.status === "ready" &&
-    providers.status === "ready" &&
+    services.status === "ready" &&
     isSelectable(agents.items, agentId) &&
-    isSelectable(providers.items, providerId) &&
+    isSelectable(services.items, serviceId) &&
     key !== "" &&
     !sending;
 
@@ -116,7 +127,7 @@ export function PreflightConsole({
       setFormError("The request key is not ready yet. Try again in a moment.");
       return;
     }
-    const built = buildPreflightRequest({ ...fields, providerId, agentId }, key);
+    const built = buildPreflightRequest({ ...fields, providerId: service?.externalKey ?? "", agentId }, key);
     if (!built.ok) {
       setErrors(built.errors);
       setFormError(null);
@@ -196,18 +207,21 @@ export function PreflightConsole({
                 : null}
             </SelectField>
             <SelectField
-              label="Provider"
-              value={providerId}
-              onChange={(e) => setField("providerId", e.target.value)}
+              label="Service"
+              value={serviceId}
+              onChange={(e) => {
+                const chosen = services.status === "ready" ? services.items.find((s) => s.id === e.target.value) : undefined;
+                setFields((f) => ({ ...f, providerId: e.target.value, network: chosen?.network ?? f.network }));
+              }}
               error={errors.providerId}
-              disabled={providers.status !== "ready"}
+              disabled={services.status !== "ready"}
             >
-              <option value="">Choose a provider</option>
-              {providers.status === "ready"
-                ? providers.items.map((provider) => (
-                    <option key={provider.id} value={provider.id} disabled={provider.status !== "ACTIVE"}>
-                      {provider.name}
-                      {statusSuffix(provider.status)}
+              <option value="">Choose a service</option>
+              {services.status === "ready"
+                ? services.items.map((s) => (
+                    <option key={s.id} value={s.id} disabled={s.status !== "ACTIVE"}>
+                      {s.name} ({s.externalKey})
+                      {statusSuffix(s.status)}
                     </option>
                   ))
                 : null}
@@ -269,9 +283,9 @@ export function PreflightConsole({
                 </ButtonLink>
               </div>
             ) : null}
-            {noProviders ? (
+            {noServices ? (
               <p className="text-sm text-brand-muted sm:col-span-2">
-                No providers yet.{" "}
+                No services yet. Settlement pays the service&apos;s payTo address.{" "}
                 <ButtonLink href="/services" variant="link">
                   Open the service catalog
                 </ButtonLink>
@@ -279,7 +293,7 @@ export function PreflightConsole({
             ) : null}
             {listFailed ? (
               <p className="text-sm text-brand-muted sm:col-span-2">
-                Send is off until the agent and provider lists load. See the message above.
+                Send is off until the agent and service lists load. See the message above.
               </p>
             ) : null}
             {formError ? (
@@ -349,6 +363,30 @@ export function PreflightConsole({
                     A reviewer must decide this in Approvals. Approval id:{" "}
                     <code className="font-mono text-xs">{result.response.approvalId}</code>
                   </p>
+                ) : null}
+                {result.response.decision === "ALLOW" ? (
+                  <VaultCoverageNote
+                    key={`vault-${result.response.requestId}`}
+                    api={api}
+                    agentId={result.request.agentId}
+                    asset={result.request.asset}
+                    amountBaseUnits={result.request.amountBaseUnits}
+                  />
+                ) : null}
+                {result.response.decision === "ALLOW" && canSettle ? (
+                  <SettleNow
+                    key={result.response.requestId}
+                    api={api}
+                    paymentRequestId={result.response.requestId}
+                    amountBaseUnits={result.request.amountBaseUnits}
+                    asset={result.request.asset}
+                    network={result.request.network}
+                    providerName={
+                      (services.status === "ready"
+                        ? services.items.find((s) => s.externalKey === result.request.providerId)?.name
+                        : undefined) ?? result.request.providerId
+                    }
+                  />
                 ) : null}
                 <div className="flex flex-wrap gap-2">
                   {result.response.approvalId && canReadApprovals ? (

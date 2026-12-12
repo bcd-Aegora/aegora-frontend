@@ -13,6 +13,8 @@ export type ApprovalRequest = {
   providerVerified: boolean;
   serviceName: string;
   amount: string;
+  /** Exact amount in integer base units, for settling. Absent on sample rows. */
+  amountBaseUnits?: string;
   asset: string;
   network: string;
   recipient: string;

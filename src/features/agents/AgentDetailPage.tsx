@@ -2,6 +2,7 @@
 
 import Link from "@/components/ui/HardLink";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { NoMatchArt } from "@/components/art/Spot";
 import { Button, ButtonLink, Card, EmptyState, Facts, Notice, SectionHeading, StatePanel, StatusBadge } from "@/components/ui";
 import { PageSkeleton } from "@/components/ui/Skeleton";
 import { canOpen } from "@/features/dashboard/canOpen";
@@ -27,6 +28,7 @@ import { AgentDetailsForm } from "./AgentDetailsForm";
 import { AgentEmblem } from "./AgentEmblem";
 import { activeRules, setupSteps } from "./agentRules";
 import { AgentRulesCard } from "./AgentRulesCard";
+import { AgentVaultCard } from "./AgentVaultCard";
 import { AgentSetup } from "./AgentSetup";
 import { CopyId } from "./CopyId";
 import { mapApiAgent } from "./mapApiAgent";
@@ -301,6 +303,7 @@ export function AgentDetailPage({
       <section className="space-y-5">
         <BackLink />
         <EmptyState
+          art={<NoMatchArt className="w-32" />}
           title="Agent not found"
           description={
             live
@@ -401,6 +404,8 @@ export function AgentDetailPage({
         canRead={canReadPolicies}
         canWrite={canWritePolicies}
       />
+
+      {live ? <AgentVaultCard api={api} agentId={agent.id} /> : null}
 
       <AgentActivitySection
         agent={agent}

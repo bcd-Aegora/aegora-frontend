@@ -24,6 +24,8 @@ export const WorkspacePermissions = {
    * Frontend mirror only: the backend has not defined this permission yet (spec §8). UX only.
    */
   INCIDENTS_WRITE: "incidents:write",
+  /** System status and chain-sync recovery (backend `chain-sync:manage`). OWNER and ADMIN only. */
+  CHAIN_SYNC_MANAGE: "chain-sync:manage",
 } as const;
 
 export type WorkspacePermission =
@@ -46,6 +48,7 @@ const ROLE_PERMISSIONS: Record<SessionRole, readonly WorkspacePermission[]> = {
     WorkspacePermissions.MEMBERS_READ,
     WorkspacePermissions.MEMBERS_WRITE,
     WorkspacePermissions.INCIDENTS_WRITE,
+    WorkspacePermissions.CHAIN_SYNC_MANAGE,
   ],
   admin: [
     WorkspacePermissions.AGENTS_READ,
@@ -60,6 +63,7 @@ const ROLE_PERMISSIONS: Record<SessionRole, readonly WorkspacePermission[]> = {
     WorkspacePermissions.PROVIDERS_WRITE,
     WorkspacePermissions.MEMBERS_READ,
     WorkspacePermissions.INCIDENTS_WRITE,
+    WorkspacePermissions.CHAIN_SYNC_MANAGE,
   ],
   developer: [
     WorkspacePermissions.AGENTS_READ,

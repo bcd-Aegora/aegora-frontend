@@ -10,6 +10,10 @@ import {
   type FormEvent,
 } from "react";
 import { AeriMascot } from "@/components/aeri/AeriMascot";
+import { DecideArt, ReadRequestArt } from "@/components/art/ApprovalArt";
+import { ReviewThresholdArt } from "@/components/art/BudgetArt";
+import { HowItWorksStrip, type HowItWorksStep } from "@/components/art/HowItWorksStrip";
+import { NoMatchArt } from "@/components/art/Spot";
 import {
   Button,
   ButtonLink,
@@ -23,8 +27,16 @@ import {
 } from "@/components/ui";
 import { ApiClient, ApiClientError } from "@/lib/api/client";
 import { can, WorkspacePermissions } from "@/lib/auth/permissions";
+import {
+  getEthereumProvider,
+  requestAccounts,
+  signTypedDataV4,
+  switchEthereumChain,
+} from "@/lib/wallet/eip1193";
 import type { SessionRole } from "@/lib/auth/types";
 import { formatAmount, toNumber } from "@/lib/format";
+import { ApprovalSettlement, type SettlementLookup } from "./ApprovalSettlement";
+import { transactionsByPaymentRequest } from "./settlementLookup";
 import { ApprovalDetail, type PendingDecision } from "./ApprovalDetail";
 import { ApprovalQueue } from "./ApprovalQueue";
 import { ApprovalToolbar } from "./ApprovalToolbar";
@@ -48,6 +60,24 @@ import { TestPaymentLink } from "@/features/dashboard/TestPaymentLink";
 
 type Pending = PendingDecision | null;
 type Feedback = { tone: "success" | "info" | "warning" | "danger"; text: string } | null;
+
+const APPROVAL_STEPS: readonly HowItWorksStep[] = [
+  {
+    title: "A rule pauses a payment",
+    text: "When a request is over the review threshold, the policy holds it here. Nothing is paid yet.",
+    Art: ReviewThresholdArt,
+  },
+  {
+    title: "Read the request",
+    text: "Check the amount, the provider, the asset and network, and which rule paused it.",
+    Art: ReadRequestArt,
+  },
+  {
+    title: "Approve or reject",
+    text: "Approve to let it settle, or reject to stop it. Either way, the decision is recorded.",
+    Art: DecideArt,
+  },
+];
 
 export function ApprovalsPage({
   reviewer,
@@ -74,6 +104,11 @@ export function ApprovalsPage({
   const [demoReady, setDemoReady] = useState(false);
   const canRead = can(role, WorkspacePermissions.APPROVALS_READ);
   const canDecide = can(role, WorkspacePermissions.APPROVALS_DECIDE);
+  const canSettle = can(role, WorkspacePermissions.PAYMENTS_EXECUTE);
+  const canReadPayments = can(role, WorkspacePermissions.PAYMENTS_READ);
+  const [settlements, setSettlements] = useState<SettlementLookup>({ status: "loading" });
+  // "unknown" until /v1/me answers, or when it fails: never block approving on a lookup failure.
+  const [wallet, setWallet] = useState<"unknown" | "linked" | "missing">("unknown");
   const liveApprovals = useApprovals();
   const approvals = isDemo ? demoApprovals : liveApprovals;
   const [loading, setLoading] = useState(live && canRead);
@@ -151,6 +186,45 @@ export function ApprovalsPage({
       cancelled = true;
     };
   }, [api, live, reloadKey, canRead, isDemo]);
+
+  // Approving signs with the caller's linked wallet. Check up front so a reviewer without one is told
+  // before MetaMask opens. UX only: the backend rejects an approval from an unlinked caller itself.
+  useEffect(() => {
+    if (!live || isDemo || !canDecide) return;
+    let cancelled = false;
+    api
+      .getMyWallet()
+      .then((linked) => {
+        if (!cancelled) setWallet(linked ? "linked" : "missing");
+      })
+      .catch(() => {
+        if (!cancelled) setWallet("unknown");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [api, live, isDemo, canDecide]);
+
+  // Payment outcome for approved rows. Reloaded with the queue, so a settle made elsewhere shows up.
+  useEffect(() => {
+    if (!live || isDemo) return;
+    let cancelled = false;
+    (async () => {
+      if (!canReadPayments) {
+        if (!cancelled) setSettlements({ status: "unavailable" });
+        return;
+      }
+      try {
+        const rows = await api.listTransactions();
+        if (!cancelled) setSettlements({ status: "ready", byRequest: transactionsByPaymentRequest(rows) });
+      } catch {
+        if (!cancelled) setSettlements({ status: "unavailable" });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [api, live, isDemo, canReadPayments, reloadKey]);
 
   const waiting = forAgent(
     approvals.filter((entry) => entry.status === "PENDING"),
@@ -250,12 +324,44 @@ export function ApprovalsPage({
       return;
     }
 
+    if (decision === "APPROVED" && wallet === "missing") {
+      setFeedback({
+        tone: "warning",
+        text: "Link your approval wallet in Settings → Approval wallet before approving. Approvals are signed with that wallet. Nothing was recorded or paid.",
+      });
+      setPending(null);
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const updated =
-        decision === "APPROVED"
-          ? await api.approve(target.id, note.trim() || undefined)
-          : await api.reject(target.id, note.trim() || undefined);
+      let updated;
+      if (decision === "APPROVED") {
+        const provider = getEthereumProvider();
+        if (!provider) {
+          throw new Error(
+            "No browser wallet detected. Install MetaMask and link your wallet in Settings to sign approvals.",
+          );
+        }
+        const payload = await api.getApprovalSigningPayload(target.id);
+        const expiryIso = new Date(
+          Number(payload.message.expiresAt) * 1000,
+        ).toLocaleString();
+        setFeedback({
+          tone: "info",
+          text: `Confirm in MetaMask — Amount: ${formatAmount(target.amount, target.asset)} · Recipient: ${payload.message.payTo} · Agent: ${target.agentName} · Expires: ${expiryIso}`,
+        });
+        const [account] = await requestAccounts(provider);
+        await switchEthereumChain(provider, payload.domain.chainId);
+        const signature = await signTypedDataV4(provider, account, payload);
+        updated = await api.approve(
+          target.id,
+          note.trim() || undefined,
+          signature,
+        );
+      } else {
+        updated = await api.reject(target.id, note.trim() || undefined);
+      }
       // The decision response carries ids only, so keep the names already shown for this row.
       const mapped = {
         ...mapApiApproval(updated),
@@ -279,7 +385,7 @@ export function ApprovalsPage({
         tone: decision === "APPROVED" ? "success" : "info",
         text:
           decision === "APPROVED"
-            ? `Approved ${formatAmount(mapped.amount, mapped.asset)} to ${mapped.providerName}. The decision is recorded. Settlement is a separate step and uses a stub adapter in this build, so no funds moved.`
+            ? `Approved ${formatAmount(mapped.amount, mapped.asset)} to ${mapped.providerName}. Your signed decision is recorded, but nothing is paid yet. Settle it from Decided below within 60 minutes, or let the agent settle it.`
             : `Rejected ${formatAmount(mapped.amount, mapped.asset)} to ${mapped.providerName}. No funds moved.`,
       });
     } catch (error) {
@@ -386,6 +492,19 @@ export function ApprovalsPage({
         ) : null}
       </div>
 
+      {wallet === "missing" && waiting.length > 0 ? (
+        <Notice tone="warning">
+          <p className="font-semibold">Connect an approval wallet to approve requests</p>
+          <p>
+            Approving a payment is signed in MetaMask with your linked wallet. You have none linked yet, so
+            approvals will be refused. Rejecting does not need a wallet.{" "}
+            <Link href="/settings" className="font-semibold underline underline-offset-4">
+              Link a wallet in Settings
+            </Link>
+          </p>
+        </Notice>
+      ) : null}
+
       {agentFilter ? (
         <Notice tone="info">
           Showing only {filterName}.{" "}
@@ -405,12 +524,14 @@ export function ApprovalsPage({
 
       {queueFailure && !queueLoading && waiting.length === 0 ? null : agentFilter && waiting.length === 0 && !queueLoading ? (
         <Card className="flex flex-col items-center gap-3 py-10 text-center">
+          <NoMatchArt className="w-32" />
           <h2 className="font-display text-2xl font-semibold tracking-tight">Nothing waiting for this agent</h2>
           <ButtonLink href="/approvals" variant="secondary">
             Show all requests
           </ButtonLink>
         </Card>
       ) : waiting.length === 0 && !queueLoading ? (
+        <>
         <Card tone="featured" className="opal-edge rise flex flex-col items-center gap-3 py-12 text-center">
           <div className="h-36 w-36" aria-hidden="true">
             <AeriMascot mood="happy" renderMode="auto" />
@@ -422,6 +543,8 @@ export function ApprovalsPage({
           </p>
           {live ? <TestPaymentLink role={role} /> : null}
         </Card>
+        <HowItWorksStrip label="How approvals work" steps={APPROVAL_STEPS} />
+        </>
       ) : waiting.length > 0 ? (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)]">
           <ApprovalQueue
@@ -471,6 +594,13 @@ export function ApprovalsPage({
         <DecidedList
           history={history}
           onOpenAudit={isDemo ? undefined : setAuditItem}
+          renderSettle={
+            isDemo
+              ? undefined
+              : (entry) => (
+                  <ApprovalSettlement entry={entry} lookup={settlements} api={api} canSettle={canSettle} />
+                )
+          }
         />
       )}
       {!isDemo && auditItem ? (

@@ -53,6 +53,7 @@ export function mapApiApproval(row: ApiApproval, names: ApprovalNames = {}): App
     providerVerified: provider?.verified ?? false,
     serviceName: service?.name ?? row.category ?? row.providerId,
     amount: baseUnitsToDisplay(row.amountBaseUnits),
+    amountBaseUnits: row.amountBaseUnits,
     asset: row.asset,
     network: row.network,
     recipient: row.providerId,

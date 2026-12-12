@@ -41,7 +41,7 @@ export function buildPreflightRequest(form: PreflightForm, idempotencyKey: strin
   const orderId = form.orderId.trim();
 
   if (!agentId) errors.agentId = "Choose an agent.";
-  if (!providerId) errors.providerId = "Choose a provider.";
+  if (!providerId) errors.providerId = "Choose a service.";
   if (!/^[1-9]\d*$/.test(amountBaseUnits)) {
     errors.amountBaseUnits = "Enter a whole number of base units greater than zero, with no leading zeros. For example 50000.";
   }

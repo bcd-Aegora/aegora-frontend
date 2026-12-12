@@ -8,6 +8,7 @@ import { DEMO_ROLE_PROFILES } from "@/lib/auth/demo";
 import { permissionsFor, type WorkspacePermission } from "@/lib/auth/permissions";
 import { PERMISSION_COPY, describeRole, ROLE_ORDER } from "@/lib/auth/roleCapabilities";
 import type { Session, SessionRole } from "@/lib/auth/types";
+import { ApprovalWalletCard } from "@/features/settings/ApprovalWalletCard";
 import { MembersPanel } from "@/features/settings/MembersPanel";
 import { WorkspaceActions } from "@/features/settings/WorkspaceActions";
 import { CopyText } from "./CopyText";
@@ -115,6 +116,8 @@ export function SettingsPage({ session }: { session: Session }) {
           <ThemeToggle variant="segmented" />
         </div>
       </section>
+
+      <ApprovalWalletCard workspaceId={session.workspaceId} />
 
       <article className="glass rounded-2xl p-5 sm:p-6">
         <div className="flex items-start gap-4">

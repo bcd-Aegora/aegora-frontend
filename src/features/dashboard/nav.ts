@@ -11,6 +11,7 @@ export type NavIconName =
   | "trust"
   | "provider"
   | "developers"
+  | "status"
   | "settings";
 
 export type NavItem = {
@@ -33,6 +34,7 @@ export const DASHBOARD_NAV: readonly NavItem[] = [
   // Audit maps to approvals:read until the backend defines an audit permission (spec §8).
   { href: "/trust", label: "Audit", icon: "trust", group: "Commerce", permission: WorkspacePermissions.APPROVALS_READ },
   { href: "/developers", label: "Developers", icon: "developers", group: "Workspace", permission: WorkspacePermissions.PREFLIGHT_RUN },
+  { href: "/status", label: "System status", icon: "status", group: "Workspace", permission: WorkspacePermissions.CHAIN_SYNC_MANAGE },
   { href: "/settings", label: "Settings", icon: "settings", group: "Workspace" },
 ];
 
@@ -40,8 +42,8 @@ export function visibleNav(role: SessionRole): NavItem[] {
   return DASHBOARD_NAV.filter((item) => !item.permission || can(role, item.permission));
 }
 
-/** Routes kept out of the nav that still need a session: the provider studio (reached from the catalog), setup step 2 (reached after creating a workspace) and /workspaces/new (create another workspace). */
-const UNLISTED_PROTECTED_HREFS = ["/provider", "/welcome", "/workspaces"] as const;
+/** Routes kept out of the nav that still need a session: the provider studio (reached from the catalog), setup step 2 (reached after creating a workspace), /workspaces/new (create another workspace) and /verify-email (signed in, email not verified yet). */
+const UNLISTED_PROTECTED_HREFS = ["/provider", "/welcome", "/workspaces", "/verify-email"] as const;
 
 /** Protected dashboard path prefixes used at runtime by the proxy. Matcher literals in proxy.ts must stay aligned (nav.test.ts checks this). */
 export const DASHBOARD_HREFS: readonly string[] = [

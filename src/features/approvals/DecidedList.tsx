@@ -1,4 +1,6 @@
+import type { ReactNode } from "react";
 import Link from "@/components/ui/HardLink";
+import { DecisionLogArt } from "@/components/art/ApprovalArt";
 import { EmptyState, SectionHeading, StatusBadge, type StatusTone } from "@/components/ui";
 import { formatAmount, formatUtc } from "@/lib/format";
 import type { ApprovalRequest, ApprovalStatus } from "./types";
@@ -45,9 +47,12 @@ function StatusIcon({ status }: { status: ApprovalStatus }) {
 export function DecidedList({
   history,
   onOpenAudit,
+  renderSettle,
 }: {
   history: ApprovalRequest[];
   onOpenAudit?: (item: ApprovalRequest) => void;
+  /** The settle control for a row, or null when that row cannot be paid from here. */
+  renderSettle?: (item: ApprovalRequest) => ReactNode;
 }) {
   return (
     <div className="space-y-4">
@@ -64,6 +69,7 @@ export function DecidedList({
       />
       {history.length === 0 ? (
         <EmptyState
+          art={<DecisionLogArt className="w-32" />}
           title="Nothing decided yet"
           description="Approved and rejected requests are listed here, with who decided and when."
         />
@@ -108,6 +114,7 @@ export function DecidedList({
                     </Link>
                   )}
                 </div>
+                {renderSettle ? renderSettle(entry) : null}
               </div>
             </li>
           ))}

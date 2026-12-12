@@ -29,6 +29,46 @@ export function describeApprovalError(error: unknown, action: "load" | "decide")
             : `You do not have permission to view approvals in this workspace.${ref}`,
       };
     }
+    if (error.code === "APPROVAL_WALLET_NOT_LINKED") {
+      return {
+        kind: "warning",
+        tone: "warning",
+        retryable: false,
+        text: `You have no approval wallet linked. Link one in Settings → Approval wallet, then approve again. Nothing was paid.${ref}`,
+      };
+    }
+    if (error.code === "APPROVAL_SIGNATURE_INVALID") {
+      return {
+        kind: "warning",
+        tone: "danger",
+        retryable: true,
+        text: `Your wallet signature did not match your linked approval wallet or the signing payload. Make sure MetaMask is using your linked wallet and try again.${ref}`,
+      };
+    }
+    if (error.code === "APPROVER_NOT_REGISTERED") {
+      return {
+        kind: "warning",
+        tone: "warning",
+        retryable: true,
+        text: `Your linked wallet is not yet active as an on-chain approver for this workspace. Check Settings → Approval wallet and retry shortly.${ref}`,
+      };
+    }
+    if (error.code === "DECISION_STALE" || error.message.includes("DECISION_STALE")) {
+      return {
+        kind: "warning",
+        tone: "warning",
+        retryable: false,
+        text: `The approval signing window (60 minutes) has expired. Refresh and sign a fresh payload to continue.${ref}`,
+      };
+    }
+    if (error.code.startsWith("CHAIN_SYNC_")) {
+      return {
+        kind: "dependency",
+        tone: "warning",
+        retryable: true,
+        text: `On-chain Registry sync is not ready yet (${error.code}). Wait a moment or check chain-sync jobs, then retry.${ref}`,
+      };
+    }
     if (error.status === 404 || error.status === 409 || error.status === 410) {
       return {
         kind: "warning",

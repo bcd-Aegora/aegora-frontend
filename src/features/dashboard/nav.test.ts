@@ -11,6 +11,14 @@ describe("DASHBOARD_NAV", () => {
     assert.equal(DASHBOARD_NAV.find((item) => item.href === "/policies")?.label, "Budgets");
   });
 
+  it("lists System status for owners and admins only", () => {
+    assert.equal(DASHBOARD_NAV.find((item) => item.href === "/status")?.label, "System status");
+    assert.ok(hrefs("owner").includes("/status"));
+    assert.ok(hrefs("admin").includes("/status"));
+    assert.ok(!hrefs("developer").includes("/status"));
+    assert.ok(!hrefs("reviewer").includes("/status"));
+  });
+
   it("labels the /trust route 'Audit'", () => {
     assert.equal(DASHBOARD_NAV.find((item) => item.href === "/trust")?.label, "Audit");
   });
@@ -73,6 +81,11 @@ describe("route protection", () => {
   it("protects the create-another-workspace page without listing it in the nav", () => {
     assert.ok(DASHBOARD_HREFS.includes("/workspaces"));
     assert.ok(!DASHBOARD_NAV.some((item) => item.href.startsWith("/workspaces")));
+  });
+
+  it("protects the verify-email page without listing it in the nav", () => {
+    assert.ok(DASHBOARD_HREFS.includes("/verify-email"));
+    assert.ok(!DASHBOARD_NAV.some((item) => item.href === "/verify-email"));
   });
 
   it("has a proxy matcher entry for every protected href", () => {

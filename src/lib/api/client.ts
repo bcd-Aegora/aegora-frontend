@@ -1,11 +1,15 @@
 import type {
+  ApiAgentVault,
+  ApiAccountStatus,
   ApiAgent,
   ApiApproval,
   ApiAuditTimeline,
   ApiDecisionCounts,
   ApiErrorBody,
   ApiIncident,
+  ApiLinkedWallet,
   ApiMembership,
+  ApiOpsStatus,
   ApiPaidService,
   ApiPolicy,
   ApiPolicyRules,
@@ -14,6 +18,7 @@ import type {
   ApiReceipt,
   ApiServiceHistoryEvent,
   ApiTransaction,
+  ApiWalletChallenge,
   ApiWorkspaceRole,
   ApiWorkspaceQuota,
   ApiWorkspaceSummary,
@@ -88,6 +93,34 @@ export class ApiClient {
   } | null> {
     if (process.env.NODE_ENV === "production") return null;
     return this.request("POST", "/v1/dev/bootstrap");
+  }
+
+  /**
+   * The signed-in person's latest status: whether the IdP says their email is verified, and their
+   * workspaces. Reading it binds invites to a newly verified email. Needs no workspace header.
+   */
+  async getMe(): Promise<ApiAccountStatus> {
+    return this.request("GET", "/v1/me");
+  }
+
+  /** The approval wallet linked to the signed-in user, or null. Read from `/v1/me`. */
+  async getMyWallet(): Promise<ApiLinkedWallet | null> {
+    const me = await this.request<{ wallet?: ApiLinkedWallet | null }>("GET", "/v1/me");
+    return me.wallet ?? null;
+  }
+
+  /** Starts linking: the server returns a one-time message for `address` to sign. */
+  async createWalletChallenge(address: string): Promise<ApiWalletChallenge> {
+    return this.request("POST", "/v1/me/wallet/challenge", { address });
+  }
+
+  /** Finishes linking with the wallet's signature over the challenge message. */
+  async linkWallet(input: { signature: string; nonce: string }): Promise<ApiLinkedWallet> {
+    return this.request("POST", "/v1/me/wallet", input);
+  }
+
+  async unlinkWallet(): Promise<{ unlinked: boolean }> {
+    return this.request("DELETE", "/v1/me/wallet");
   }
 
   async listMyWorkspaces(): Promise<ApiWorkspaceSummary[]> {
@@ -319,8 +352,29 @@ export class ApiClient {
     return this.request("GET", `/v1/approvals/${id}`);
   }
 
-  async approve(id: string, note?: string): Promise<ApiApproval> {
-    return this.request("POST", `/v1/approvals/${id}/approve`, { note });
+  async getApprovalSigningPayload(id: string): Promise<{
+    domain: {
+      name: string;
+      version: string;
+      chainId: number;
+      verifyingContract: string;
+    };
+    types: Record<string, Array<{ name: string; type: string }>>;
+    primaryType: "PaymentApproval";
+    message: Record<string, string>;
+  }> {
+    return this.request("GET", `/v1/approvals/${id}/signing-payload`);
+  }
+
+  async approve(
+    id: string,
+    note?: string,
+    signature?: string,
+  ): Promise<ApiApproval> {
+    return this.request("POST", `/v1/approvals/${id}/approve`, {
+      note,
+      ...(signature ? { signature } : {}),
+    });
   }
 
   async reject(id: string, note?: string): Promise<ApiApproval> {
@@ -336,6 +390,16 @@ export class ApiClient {
     verified?: boolean;
   }): Promise<ApiProvider> {
     return this.request("POST", "/v1/providers", input);
+  }
+
+  /** Operator status: dependencies, chain, wallet balances, chain-sync and 24h payments. OWNER and ADMIN. */
+  async getOpsStatus(): Promise<ApiOpsStatus> {
+    return this.request("GET", "/v1/ops/status");
+  }
+
+  /** The agent's on-chain vault next to its budget. Advisory only; agents:read. */
+  async getAgentVault(agentId: string): Promise<ApiAgentVault> {
+    return this.request("GET", `/v1/agents/${encodeURIComponent(agentId)}/vault`);
   }
 
   async listServices(): Promise<ApiPaidService[]> {
