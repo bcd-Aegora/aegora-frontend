@@ -241,6 +241,8 @@ export function OverviewPage({
     ? incidents.filter((i) => i.status === "ACTIVE").length
     : null;
   const reliability = providerReliability(services);
+  const topProviders = topProvidersBySpend(transactions);
+  const linkTo = (href: string) => (canLink(href) ? href : undefined);
 
   const header = (
     <PageHeader
@@ -277,7 +279,7 @@ export function OverviewPage({
       {header}
 
       {attention.length > 0 ? (
-        <section aria-labelledby="attention-title" className="rounded-xl border border-warn/40 bg-[#fffaea]">
+        <section aria-labelledby="attention-title" className="rounded-xl border border-warn/40 bg-warn-soft/30">
           <h2
             id="attention-title"
             className="flex items-center gap-2 px-4 pt-4 font-display text-lg font-bold tracking-tight text-ink sm:px-5"
@@ -350,18 +352,30 @@ export function OverviewPage({
         </Notice>
       ) : null}
 
+      {!firstRunComplete(steps) ? (
+        <FirstRunChecklist steps={steps} canLink={canLink} canInvite={role === "owner"} />
+      ) : null}
+
       <div className="space-y-2">
         <FigureStrip
           stacked
           items={[
-            { label: "Active agents", value: activeAgents },
-            { label: "Spent today", value: formatTotals(settledTotals, latestRow?.asset ?? null) },
-            { label: "Waiting for approval", value: approvalsKnown ? approvals.pending.length : "—" },
+            { label: "Active agents", value: activeAgents, href: linkTo("/agents") },
+            {
+              label: "Spent today",
+              value: formatTotals(settledTotals, latestRow?.asset ?? null),
+              href: linkTo("/transactions"),
+            },
+            {
+              label: "Waiting for approval",
+              value: approvalsKnown ? approvals.pending.length : "—",
+              href: linkTo("/approvals"),
+            },
             {
               label: "Active incidents",
               value: activeIncidents === null ? "—" : activeIncidents,
             },
-            decisionFigure(decisionToday),
+            { ...decisionFigure(decisionToday), href: linkTo("/transactions") },
           ]}
         />
         {live && !decisionToday ? (
@@ -412,80 +426,80 @@ export function OverviewPage({
         <RecentRequests transactions={transactions} limit={5} />
       </section>
 
-      {reliability.length > 0 ? (
-        <section aria-label="Provider reliability" className={`space-y-3 ${PANEL}`}>
-          <SectionHeading
-            title="Provider reliability"
-            hint="Workspace catalog settle success. Not an external KYC claim."
-            action={
-              canLink("/services") ? (
-                <Link
-                  href="/services"
-                  className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-indigo underline underline-offset-2"
-                >
-                  Services
-                </Link>
-              ) : null
-            }
-          />
-          <ul className="divide-y divide-ink/10">
-            {reliability.map((row) => (
-              <li
-                key={row.providerName}
-                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5 text-sm"
-              >
-                <div className="min-w-0">
-                  <p className="font-medium text-ink">{row.providerName}</p>
-                  <p className="text-xs text-brand-muted">
-                    {row.serviceCount} service{row.serviceCount === 1 ? "" : "s"} · {row.settled}{" "}
-                    settled · {row.failed} failed
-                    {row.needsAttention ? " · needs attention" : ""}
-                  </p>
-                </div>
-                <p className="tabular-nums font-semibold text-ink">{row.successRate}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      {topProviders.length > 0 || reliability.length > 0 ? (
+        <div className="grid items-start gap-7 lg:grid-cols-2 lg:[&>:only-child]:col-span-2">
+          {topProviders.length > 0 ? (
+            <section aria-label="Top providers by spend" className={`space-y-3 ${PANEL}`}>
+              <SectionHeading
+                title="Top providers by spend"
+                hint="All-time settled volume, not just today."
+                action={
+                  canLink("/transactions") ? (
+                    <Link
+                      href="/transactions"
+                      className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-indigo underline underline-offset-2"
+                    >
+                      Payments
+                    </Link>
+                  ) : null
+                }
+              />
+              <ul className="divide-y divide-ink/10">
+                {topProviders.map((row) => (
+                  <li
+                    key={`${row.providerName}-${row.asset}`}
+                    className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5 text-sm"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-medium text-ink">{row.providerName}</p>
+                      <p className="text-xs text-brand-muted">
+                        {row.settledCount} settled payment{row.settledCount === 1 ? "" : "s"}
+                      </p>
+                    </div>
+                    <p className="tabular-nums font-semibold text-ink">{row.formattedTotal}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
-      {!firstRunComplete(steps) ? (
-        <FirstRunChecklist steps={steps} canLink={canLink} canInvite={role === "owner"} />
-      ) : null}
-
-      {topProvidersBySpend(transactions).length > 0 ? (
-        <section aria-label="Top providers by spend" className={`space-y-3 ${PANEL}`}>
-          <SectionHeading
-            title="Top providers by spend"
-            hint="Settled volume across this workspace."
-            action={
-              canLink("/transactions") ? (
-                <Link
-                  href="/transactions"
-                  className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-indigo underline underline-offset-2"
-                >
-                  Payments
-                </Link>
-              ) : null
-            }
-          />
-          <ul className="divide-y divide-ink/10">
-            {topProvidersBySpend(transactions).map((row) => (
-              <li
-                key={`${row.providerName}-${row.asset}`}
-                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5 text-sm"
-              >
-                <div className="min-w-0">
-                  <p className="font-medium text-ink">{row.providerName}</p>
-                  <p className="text-xs text-brand-muted">
-                    {row.settledCount} settled payment{row.settledCount === 1 ? "" : "s"}
-                  </p>
-                </div>
-                <p className="tabular-nums font-semibold text-ink">{row.formattedTotal}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
+          {reliability.length > 0 ? (
+            <section aria-label="Provider reliability" className={`space-y-3 ${PANEL}`}>
+              <SectionHeading
+                title="Provider reliability"
+                hint="Workspace catalog settle success. Not an external KYC claim."
+                action={
+                  canLink("/services") ? (
+                    <Link
+                      href="/services"
+                      className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-indigo underline underline-offset-2"
+                    >
+                      Services
+                    </Link>
+                  ) : null
+                }
+              />
+              <ul className="divide-y divide-ink/10">
+                {reliability.map((row) => (
+                  <li
+                    key={row.providerName}
+                    className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5 text-sm"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-medium text-ink">{row.providerName}</p>
+                      <p className="text-xs text-brand-muted">
+                        {row.serviceCount} service{row.serviceCount === 1 ? "" : "s"} · {row.settled}{" "}
+                        settled · {row.failed} failed
+                        {row.needsAttention ? " · needs attention" : ""}
+                      </p>
+                    </div>
+                    <p className="tabular-nums font-semibold text-ink">{row.successRate}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );
