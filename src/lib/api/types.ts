@@ -125,7 +125,11 @@ export type ApiOpsStatus = {
       asset: string;
       createdAt: string;
     }[];
+    /** Absent from an older API. */
+    stuckSubmitted?: number;
   };
+  /** Absent from an older API. */
+  webhooks?: { failed: number; retrying: number };
 };
 
 /** GET /v1/agents/:id/vault. Advisory: preflight still decides. Amounts are base-unit strings. */
