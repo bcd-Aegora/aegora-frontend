@@ -19,6 +19,11 @@ test("the default selection is a non-empty subset of the offered scopes", () => 
   }
 });
 
+test("a key with the default scopes can run a preflight", () => {
+  assert.ok(DEFAULT_API_KEY_SCOPES.includes("preflight:run"));
+  assert.ok(DEFAULT_API_KEY_SCOPES.includes("agents:read"));
+});
+
 test("no offered scope lets a key decide approvals or manage members", () => {
   for (const scope of API_KEY_SCOPES) {
     assert.doesNotMatch(scope.value, /^(approvals:decide|members:)/);

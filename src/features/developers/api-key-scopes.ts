@@ -43,4 +43,6 @@ export const DEFAULT_API_KEY_SCOPES: readonly ApiKeyScope[] = [
   "preflight:run",
   "payments:execute",
   "payments:read",
+  // Preflight looks up the agent, so without this the SDK is refused.
+  "agents:read",
 ];
