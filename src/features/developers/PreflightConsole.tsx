@@ -12,6 +12,7 @@ import {
 } from "@/components/ui";
 import { amountBaseUnitsHint } from "./amountHint";
 import { describePreflightError } from "./describePreflightError";
+import { IdempotencyKeyReadout } from "./IdempotencyKeyReadout";
 import { ApiClientError, type ApiClient } from "@/lib/api/client";
 import type { ApiAgent, ApiPaidService, ApiPreflightResult } from "@/lib/api/types";
 import { DECISION_META, REASON_COPY } from "@/lib/domain/decision";
@@ -261,19 +262,8 @@ export function PreflightConsole({
                 error={errors.orderId}
               />
             </div>
-            <div className="grid gap-1.5 sm:col-span-2">
-              <Field
-                label="Idempotency key"
-                hint="Generated for you. A new key is made after every send, so each send is a new payment request."
-                value={key}
-                readOnly
-                placeholder="Generating…"
-              />
-              <div>
-                <Button variant="secondary" onClick={() => setKey(newKey())} disabled={sending}>
-                  New key
-                </Button>
-              </div>
+            <div className="sm:col-span-2">
+              <IdempotencyKeyReadout value={key} onNewKey={() => setKey(newKey())} disabled={sending} />
             </div>
             {noAgents ? (
               <div className="glass-thin flex flex-wrap items-center justify-between gap-3 rounded-xl p-3 text-sm sm:col-span-2">
