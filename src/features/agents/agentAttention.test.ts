@@ -24,7 +24,7 @@ const agent = (id: string, status: Agent["status"] = "ACTIVE", updatedAt = "2026
   status,
   network: "Base Sepolia",
   walletLabel: "Test",
-  walletProvider: "hardhat",
+  walletProvider: "aegora-test-wallet",
   walletCustody: "TEST_BOUNDED",
   walletAddress: null,
   updatedAt,

@@ -12,7 +12,7 @@ const AGENT: Agent = {
   status: "ACTIVE",
   walletLabel: "Test wallet · bounded",
   walletAddress: null,
-  walletProvider: "hardhat",
+  walletProvider: "aegora-test-wallet",
   walletCustody: "TEST_BOUNDED",
   network: "Base Sepolia",
   updatedAt: "2026-11-01T00:00:00.000Z",

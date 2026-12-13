@@ -19,7 +19,7 @@ const agent = (over: Partial<Agent> & Pick<Agent, "id" | "name">): Agent => ({
   status: "ACTIVE",
   walletLabel: "Test wallet",
   walletAddress: null,
-  walletProvider: "hardhat",
+  walletProvider: "aegora-test-wallet",
   walletCustody: "TEST_BOUNDED",
   network: "Base Sepolia",
   updatedAt: "2026-11-01T00:00:00.000Z",

@@ -9,7 +9,8 @@ import { MAX_NAME_LENGTH, availableSuggestions, validateAgentName } from "./agen
 /** Default wallet metadata for a new bounded test agent (public metadata only — no keys). */
 export const NEW_AGENT_WALLET = "Test wallet · bounded";
 export const NEW_AGENT_NETWORK = "Base Sepolia";
-export const NEW_AGENT_WALLET_PROVIDER = "hardhat";
+/** Demo metadata for the bounded Base Sepolia test wallet — not a live custody vendor. */
+export const NEW_AGENT_WALLET_PROVIDER = "aegora-test-wallet";
 export const NEW_AGENT_WALLET_CUSTODY = "TEST_BOUNDED" as const;
 
 type Props = {
