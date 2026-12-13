@@ -1,6 +1,78 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/v1/chain-sync/jobs": {
+      "get": {
+        "operationId": "ChainSyncController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChainSyncJobResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "workspace-id": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "On-chain Registry sync jobs that need attention: every FAILED job, and PENDING or PROCESSING jobs stuck for over 5 minutes. Newest first, at most 200. Requires chain-sync:manage (OWNER, ADMIN).",
+        "tags": [
+          "chain-sync"
+        ]
+      }
+    },
+    "/v1/chain-sync/jobs/{id}/retry": {
+      "post": {
+        "operationId": "ChainSyncController_retry",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChainSyncJobResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "workspace-id": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retry a FAILED (or stuck) Registry sync job after fixing its cause. The job re-reads current state, so retrying is safe. 404 CHAIN_SYNC_JOB_NOT_FOUND, 409 CHAIN_SYNC_JOB_NOT_RETRYABLE. Requires chain-sync:manage (OWNER, ADMIN).",
+        "tags": [
+          "chain-sync"
+        ]
+      }
+    },
     "/health/live": {
       "get": {
         "operationId": "HealthController_live",
@@ -67,44 +139,9 @@
         ]
       }
     },
-    "/v1/workspaces": {
-      "post": {
-        "operationId": "MembershipsController_createWorkspace",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateWorkspaceDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WorkspaceSummaryDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Create a workspace; caller becomes OWNER. 409 WORKSPACE_LIMIT_REACHED at the per-owner limit",
-        "tags": [
-          "workspaces"
-        ]
-      },
+    "/v1/ops/status": {
       "get": {
-        "operationId": "MembershipsController_listMyWorkspaces",
+        "operationId": "OpsController_status",
         "parameters": [],
         "responses": {
           "200": {
@@ -112,10 +149,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/WorkspaceSummaryDto"
-                  }
+                  "$ref": "#/components/schemas/OpsStatusResponseDto"
                 }
               }
             }
@@ -123,474 +157,21 @@
         },
         "security": [
           {
+            "workspace-id": []
+          },
+          {
             "bearer": []
           }
         ],
-        "summary": "List workspaces for the authenticated subject",
+        "summary": "Operational status for this workspace: dependencies, chain head, backend wallet balances (public addresses only), chain-sync jobs and 24h payment outcomes, with the issues to act on first. Chain reads are cached for 15s. Requires chain-sync:manage (OWNER, ADMIN).",
         "tags": [
-          "workspaces"
+          "ops"
         ]
       }
     },
-    "/v1/workspaces/quota": {
+    "/v1/agents/{id}/vault": {
       "get": {
-        "operationId": "MembershipsController_workspaceQuota",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WorkspaceQuotaDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Workspaces the caller owns and the most they may own",
-        "tags": [
-          "workspaces"
-        ]
-      }
-    },
-    "/v1/workspaces/{workspaceId}": {
-      "patch": {
-        "operationId": "MembershipsController_renameWorkspace",
-        "parameters": [
-          {
-            "name": "workspaceId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateWorkspaceDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WorkspaceSummaryDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          },
-          {
-            "workspace-id": []
-          }
-        ],
-        "summary": "Rename a workspace (OWNER only)",
-        "tags": [
-          "workspaces"
-        ]
-      },
-      "delete": {
-        "operationId": "MembershipsController_deleteWorkspace",
-        "parameters": [
-          {
-            "name": "workspaceId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          },
-          {
-            "workspace-id": []
-          }
-        ],
-        "summary": "Delete an empty workspace (OWNER only)",
-        "tags": [
-          "workspaces"
-        ]
-      }
-    },
-    "/v1/workspaces/{workspaceId}/members": {
-      "get": {
-        "operationId": "MembershipsController_listMembers",
-        "parameters": [
-          {
-            "name": "workspaceId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/MembershipResponseDto"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          },
-          {
-            "workspace-id": []
-          }
-        ],
-        "summary": "List members of a workspace",
-        "tags": [
-          "workspaces"
-        ]
-      },
-      "post": {
-        "operationId": "MembershipsController_addMember",
-        "parameters": [
-          {
-            "name": "workspaceId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AddMemberDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembershipResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          },
-          {
-            "workspace-id": []
-          }
-        ],
-        "summary": "Invite a member by email",
-        "tags": [
-          "workspaces"
-        ]
-      }
-    },
-    "/v1/workspaces/{workspaceId}/members/{membershipId}": {
-      "patch": {
-        "operationId": "MembershipsController_updateMember",
-        "parameters": [
-          {
-            "name": "workspaceId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "membershipId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateMemberDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembershipResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          },
-          {
-            "workspace-id": []
-          }
-        ],
-        "summary": "Change a member role",
-        "tags": [
-          "workspaces"
-        ]
-      },
-      "delete": {
-        "operationId": "MembershipsController_removeMember",
-        "parameters": [
-          {
-            "name": "workspaceId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "membershipId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          },
-          {
-            "workspace-id": []
-          }
-        ],
-        "summary": "Remove a member",
-        "tags": [
-          "workspaces"
-        ]
-      }
-    },
-    "/v1/workspaces/{workspaceId}/members/{membershipId}/resend-invite": {
-      "post": {
-        "operationId": "MembershipsController_resendInvite",
-        "parameters": [
-          {
-            "name": "workspaceId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "membershipId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembershipResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          },
-          {
-            "workspace-id": []
-          }
-        ],
-        "summary": "Resend an invite email for a pending membership",
-        "tags": [
-          "workspaces"
-        ]
-      }
-    },
-    "/v1/me": {
-      "get": {
-        "description": "Reads email verification live from the IdP when the access token predates it, and binds pending invites once the email is verified. Poll it from a \"please verify your email\" screen.",
-        "operationId": "AccountController_me",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AccountStatusDto"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "FORBIDDEN: called with an API key instead of a user token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponseDto"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "IDENTITY_PROVIDER_UNAVAILABLE: the IdP could not confirm the account; retry. Never means \"not verified\".",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "The signed-in person's latest account status: email verification and workspaces",
-        "tags": [
-          "account"
-        ]
-      }
-    },
-    "/v1/api-keys": {
-      "post": {
-        "operationId": "ApiKeysController_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateApiKeyDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CreatedApiKeyDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "workspace-id": []
-          },
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Create a scoped API key (secret returned once)",
-        "tags": [
-          "api-keys"
-        ]
-      },
-      "get": {
-        "operationId": "ApiKeysController_list",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ApiKeySummaryDto"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "workspace-id": []
-          },
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "List API keys in the workspace",
-        "tags": [
-          "api-keys"
-        ]
-      }
-    },
-    "/v1/api-keys/{id}": {
-      "delete": {
-        "operationId": "ApiKeysController_revoke",
+        "operationId": "AgentVaultsController_get",
         "parameters": [
           {
             "name": "id",
@@ -602,8 +183,15 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": ""
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentVaultResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -614,9 +202,9 @@
             "bearer": []
           }
         ],
-        "summary": "Revoke an API key",
+        "summary": "The agent's on-chain AegoraSpendVault next to its active budget: balance, daily limit, spent today, what one payment can move now, and issues that would make an allowed payment fail on chain. Advisory: preflight still decides. Read-only, cached 10s. Requires agents:read.",
         "tags": [
-          "api-keys"
+          "agents"
         ]
       }
     },
@@ -1059,6 +647,708 @@
         "summary": "Get one policy version by id",
         "tags": [
           "policies"
+        ]
+      }
+    },
+    "/v1/workspaces": {
+      "post": {
+        "operationId": "MembershipsController_createWorkspace",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWorkspaceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceSummaryDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a workspace; caller becomes OWNER. 409 WORKSPACE_LIMIT_REACHED at the per-owner limit",
+        "tags": [
+          "workspaces"
+        ]
+      },
+      "get": {
+        "operationId": "MembershipsController_listMyWorkspaces",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkspaceSummaryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List workspaces for the authenticated subject",
+        "tags": [
+          "workspaces"
+        ]
+      }
+    },
+    "/v1/workspaces/quota": {
+      "get": {
+        "operationId": "MembershipsController_workspaceQuota",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceQuotaDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Workspaces the caller owns and the most they may own",
+        "tags": [
+          "workspaces"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}": {
+      "patch": {
+        "operationId": "MembershipsController_renameWorkspace",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWorkspaceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceSummaryDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "workspace-id": []
+          }
+        ],
+        "summary": "Rename a workspace (OWNER only)",
+        "tags": [
+          "workspaces"
+        ]
+      },
+      "delete": {
+        "operationId": "MembershipsController_deleteWorkspace",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "workspace-id": []
+          }
+        ],
+        "summary": "Delete an empty workspace (OWNER only)",
+        "tags": [
+          "workspaces"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/members": {
+      "get": {
+        "operationId": "MembershipsController_listMembers",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MembershipResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "workspace-id": []
+          }
+        ],
+        "summary": "List members of a workspace",
+        "tags": [
+          "workspaces"
+        ]
+      },
+      "post": {
+        "operationId": "MembershipsController_addMember",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "workspace-id": []
+          }
+        ],
+        "summary": "Invite a member by email",
+        "tags": [
+          "workspaces"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/members/{membershipId}": {
+      "patch": {
+        "operationId": "MembershipsController_updateMember",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "workspace-id": []
+          }
+        ],
+        "summary": "Change a member role",
+        "tags": [
+          "workspaces"
+        ]
+      },
+      "delete": {
+        "operationId": "MembershipsController_removeMember",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "workspace-id": []
+          }
+        ],
+        "summary": "Remove a member",
+        "tags": [
+          "workspaces"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/members/{membershipId}/resend-invite": {
+      "post": {
+        "operationId": "MembershipsController_resendInvite",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "workspace-id": []
+          }
+        ],
+        "summary": "Resend an invite email for a pending membership",
+        "tags": [
+          "workspaces"
+        ]
+      }
+    },
+    "/v1/me/wallet/challenge": {
+      "post": {
+        "operationId": "WalletsController_createChallenge",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWalletChallengeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletChallengeResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: called with an API key instead of a user token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Issue a one-time EIP-4361 message to prove wallet ownership",
+        "tags": [
+          "wallets"
+        ]
+      }
+    },
+    "/v1/me/wallet": {
+      "post": {
+        "operationId": "WalletsController_linkWallet",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkWalletDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkedWalletDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "WALLET_CHALLENGE_NOT_FOUND, WALLET_CHALLENGE_EXPIRED, WALLET_CHALLENGE_USED, or WALLET_SIGNATURE_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: called with an API key instead of a user token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WALLET_ADDRESS_ALREADY_LINKED: address belongs to another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Verify a personal_sign signature over the challenge and link the wallet",
+        "tags": [
+          "wallets"
+        ]
+      },
+      "delete": {
+        "operationId": "WalletsController_unlinkWallet",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnlinkWalletResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: called with an API key instead of a user token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Unlink the currently linked approval wallet",
+        "tags": [
+          "wallets"
+        ]
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "description": "Reads email verification live from the IdP when the access token predates it, and binds pending invites once the email is verified. Poll it from a \"please verify your email\" screen.",
+        "operationId": "AccountController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountStatusDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: called with an API key instead of a user token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "IDENTITY_PROVIDER_UNAVAILABLE: the IdP could not confirm the account; retry. Never means \"not verified\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The signed-in person's latest account status: email verification and workspaces",
+        "tags": [
+          "account"
+        ]
+      }
+    },
+    "/v1/api-keys": {
+      "post": {
+        "operationId": "ApiKeysController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApiKeyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedApiKeyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "workspace-id": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create an API key with explicit scopes (secret returned once). Callers must hold every scope.",
+        "tags": [
+          "api-keys"
+        ]
+      },
+      "get": {
+        "operationId": "ApiKeysController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApiKeySummaryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "workspace-id": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List API keys in the workspace",
+        "tags": [
+          "api-keys"
+        ]
+      }
+    },
+    "/v1/api-keys/{id}": {
+      "delete": {
+        "operationId": "ApiKeysController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "workspace-id": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Revoke an API key",
+        "tags": [
+          "api-keys"
         ]
       }
     },
@@ -1660,6 +1950,45 @@
         ]
       }
     },
+    "/v1/approvals/{id}/signing-payload": {
+      "get": {
+        "operationId": "ApprovalsController_getSigningPayload",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalSigningPayloadResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "workspace-id": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Build the EIP-712 PaymentApproval signing payload for a PENDING approval",
+        "tags": [
+          "approvals"
+        ]
+      }
+    },
     "/v1/approvals/{id}/approve": {
       "post": {
         "operationId": "ApprovalsController_approve",
@@ -1792,7 +2121,7 @@
             "bearer": []
           }
         ],
-        "summary": "Settle a payment request after ALLOW (or approved REVIEW). Stub adapter only in this cut.",
+        "summary": "Settle a payment request after ALLOW (or approved REVIEW). With PAYMENT_MANAGER_MODE=rpc-v2, 409 CHAIN_SYNC_PENDING while the agent, policy or provider is still syncing to the on-chain Registry (retry shortly), and 409 CHAIN_SYNC_FAILED when that sync failed or never ran.",
         "tags": [
           "payments"
         ]
@@ -2135,6 +2464,230 @@
           "dev"
         ]
       }
+    },
+    "/v1/webhooks": {
+      "post": {
+        "operationId": "WebhooksController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWebhookDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedWebhookDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "workspace-id": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register an outbound webhook endpoint (signing secret returned once)",
+        "tags": [
+          "webhooks"
+        ]
+      },
+      "get": {
+        "operationId": "WebhooksController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WebhookSummaryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "workspace-id": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List registered webhooks in the workspace",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
+    "/v1/webhooks/{id}/deliveries": {
+      "get": {
+        "operationId": "WebhooksController_deliveries",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WebhookDeliveryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "workspace-id": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Latest 20 deliveries for a webhook",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
+    "/v1/webhooks/{id}/deliveries/{deliveryId}/retry": {
+      "post": {
+        "operationId": "WebhooksController_retry",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "deliveryId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookDeliveryDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "workspace-id": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send a failed delivery again",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
+    "/v1/webhooks/{id}": {
+      "delete": {
+        "operationId": "WebhooksController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "workspace-id": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a webhook subscription",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
+    "/v1/webhooks/{id}/test": {
+      "post": {
+        "operationId": "WebhooksController_test",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "workspace-id": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send a signed test event to a webhook endpoint",
+        "tags": [
+          "webhooks"
+        ]
+      }
     }
   },
   "info": {
@@ -2160,326 +2713,571 @@
       }
     },
     "schemas": {
-      "CreateWorkspaceDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120,
-            "example": "Northwind finance"
-          }
-        },
-        "required": [
-          "name"
-        ]
-      },
-      "WorkspaceSummaryDto": {
+      "ChainSyncJobResponseDto": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string"
           },
-          "name": {
-            "type": "string"
-          },
-          "role": {
+          "entityType": {
             "enum": [
-              "OWNER",
-              "ADMIN",
-              "DEVELOPER",
-              "REVIEWER"
+              "AGENT",
+              "POLICY",
+              "PROVIDER"
             ],
             "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "role"
-        ]
-      },
-      "WorkspaceQuotaDto": {
-        "type": "object",
-        "properties": {
-          "owned": {
-            "type": "number",
-            "description": "Workspaces the caller owns"
           },
-          "limit": {
-            "type": "number",
-            "description": "Most workspaces one person may own"
-          }
-        },
-        "required": [
-          "owned",
-          "limit"
-        ]
-      },
-      "MembershipResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "workspaceId": {
-            "type": "string"
-          },
-          "userSubject": {
+          "entityId": {
             "type": "string",
-            "nullable": true
+            "description": "Agent id for AGENT and POLICY jobs; provider key for PROVIDER jobs"
           },
-          "email": {
-            "type": "string",
-            "nullable": true
-          },
-          "role": {
+          "operation": {
             "enum": [
-              "OWNER",
-              "ADMIN",
-              "DEVELOPER",
-              "REVIEWER"
+              "REGISTER_AGENT",
+              "SET_AGENT_STATUS",
+              "PUBLISH_POLICY",
+              "REGISTER_PROVIDER",
+              "SET_PROVIDER_STATUS"
             ],
             "type": "string"
           },
           "status": {
             "enum": [
-              "pending",
-              "active"
+              "PENDING",
+              "PROCESSING",
+              "SUCCEEDED",
+              "FAILED",
+              "SUPERSEDED",
+              "SKIPPED"
             ],
             "type": "string"
+          },
+          "attemptCount": {
+            "type": "number"
+          },
+          "lastError": {
+            "type": "string",
+            "nullable": true
+          },
+          "txHash": {
+            "type": "string",
+            "nullable": true
           },
           "createdAt": {
             "type": "string"
           },
-          "inviteEmail": {
-            "enum": [
-              "sent",
-              "skipped",
-              "failed"
-            ],
-            "type": "string",
-            "description": "Only on member creation when an email was supplied. `sent` means the provider accepted the invite email (not that it was delivered); otherwise share the invite message manually."
+          "updatedAt": {
+            "type": "string"
           }
         },
         "required": [
           "id",
-          "workspaceId",
-          "role",
+          "entityType",
+          "entityId",
+          "operation",
           "status",
+          "attemptCount",
+          "lastError",
+          "txHash",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "OpsIssueDto": {
+        "type": "object",
+        "properties": {
+          "severity": {
+            "enum": [
+              "critical",
+              "warning"
+            ],
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "example": "WALLET_LOW_GAS"
+          },
+          "title": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "description": "What to do about it"
+          }
+        },
+        "required": [
+          "severity",
+          "code",
+          "title",
+          "action"
+        ]
+      },
+      "OpsDependencyDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "postgres"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "required",
+              "info"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "down",
+              "skipped"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "status"
+        ]
+      },
+      "OpsWalletDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "REGISTRAR",
+              "PAYMENT_AUTHORIZER",
+              "SETTLEMENT_SIGNER",
+              "FUND_MANAGER"
+            ]
+          },
+          "address": {
+            "type": "string",
+            "description": "Public address only"
+          },
+          "nativeWei": {
+            "type": "string",
+            "description": "Gas balance in wei (integer string)"
+          },
+          "usdcBaseUnits": {
+            "type": "string",
+            "nullable": true,
+            "description": "USDC in base units; Fund Manager only"
+          }
+        },
+        "required": [
+          "role",
+          "address",
+          "nativeWei",
+          "usdcBaseUnits"
+        ]
+      },
+      "OpsChainDto": {
+        "type": "object",
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "description": "False when BLOCKCHAIN_RPC_URL is not set"
+          },
+          "reachable": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string",
+            "description": "Why the RPC is unreachable"
+          },
+          "chainId": {
+            "type": "number"
+          },
+          "blockNumber": {
+            "type": "number"
+          },
+          "blockAgeSeconds": {
+            "type": "number"
+          },
+          "wallets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpsWalletDto"
+            }
+          },
+          "autoFundCapBaseUnits": {
+            "type": "string",
+            "nullable": true,
+            "description": "Per-agent funding cap when automatic funding is on"
+          }
+        },
+        "required": [
+          "configured",
+          "reachable",
+          "wallets",
+          "autoFundCapBaseUnits"
+        ]
+      },
+      "OpsChainSyncDto": {
+        "type": "object",
+        "properties": {
+          "pending": {
+            "type": "number"
+          },
+          "processing": {
+            "type": "number"
+          },
+          "failed": {
+            "type": "number"
+          },
+          "stuck": {
+            "type": "number",
+            "description": "Open jobs untouched for over 5 minutes"
+          },
+          "oldestOpenCreatedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "pending",
+          "processing",
+          "failed",
+          "stuck",
+          "oldestOpenCreatedAt"
+        ]
+      },
+      "OpsPaymentCountsDto": {
+        "type": "object",
+        "properties": {
+          "CREATED": {
+            "type": "number"
+          },
+          "SUBMITTED": {
+            "type": "number"
+          },
+          "SETTLED": {
+            "type": "number"
+          },
+          "FAILED": {
+            "type": "number"
+          },
+          "UNCERTAIN": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "CREATED",
+          "SUBMITTED",
+          "SETTLED",
+          "FAILED",
+          "UNCERTAIN"
+        ]
+      },
+      "OpsUncertainPaymentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "paymentRequestId": {
+            "type": "string"
+          },
+          "amountBaseUnits": {
+            "type": "string"
+          },
+          "asset": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "paymentRequestId",
+          "amountBaseUnits",
+          "asset",
           "createdAt"
         ]
       },
-      "AddMemberDto": {
+      "OpsPaymentsDto": {
         "type": "object",
         "properties": {
-          "email": {
-            "type": "string",
-            "minLength": 3,
-            "maxLength": 320,
-            "format": "email",
-            "example": "ada@example.com"
+          "windowHours": {
+            "type": "number"
           },
-          "role": {
-            "enum": [
-              "OWNER",
-              "ADMIN",
-              "DEVELOPER",
-              "REVIEWER"
-            ],
-            "type": "string",
-            "example": "DEVELOPER"
-          }
-        },
-        "required": [
-          "email",
-          "role"
-        ]
-      },
-      "UpdateMemberDto": {
-        "type": "object",
-        "properties": {
-          "role": {
-            "enum": [
-              "OWNER",
-              "ADMIN",
-              "DEVELOPER",
-              "REVIEWER"
-            ],
-            "type": "string",
-            "example": "ADMIN"
-          }
-        },
-        "required": [
-          "role"
-        ]
-      },
-      "AccountStatusDto": {
-        "type": "object",
-        "properties": {
-          "subject": {
-            "type": "string",
-            "description": "IdP subject of the signed-in person"
+          "byStatus": {
+            "$ref": "#/components/schemas/OpsPaymentCountsDto"
           },
-          "email": {
-            "type": "string",
-            "nullable": true,
-            "description": "Email the IdP holds for this person, verified or not; null when the IdP shares none"
-          },
-          "emailVerified": {
-            "type": "boolean",
-            "description": "True only when the IdP says the email is verified, read live from the IdP when the access token does not already say so. Invites bind only to a verified email."
-          },
-          "workspaces": {
-            "description": "Workspaces this person belongs to, after binding any invites to a verified email",
+          "uncertain": {
+            "description": "UNCERTAIN payments of any age, newest first (at most 10)",
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/WorkspaceSummaryDto"
+              "$ref": "#/components/schemas/OpsUncertainPaymentDto"
             }
           }
         },
         "required": [
-          "subject",
-          "email",
-          "emailVerified",
-          "workspaces"
+          "windowHours",
+          "byStatus",
+          "uncertain"
         ]
       },
-      "ApiErrorDetailDto": {
+      "OpsStatusResponseDto": {
         "type": "object",
         "properties": {
+          "overall": {
+            "enum": [
+              "ok",
+              "warning",
+              "critical"
+            ],
+            "type": "string"
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "issues": {
+            "description": "Worst first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpsIssueDto"
+            }
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpsDependencyDto"
+            }
+          },
+          "chain": {
+            "$ref": "#/components/schemas/OpsChainDto"
+          },
+          "chainSync": {
+            "$ref": "#/components/schemas/OpsChainSyncDto"
+          },
+          "payments": {
+            "$ref": "#/components/schemas/OpsPaymentsDto"
+          }
+        },
+        "required": [
+          "overall",
+          "checkedAt",
+          "issues",
+          "dependencies",
+          "chain",
+          "chainSync",
+          "payments"
+        ]
+      },
+      "AgentVaultOnChainDto": {
+        "type": "object",
+        "properties": {
+          "chainId": {
+            "type": "number"
+          },
+          "vaultAddress": {
+            "type": "string"
+          },
+          "vaultPaused": {
+            "type": "boolean"
+          },
+          "agentStatus": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "ACTIVE",
+              "PAUSED",
+              "REVOKED"
+            ]
+          },
+          "revokedLocally": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "chainId",
+          "vaultAddress",
+          "vaultPaused",
+          "agentStatus",
+          "revokedLocally"
+        ]
+      },
+      "AgentVaultPolicyDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "dailyBudgetBaseUnits": {
+            "type": "string"
+          },
+          "perTransactionMaxBaseUnits": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "dailyBudgetBaseUnits",
+          "perTransactionMaxBaseUnits"
+        ]
+      },
+      "AgentVaultAssetDto": {
+        "type": "object",
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "example": "USDC"
+          },
+          "address": {
+            "type": "string"
+          },
+          "balanceBaseUnits": {
+            "type": "string",
+            "description": "Base units held for this agent"
+          },
+          "dailyLimitBaseUnits": {
+            "type": "string",
+            "description": "On-chain cap per UTC day, base units"
+          },
+          "spentTodayBaseUnits": {
+            "type": "string"
+          },
+          "remainingTodayBaseUnits": {
+            "type": "string"
+          },
+          "spendableNowBaseUnits": {
+            "type": "string",
+            "description": "The most one payment can move on chain right now: min(balance, remaining today)"
+          }
+        },
+        "required": [
+          "symbol",
+          "address",
+          "balanceBaseUnits",
+          "dailyLimitBaseUnits",
+          "spentTodayBaseUnits",
+          "remainingTodayBaseUnits",
+          "spendableNowBaseUnits"
+        ]
+      },
+      "AgentVaultIssueDto": {
+        "type": "object",
+        "properties": {
+          "severity": {
+            "enum": [
+              "critical",
+              "warning"
+            ],
+            "type": "string"
+          },
           "code": {
             "type": "string",
-            "description": "Stable machine-readable error code",
-            "example": "POLICY_NOT_FOUND"
+            "example": "VAULT_EMPTY"
           },
-          "message": {
-            "type": "string",
-            "description": "Human-readable explanation (no stack traces)"
-          },
-          "correlationId": {
-            "type": "string",
-            "description": "Correlation id for support and audit trails",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "code",
-          "message",
-          "correlationId"
-        ]
-      },
-      "ApiErrorResponseDto": {
-        "type": "object",
-        "properties": {
-          "error": {
-            "$ref": "#/components/schemas/ApiErrorDetailDto"
-          }
-        },
-        "required": [
-          "error"
-        ]
-      },
-      "CreateApiKeyDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100,
-            "example": "Trading bot production key"
-          },
-          "agentId": {
+          "asset": {
             "type": "string",
             "nullable": true,
-            "example": "agent_123"
+            "description": "Asset symbol, or null for the whole vault"
+          },
+          "title": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "description": "What to do about it"
           }
         },
         "required": [
-          "name"
+          "severity",
+          "code",
+          "asset",
+          "title",
+          "action"
         ]
       },
-      "CreatedApiKeyDto": {
+      "AgentVaultResponseDto": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
           "agentId": {
-            "type": "string",
-            "nullable": true
-          },
-          "keyPrefix": {
-            "type": "string",
-            "example": "agk_live_a1b2c3d"
-          },
-          "createdAt": {
             "type": "string"
           },
-          "lastUsedAt": {
+          "checkedAt": {
             "type": "string",
-            "nullable": true
+            "format": "date-time"
           },
-          "revokedAt": {
+          "availability": {
+            "enum": [
+              "ok",
+              "not_configured",
+              "unreachable"
+            ],
             "type": "string",
-            "nullable": true
+            "description": "not_configured: payments do not use on-chain vaults here; unreachable: the chain could not be read"
           },
-          "secretKey": {
+          "detail": {
             "type": "string",
-            "description": "Full secret key. Shown once at creation and never persisted in plaintext."
+            "description": "Why the vault could not be read"
+          },
+          "vault": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentVaultOnChainDto"
+              }
+            ]
+          },
+          "policy": {
+            "nullable": true,
+            "description": "Active budget, or null when none",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentVaultPolicyDto"
+              }
+            ]
+          },
+          "autoFundCapBaseUnits": {
+            "type": "string",
+            "nullable": true,
+            "description": "Per-agent top-up ceiling when automatic funding is on"
+          },
+          "assets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentVaultAssetDto"
+            }
+          },
+          "issues": {
+            "description": "Worst first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentVaultIssueDto"
+            }
+          },
+          "dailyResetAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "When the on-chain daily counter resets (00:00 UTC)"
           }
         },
         "required": [
-          "id",
-          "name",
           "agentId",
-          "keyPrefix",
-          "createdAt",
-          "lastUsedAt",
-          "revokedAt",
-          "secretKey"
-        ]
-      },
-      "ApiKeySummaryDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "agentId": {
-            "type": "string",
-            "nullable": true
-          },
-          "keyPrefix": {
-            "type": "string",
-            "example": "agk_live_a1b2c3d"
-          },
-          "createdAt": {
-            "type": "string"
-          },
-          "lastUsedAt": {
-            "type": "string",
-            "nullable": true
-          },
-          "revokedAt": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "agentId",
-          "keyPrefix",
-          "createdAt",
-          "lastUsedAt",
-          "revokedAt"
+          "checkedAt",
+          "availability",
+          "vault",
+          "policy",
+          "autoFundCapBaseUnits",
+          "assets",
+          "issues",
+          "dailyResetAt"
         ]
       },
       "CreateAgentDto": {
@@ -2504,7 +3302,7 @@
           "walletProvider": {
             "type": "string",
             "maxLength": 64,
-            "example": "hardhat"
+            "example": "aegora-test-wallet"
           },
           "walletCustody": {
             "enum": [
@@ -2626,7 +3424,7 @@
             "type": "string",
             "nullable": true,
             "maxLength": 64,
-            "example": "hardhat"
+            "example": "aegora-test-wallet"
           },
           "walletCustody": {
             "nullable": true,
@@ -2642,7 +3440,7 @@
             "type": "string",
             "nullable": true,
             "maxLength": 64,
-            "example": "hardhat"
+            "example": "Base Sepolia"
           }
         }
       },
@@ -2904,6 +3702,478 @@
           "evaluatedAt"
         ]
       },
+      "CreateWorkspaceDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "example": "Northwind finance"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "WorkspaceSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "OWNER",
+              "ADMIN",
+              "DEVELOPER",
+              "REVIEWER"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role"
+        ]
+      },
+      "WorkspaceQuotaDto": {
+        "type": "object",
+        "properties": {
+          "owned": {
+            "type": "number",
+            "description": "Workspaces the caller owns"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Most workspaces one person may own"
+          }
+        },
+        "required": [
+          "owned",
+          "limit"
+        ]
+      },
+      "MembershipResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "workspaceId": {
+            "type": "string"
+          },
+          "userSubject": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "enum": [
+              "OWNER",
+              "ADMIN",
+              "DEVELOPER",
+              "REVIEWER"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "active"
+            ],
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "inviteEmail": {
+            "enum": [
+              "sent",
+              "skipped",
+              "failed"
+            ],
+            "type": "string",
+            "description": "Only on member creation when an email was supplied. `sent` means the provider accepted the invite email (not that it was delivered); otherwise share the invite message manually."
+          }
+        },
+        "required": [
+          "id",
+          "workspaceId",
+          "role",
+          "status",
+          "createdAt"
+        ]
+      },
+      "AddMemberDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 320,
+            "format": "email",
+            "example": "ada@example.com"
+          },
+          "role": {
+            "enum": [
+              "OWNER",
+              "ADMIN",
+              "DEVELOPER",
+              "REVIEWER"
+            ],
+            "type": "string",
+            "example": "DEVELOPER"
+          }
+        },
+        "required": [
+          "email",
+          "role"
+        ]
+      },
+      "UpdateMemberDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "enum": [
+              "OWNER",
+              "ADMIN",
+              "DEVELOPER",
+              "REVIEWER"
+            ],
+            "type": "string",
+            "example": "ADMIN"
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "CreateWalletChallengeDto": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "Optional EVM address to bind into the EIP-4361 message. When provided, the submitted signature must recover to this address.",
+            "example": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
+          }
+        }
+      },
+      "WalletChallengeResponseDto": {
+        "type": "object",
+        "properties": {
+          "nonce": {
+            "type": "string",
+            "description": "One-time server nonce bound to this challenge"
+          },
+          "message": {
+            "type": "string",
+            "description": "Exact EIP-4361 text to sign with personal_sign in the browser wallet"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "ISO-8601 timestamp when this challenge expires (10 minutes)"
+          }
+        },
+        "required": [
+          "nonce",
+          "message",
+          "expiresAt"
+        ]
+      },
+      "ApiErrorDetailDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Stable machine-readable error code",
+            "example": "POLICY_NOT_FOUND"
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable explanation (no stack traces)"
+          },
+          "correlationId": {
+            "type": "string",
+            "description": "Correlation id for support and audit trails",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "correlationId"
+        ]
+      },
+      "ApiErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ApiErrorDetailDto"
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "LinkWalletDto": {
+        "type": "object",
+        "properties": {
+          "signature": {
+            "type": "string",
+            "description": "Hex-encoded personal_sign signature over the challenge message",
+            "example": "0x..."
+          },
+          "nonce": {
+            "type": "string",
+            "description": "Optional challenge nonce. When omitted, verifies against the caller most recent challenge."
+          }
+        },
+        "required": [
+          "signature"
+        ]
+      },
+      "LinkedWalletDto": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "EIP-55 checksummed EVM address linked to this user",
+            "example": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
+          },
+          "approverStatus": {
+            "enum": [
+              "none",
+              "pending",
+              "active",
+              "failed"
+            ],
+            "type": "string",
+            "description": "On-chain approver registration status derived from chain-sync jobs"
+          }
+        },
+        "required": [
+          "address",
+          "approverStatus"
+        ]
+      },
+      "UnlinkWalletResponseDto": {
+        "type": "object",
+        "properties": {
+          "unlinked": {
+            "type": "boolean",
+            "description": "Whether a linked wallet was present and removed"
+          }
+        },
+        "required": [
+          "unlinked"
+        ]
+      },
+      "AccountStatusDto": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string",
+            "description": "IdP subject of the signed-in person"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "description": "Email the IdP holds for this person, verified or not; null when the IdP shares none"
+          },
+          "emailVerified": {
+            "type": "boolean",
+            "description": "True only when the IdP says the email is verified, read live from the IdP when the access token does not already say so. Invites bind only to a verified email."
+          },
+          "workspaces": {
+            "description": "Workspaces this person belongs to, after binding any invites to a verified email",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceSummaryDto"
+            }
+          },
+          "wallet": {
+            "nullable": true,
+            "description": "Linked approval wallet for EIP-712 REVIEW signatures, or null when none is linked",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LinkedWalletDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "subject",
+          "email",
+          "emailVerified",
+          "workspaces",
+          "wallet"
+        ]
+      },
+      "CreateApiKeyDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Trading bot production key"
+          },
+          "agentId": {
+            "type": "string",
+            "nullable": true,
+            "example": "agent_123",
+            "description": "When set, the key may only preflight and settle for this agent."
+          },
+          "scopes": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "maxItems": 6,
+            "items": {
+              "type": "string",
+              "enum": [
+                "preflight:run",
+                "payments:execute",
+                "payments:read",
+                "agents:read",
+                "policies:read",
+                "approvals:read"
+              ]
+            },
+            "example": [
+              "preflight:run",
+              "payments:execute"
+            ],
+            "description": "Permissions the key carries. The creator must hold each one. Human-only permissions cannot be granted."
+          }
+        },
+        "required": [
+          "name",
+          "scopes"
+        ]
+      },
+      "CreatedApiKeyDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "agentId": {
+            "type": "string",
+            "nullable": true
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "preflight:run",
+                "payments:execute",
+                "payments:read",
+                "agents:read",
+                "policies:read",
+                "approvals:read"
+              ]
+            }
+          },
+          "keyPrefix": {
+            "type": "string",
+            "example": "agk_live_a1b2c3d"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "revokedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "secretKey": {
+            "type": "string",
+            "description": "Full secret key. Shown once at creation and never persisted in plaintext."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "agentId",
+          "scopes",
+          "keyPrefix",
+          "createdAt",
+          "lastUsedAt",
+          "revokedAt",
+          "secretKey"
+        ]
+      },
+      "ApiKeySummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "agentId": {
+            "type": "string",
+            "nullable": true
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "preflight:run",
+                "payments:execute",
+                "payments:read",
+                "agents:read",
+                "policies:read",
+                "approvals:read"
+              ]
+            }
+          },
+          "keyPrefix": {
+            "type": "string",
+            "example": "agk_live_a1b2c3d"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "revokedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "agentId",
+          "scopes",
+          "keyPrefix",
+          "createdAt",
+          "lastUsedAt",
+          "revokedAt"
+        ]
+      },
       "DecisionCountsResponseDto": {
         "type": "object",
         "properties": {
@@ -2992,6 +4262,38 @@
           "providerId"
         ]
       },
+      "ProviderTrustEvidenceDto": {
+        "type": "object",
+        "properties": {
+          "verified": {
+            "type": "boolean",
+            "description": "Fail-closed gate: ACTIVE catalog provider with admin verification."
+          },
+          "adminVerified": {
+            "type": "boolean",
+            "description": "Workspace admin marked this provider verified in the catalog."
+          },
+          "settledCount": {
+            "type": "number",
+            "description": "Successful settlements for this provider/service key."
+          },
+          "failedCount": {
+            "type": "number",
+            "description": "Failed settlements for this provider/service key."
+          },
+          "ownershipBound": {
+            "type": "boolean",
+            "description": "Catalog recipient binding present (non-empty payTo). Not a cryptographic ownership proof."
+          }
+        },
+        "required": [
+          "verified",
+          "adminVerified",
+          "settledCount",
+          "failedCount",
+          "ownershipBound"
+        ]
+      },
       "PreflightResponseDto": {
         "type": "object",
         "properties": {
@@ -3034,6 +4336,16 @@
           "correlationId": {
             "type": "string",
             "nullable": true
+          },
+          "trustEvidence": {
+            "nullable": true,
+            "description": "Provider trust evidence profile snapshotted at decision time (null on legacy rows).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProviderTrustEvidenceDto"
+              }
+            ]
           }
         },
         "required": [
@@ -3454,6 +4766,62 @@
           "createdAt"
         ]
       },
+      "ApprovalSigningPayloadResponseDto": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "chainId": {
+                "type": "number"
+              },
+              "verifyingContract": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "version",
+              "chainId",
+              "verifyingContract"
+            ]
+          },
+          "types": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": true
+            },
+            "description": "EIP-712 type definitions for PaymentApproval"
+          },
+          "primaryType": {
+            "enum": [
+              "PaymentApproval"
+            ],
+            "type": "string",
+            "example": "PaymentApproval"
+          },
+          "message": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Exact EIP-712 PaymentApproval message (uint fields serialized as decimal strings)"
+          }
+        },
+        "required": [
+          "domain",
+          "types",
+          "primaryType",
+          "message"
+        ]
+      },
       "DecideApprovalDto": {
         "type": "object",
         "properties": {
@@ -3462,6 +4830,11 @@
             "nullable": true,
             "maxLength": 500,
             "description": "Optional note recorded with the human decision"
+          },
+          "signature": {
+            "type": "string",
+            "nullable": true,
+            "description": "EIP-712 PaymentApproval signature from the approver wallet. Required in rpc-v2 mode for approve; ignored in other modes and for reject."
           }
         }
       },
@@ -3836,6 +5209,162 @@
           "policyVersion",
           "policyHash",
           "steps"
+        ]
+      },
+      "CreateWebhookDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://api.example.com/webhooks/aegora"
+          },
+          "events": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "approval.requested",
+                "approval.approved",
+                "approval.rejected",
+                "payment.settled"
+              ]
+            },
+            "example": [
+              "approval.approved",
+              "payment.settled"
+            ]
+          }
+        },
+        "required": [
+          "url",
+          "events"
+        ]
+      },
+      "CreatedWebhookDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "secretPrefix": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "signingSecret": {
+            "type": "string",
+            "description": "HMAC-SHA256 signing secret. Shown once at creation."
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "events",
+          "secretPrefix",
+          "active",
+          "createdAt",
+          "signingSecret"
+        ]
+      },
+      "WebhookSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "secretPrefix": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "events",
+          "secretPrefix",
+          "active",
+          "createdAt"
+        ]
+      },
+      "WebhookDeliveryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "event": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "DELIVERED",
+              "FAILED"
+            ]
+          },
+          "attempts": {
+            "type": "number"
+          },
+          "lastStatusCode": {
+            "type": "number",
+            "nullable": true
+          },
+          "lastError": {
+            "type": "string",
+            "nullable": true
+          },
+          "nextAttemptAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "deliveredAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "event",
+          "status",
+          "attempts",
+          "lastStatusCode",
+          "lastError",
+          "nextAttemptAt",
+          "createdAt",
+          "deliveredAt"
         ]
       }
     }

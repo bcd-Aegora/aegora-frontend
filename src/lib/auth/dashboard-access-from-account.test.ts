@@ -11,6 +11,7 @@ function me(overrides: Partial<ApiAccountStatus> = {}): ApiAccountStatus {
     email: "ada@x.com",
     emailVerified: true,
     workspaces: [],
+    wallet: null,
     ...overrides,
   };
 }
