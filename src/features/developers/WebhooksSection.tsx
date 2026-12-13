@@ -5,6 +5,7 @@ import { Button, Field, Notice, StatusBadge } from "@/components/ui";
 import { ApiClient, ApiClientError } from "@/lib/api/client";
 
 const ALL_EVENTS = [
+  "approval.requested",
   "approval.approved",
   "approval.rejected",
   "payment.settled",
@@ -136,7 +137,7 @@ export function WebhooksSection({
       <div>
         <h3 className="font-display text-base font-semibold tracking-tight text-brand-indigo">Webhooks</h3>
         <p className="mt-1 text-sm text-brand-muted">
-          Receive signed HMAC-SHA256 notifications for approvals and settled payments.
+          Receive signed HMAC-SHA256 notifications when a payment needs approval, is decided, or settles.
         </p>
       </div>
 
