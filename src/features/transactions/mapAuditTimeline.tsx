@@ -24,10 +24,7 @@ export function mapAuditTimeline(timeline: ApiAuditTimeline): TimelineItem[] {
       <>
         {step.summary}
         {step.occurredAt ? (
-          <>
-            {" "}
-            <span className="tabular-nums">{formatUtc(step.occurredAt)}</span>
-          </>
+          <span className="block tabular-nums">{formatUtc(step.occurredAt)}</span>
         ) : null}
       </>
     ),
