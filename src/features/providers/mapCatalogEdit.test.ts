@@ -19,6 +19,8 @@ const row = {
   externalKey: "prov_demo",
   name: "Market snapshot",
   payTo: "0x00000000000000000000000000000000000000a1",
+  endpointUrl: null,
+  maxPriceBaseUnits: null,
   network: "eip155:84532",
   category: "data" as string | null,
   status: "ACTIVE" as const,

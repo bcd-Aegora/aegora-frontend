@@ -17,6 +17,7 @@ import { useIncidentsSnapshot } from "@/features/incidents/incidentsStore";
 import { mapApiTransactions } from "@/features/transactions/mapTransactions";
 import { forgetLegacyDemoModes } from "@/features/dashboard/legacyDemoMode";
 import { TestPaymentLink } from "@/features/dashboard/TestPaymentLink";
+import { can, WorkspacePermissions } from "@/lib/auth/permissions";
 import type { SessionRole } from "@/lib/auth/types";
 import type { Transaction } from "@/features/transactions/types";
 import { ApiClient } from "@/lib/api/client";
@@ -35,6 +36,8 @@ import { AuditIncidents } from "./AuditIncidentsSection";
 import { activeIncidentRows } from "./auditIncidents";
 import { mapPolicyChanges, type PolicyFetchResult } from "./policyChanges";
 import { PolicyChangesSection } from "./PolicyChangesSection";
+import { unanchoredCount } from "./receiptBatch";
+import { ReceiptBatchCard } from "./ReceiptBatchCard";
 import { riskEventsFromLedger } from "./riskFromLedger";
 
 const SEVERITY_TONE: Record<RiskSeverity, StatusTone> = {
@@ -136,6 +139,7 @@ export function TrustPage({
   const [anchors, setAnchors] = useState<EvidenceAnchor[]>(
     configured ? [] : [...EVIDENCE_ANCHORS],
   );
+  const [unanchored, setUnanchored] = useState(0);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [agents, setAgents] = useState<{ id: string; name: string }[]>([]);
   const [policyResults, setPolicyResults] = useState<PolicyFetchResult[]>([]);
@@ -183,6 +187,7 @@ export function TrustPage({
           setTransactions(mapped);
           setAgents(agentList);
           setAnchors(mapReceiptsToAnchors(receipts));
+          setUnanchored(unanchoredCount(receipts));
           setLoadFailure(null);
         }
         const settled = await Promise.allSettled(apiAgents.map((a) => api.listPolicies(a.id)));
@@ -365,6 +370,13 @@ export function TrustPage({
             ? "An anchored hash can provide evidence a record has not changed, but it is not proof that money settled and it does not stop wallet spending."
             : "These example hashes are fabricated for the presentation. They do not represent actual blockchain transactions or proof of settlement."}
         </Notice>
+        {live && can(role, WorkspacePermissions.CHAIN_SYNC_MANAGE) ? (
+          <ReceiptBatchCard
+            workspaceId={workspaceId}
+            unanchored={unanchored}
+            onAnchored={() => setReloadKey((n) => n + 1)}
+          />
+        ) : null}
         {loading ? (
           <EmptyState title="Loading evidence" description="Fetching settlement receipts." />
         ) : loadFailure ? (

@@ -17,6 +17,7 @@ import type {
   ApiPreflightResult,
   ApiProvider,
   ApiReceipt,
+  ApiReceiptBatch,
   ApiServiceHistoryEvent,
   ApiTransaction,
   ApiWalletChallenge,
@@ -482,6 +483,11 @@ export class ApiClient {
 
   async listReceipts(): Promise<ApiReceipt[]> {
     return this.request("GET", "/v1/receipts");
+  }
+
+  /** Writes one Merkle root on chain for the receipts not yet anchored. Owner or Admin, batch mode only. */
+  async anchorReceiptBatch(): Promise<ApiReceiptBatch> {
+    return this.request("POST", "/v1/receipts/anchor-batch");
   }
 
   async getReceiptByPaymentRequest(

@@ -741,7 +741,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Finish a SUBMITTED or UNCERTAIN transaction from the chain record. Never pays. Needs on-chain settlement. */
+        /** Finish a SUBMITTED or UNCERTAIN transaction from the chain record. Never pays. Needs a payment path that keeps a record. */
         post: operations["PaymentsController_reconcile"];
         delete?: never;
         options?: never;
@@ -783,6 +783,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/payments/transactions/{id}/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The response a URL service returned for this payment */
+        get: operations["PaymentsController_delivery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/{serviceId}/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask a URL service its current price. Signs and stores nothing. */
+        post: operations["X402QuoteController_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/receipts": {
         parameters: {
             query?: never;
@@ -792,6 +826,40 @@ export interface paths {
         };
         /** List settlement receipts in the workspace */
         get: operations["ReceiptsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/receipts/anchor-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Anchor pending receipts under one Merkle root. Requires chain-sync:manage and EVIDENCE_ANCHOR_MODE=rpc-v2-batch. */
+        post: operations["ReceiptsController_anchorBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/receipts/{id}/proof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Merkle proof for a batch-anchored receipt */
+        get: operations["ReceiptsController_getProof"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1061,6 +1129,11 @@ export interface components {
             byStatus: components["schemas"]["OpsPaymentCountsDto"];
             /** @description UNCERTAIN payments of any age, newest first (at most 10) */
             uncertain: components["schemas"]["OpsUncertainPaymentDto"][];
+            stuckSubmitted: number;
+        };
+        OpsWebhooksDto: {
+            failed: number;
+            retrying: number;
         };
         OpsStatusResponseDto: {
             /** @enum {string} */
@@ -1073,6 +1146,7 @@ export interface components {
             chain: components["schemas"]["OpsChainDto"];
             chainSync: components["schemas"]["OpsChainSyncDto"];
             payments: components["schemas"]["OpsPaymentsDto"];
+            webhooks: components["schemas"]["OpsWebhooksDto"];
         };
         AgentVaultOnChainDto: {
             chainId: number;
@@ -1535,6 +1609,16 @@ export interface components {
             network: string;
             /** @example data */
             category?: string;
+            /**
+             * @description x402 endpoint Aegora calls and pays. Set with maxPriceBaseUnits. Owner or Admin only.
+             * @example https://service.example/rates
+             */
+            endpointUrl?: string;
+            /**
+             * @description Highest price in USDC base units
+             * @example 5000
+             */
+            maxPriceBaseUnits?: string;
         };
         PaidServiceResponseDto: {
             id: string;
@@ -1545,6 +1629,8 @@ export interface components {
             payTo: string;
             network: string;
             category: string | null;
+            endpointUrl: string | null;
+            maxPriceBaseUnits: string | null;
             /** @enum {string} */
             status: "ACTIVE" | "PAUSED" | "REVOKED";
             /** @description Successful settlements recorded for this service externalKey. */
@@ -1679,6 +1765,19 @@ export interface components {
             policyHash: string | null;
             approvalId: string | null;
         };
+        DeliveryResponseDto: {
+            httpStatus: number;
+            contentType: string | null;
+            /** @description Untrusted data from the third party */
+            body: string | null;
+            error: string | null;
+        };
+        X402QuoteResponseDto: {
+            amountBaseUnits: string;
+            asset: string;
+            network: string;
+            payTo: string;
+        };
         ReceiptResponseDto: {
             id: string;
             workspaceId: string;
@@ -1710,6 +1809,25 @@ export interface components {
             anchorDetail: string | null;
             anchoredAt: string | null;
             createdAt: string;
+        };
+        ReceiptBatchResponseDto: {
+            /** @enum {string} */
+            status: "UNANCHORED" | "ANCHORED" | "FAILED" | "NOTHING_PENDING";
+            /** @description Receipts in this batch */
+            count: number;
+            merkleRoot: string | null;
+            reference: string | null;
+            detail: string | null;
+        };
+        ReceiptProofResponseDto: {
+            paymentRequestId: string;
+            receiptHash: string;
+            merkleRoot: string;
+            proof: string[];
+            leafCount: number;
+            reference: string | null;
+            /** @description Result of verifyReceiptProof on the EvidenceRegistry. Null if the chain could not be read. */
+            verifiedOnChain: boolean | null;
         };
         AuditTimelineStepDto: {
             /** @enum {string} */
@@ -3055,6 +3173,48 @@ export interface operations {
             };
         };
     };
+    PaymentsController_delivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryResponseDto"];
+                };
+            };
+        };
+    };
+    X402QuoteController_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["X402QuoteResponseDto"];
+                };
+            };
+        };
+    };
     ReceiptsController_list: {
         parameters: {
             query?: never;
@@ -3070,6 +3230,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReceiptResponseDto"][];
+                };
+            };
+        };
+    };
+    ReceiptsController_anchorBatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptBatchResponseDto"];
+                };
+            };
+        };
+    };
+    ReceiptsController_getProof: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptProofResponseDto"];
                 };
             };
         };
