@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/v1/chain-sync/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** On-chain Registry sync jobs that need attention: every FAILED job, and PENDING or PROCESSING jobs stuck for over 5 minutes. Newest first, at most 200. Requires chain-sync:manage (OWNER, ADMIN). */
+        get: operations["ChainSyncController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/chain-sync/jobs/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry a FAILED (or stuck) Registry sync job after fixing its cause. The job re-reads current state, so retrying is safe. 404 CHAIN_SYNC_JOB_NOT_FOUND, 409 CHAIN_SYNC_JOB_NOT_RETRYABLE. Requires chain-sync:manage (OWNER, ADMIN). */
+        post: operations["ChainSyncController_retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health/live": {
         parameters: {
             query?: never;
@@ -38,33 +72,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/workspaces": {
+    "/v1/ops/status": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List workspaces for the authenticated subject */
-        get: operations["MembershipsController_listMyWorkspaces"];
-        put?: never;
-        /** Create a workspace; caller becomes OWNER. 409 WORKSPACE_LIMIT_REACHED at the per-owner limit */
-        post: operations["MembershipsController_createWorkspace"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/workspaces/quota": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Workspaces the caller owns and the most they may own */
-        get: operations["MembershipsController_workspaceQuota"];
+        /** Operational status for this workspace: dependencies, chain head, backend wallet balances (public addresses only), chain-sync jobs and 24h payment outcomes, with the issues to act on first. Chain reads are cached for 15s. Requires chain-sync:manage (OWNER, ADMIN). */
+        get: operations["OpsController_status"];
         put?: never;
         post?: never;
         delete?: never;
@@ -73,127 +89,18 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/workspaces/{workspaceId}": {
+    "/v1/agents/{id}/vault": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete an empty workspace (OWNER only) */
-        delete: operations["MembershipsController_deleteWorkspace"];
-        options?: never;
-        head?: never;
-        /** Rename a workspace (OWNER only) */
-        patch: operations["MembershipsController_renameWorkspace"];
-        trace?: never;
-    };
-    "/v1/workspaces/{workspaceId}/members": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List members of a workspace */
-        get: operations["MembershipsController_listMembers"];
-        put?: never;
-        /** Invite a member by email */
-        post: operations["MembershipsController_addMember"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/workspaces/{workspaceId}/members/{membershipId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Remove a member */
-        delete: operations["MembershipsController_removeMember"];
-        options?: never;
-        head?: never;
-        /** Change a member role */
-        patch: operations["MembershipsController_updateMember"];
-        trace?: never;
-    };
-    "/v1/workspaces/{workspaceId}/members/{membershipId}/resend-invite": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Resend an invite email for a pending membership */
-        post: operations["MembershipsController_resendInvite"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * The signed-in person's latest account status: email verification and workspaces
-         * @description Reads email verification live from the IdP when the access token predates it, and binds pending invites once the email is verified. Poll it from a "please verify your email" screen.
-         */
-        get: operations["AccountController_me"];
+        /** The agent's on-chain AegoraSpendVault next to its active budget: balance, daily limit, spent today, what one payment can move now, and issues that would make an allowed payment fail on chain. Advisory: preflight still decides. Read-only, cached 10s. Requires agents:read. */
+        get: operations["AgentVaultsController_get"];
         put?: never;
         post?: never;
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/api-keys": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List API keys in the workspace */
-        get: operations["ApiKeysController_list"];
-        put?: never;
-        /** Create a scoped API key (secret returned once) */
-        post: operations["ApiKeysController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/api-keys/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Revoke an API key */
-        delete: operations["ApiKeysController_revoke"];
         options?: never;
         head?: never;
         patch?: never;
@@ -333,6 +240,202 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List workspaces for the authenticated subject */
+        get: operations["MembershipsController_listMyWorkspaces"];
+        put?: never;
+        /** Create a workspace; caller becomes OWNER. 409 WORKSPACE_LIMIT_REACHED at the per-owner limit */
+        post: operations["MembershipsController_createWorkspace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/quota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Workspaces the caller owns and the most they may own */
+        get: operations["MembershipsController_workspaceQuota"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an empty workspace (OWNER only) */
+        delete: operations["MembershipsController_deleteWorkspace"];
+        options?: never;
+        head?: never;
+        /** Rename a workspace (OWNER only) */
+        patch: operations["MembershipsController_renameWorkspace"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List members of a workspace */
+        get: operations["MembershipsController_listMembers"];
+        put?: never;
+        /** Invite a member by email */
+        post: operations["MembershipsController_addMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/members/{membershipId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a member */
+        delete: operations["MembershipsController_removeMember"];
+        options?: never;
+        head?: never;
+        /** Change a member role */
+        patch: operations["MembershipsController_updateMember"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/members/{membershipId}/resend-invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resend an invite email for a pending membership */
+        post: operations["MembershipsController_resendInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/wallet/challenge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue a one-time EIP-4361 message to prove wallet ownership */
+        post: operations["WalletsController_createChallenge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify a personal_sign signature over the challenge and link the wallet */
+        post: operations["WalletsController_linkWallet"];
+        /** Unlink the currently linked approval wallet */
+        delete: operations["WalletsController_unlinkWallet"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in person's latest account status: email verification and workspaces
+         * @description Reads email verification live from the IdP when the access token predates it, and binds pending invites once the email is verified. Poll it from a "please verify your email" screen.
+         */
+        get: operations["AccountController_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List API keys in the workspace */
+        get: operations["ApiKeysController_list"];
+        put?: never;
+        /** Create an API key with explicit scopes (secret returned once). Callers must hold every scope. */
+        post: operations["ApiKeysController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/api-keys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke an API key */
+        delete: operations["ApiKeysController_revoke"];
         options?: never;
         head?: never;
         patch?: never;
@@ -561,6 +664,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/approvals/{id}/signing-payload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Build the EIP-712 PaymentApproval signing payload for a PENDING approval */
+        get: operations["ApprovalsController_getSigningPayload"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/approvals/{id}/approve": {
         parameters: {
             query?: never;
@@ -604,7 +724,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Settle a payment request after ALLOW (or approved REVIEW). Stub adapter only in this cut. */
+        /** Settle a payment request after ALLOW (or approved REVIEW). With PAYMENT_MANAGER_MODE=rpc-v2, 409 CHAIN_SYNC_PENDING while the agent, policy or provider is still syncing to the on-chain Registry (retry shortly), and 409 CHAIN_SYNC_FAILED when that sync failed or never ran. */
         post: operations["PaymentsController_settle"];
         delete?: never;
         options?: never;
@@ -765,115 +885,256 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List registered webhooks in the workspace */
+        get: operations["WebhooksController_list"];
+        put?: never;
+        /** Register an outbound webhook endpoint (signing secret returned once) */
+        post: operations["WebhooksController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/webhooks/{id}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Latest 20 deliveries for a webhook */
+        get: operations["WebhooksController_deliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/webhooks/{id}/deliveries/{deliveryId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a failed delivery again */
+        post: operations["WebhooksController_retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/webhooks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a webhook subscription */
+        delete: operations["WebhooksController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/webhooks/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a signed test event to a webhook endpoint */
+        post: operations["WebhooksController_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        CreateWorkspaceDto: {
-            /** @example Northwind finance */
-            name: string;
-        };
-        WorkspaceSummaryDto: {
+        ChainSyncJobResponseDto: {
             id: string;
-            name: string;
             /** @enum {string} */
-            role: "OWNER" | "ADMIN" | "DEVELOPER" | "REVIEWER";
-        };
-        WorkspaceQuotaDto: {
-            /** @description Workspaces the caller owns */
-            owned: number;
-            /** @description Most workspaces one person may own */
-            limit: number;
-        };
-        MembershipResponseDto: {
-            id: string;
-            workspaceId: string;
-            userSubject?: string | null;
-            email?: string | null;
+            entityType: "AGENT" | "POLICY" | "PROVIDER";
+            /** @description Agent id for AGENT and POLICY jobs; provider key for PROVIDER jobs */
+            entityId: string;
             /** @enum {string} */
-            role: "OWNER" | "ADMIN" | "DEVELOPER" | "REVIEWER";
+            operation: "REGISTER_AGENT" | "SET_AGENT_STATUS" | "PUBLISH_POLICY" | "REGISTER_PROVIDER" | "SET_PROVIDER_STATUS";
             /** @enum {string} */
-            status: "pending" | "active";
+            status: "PENDING" | "PROCESSING" | "SUCCEEDED" | "FAILED" | "SUPERSEDED" | "SKIPPED";
+            attemptCount: number;
+            lastError: string | null;
+            txHash: string | null;
             createdAt: string;
-            /**
-             * @description Only on member creation when an email was supplied. `sent` means the provider accepted the invite email (not that it was delivered); otherwise share the invite message manually.
-             * @enum {string}
-             */
-            inviteEmail?: "sent" | "skipped" | "failed";
+            updatedAt: string;
         };
-        AddMemberDto: {
-            /**
-             * Format: email
-             * @example ada@example.com
-             */
-            email: string;
-            /**
-             * @example DEVELOPER
-             * @enum {string}
-             */
-            role: "OWNER" | "ADMIN" | "DEVELOPER" | "REVIEWER";
-        };
-        UpdateMemberDto: {
-            /**
-             * @example ADMIN
-             * @enum {string}
-             */
-            role: "OWNER" | "ADMIN" | "DEVELOPER" | "REVIEWER";
-        };
-        AccountStatusDto: {
-            /** @description IdP subject of the signed-in person */
-            subject: string;
-            /** @description Email the IdP holds for this person, verified or not; null when the IdP shares none */
-            email: string | null;
-            /** @description True only when the IdP says the email is verified, read live from the IdP when the access token does not already say so. Invites bind only to a verified email. */
-            emailVerified: boolean;
-            /** @description Workspaces this person belongs to, after binding any invites to a verified email */
-            workspaces: components["schemas"]["WorkspaceSummaryDto"][];
-        };
-        ApiErrorDetailDto: {
-            /**
-             * @description Stable machine-readable error code
-             * @example POLICY_NOT_FOUND
-             */
+        OpsIssueDto: {
+            /** @enum {string} */
+            severity: "critical" | "warning";
+            /** @example WALLET_LOW_GAS */
             code: string;
-            /** @description Human-readable explanation (no stack traces) */
-            message: string;
+            title: string;
+            /** @description What to do about it */
+            action: string;
+        };
+        OpsDependencyDto: {
+            /** @example postgres */
+            name: string;
+            /** @enum {string} */
+            kind: "required" | "info";
+            /** @enum {string} */
+            status: "ok" | "down" | "skipped";
+            detail?: string;
+        };
+        OpsWalletDto: {
+            /** @enum {string} */
+            role: "REGISTRAR" | "PAYMENT_AUTHORIZER" | "SETTLEMENT_SIGNER" | "FUND_MANAGER";
+            /** @description Public address only */
+            address: string;
+            /** @description Gas balance in wei (integer string) */
+            nativeWei: string;
+            /** @description USDC in base units; Fund Manager only */
+            usdcBaseUnits: string | null;
+        };
+        OpsChainDto: {
+            /** @description False when BLOCKCHAIN_RPC_URL is not set */
+            configured: boolean;
+            reachable: boolean;
+            /** @description Why the RPC is unreachable */
+            error?: string;
+            chainId?: number;
+            blockNumber?: number;
+            blockAgeSeconds?: number;
+            wallets: components["schemas"]["OpsWalletDto"][];
+            /** @description Per-agent funding cap when automatic funding is on */
+            autoFundCapBaseUnits: string | null;
+        };
+        OpsChainSyncDto: {
+            pending: number;
+            processing: number;
+            failed: number;
+            /** @description Open jobs untouched for over 5 minutes */
+            stuck: number;
+            /** Format: date-time */
+            oldestOpenCreatedAt: string | null;
+        };
+        OpsPaymentCountsDto: {
+            CREATED: number;
+            SUBMITTED: number;
+            SETTLED: number;
+            FAILED: number;
+            UNCERTAIN: number;
+        };
+        OpsUncertainPaymentDto: {
+            id: string;
+            paymentRequestId: string;
+            amountBaseUnits: string;
+            asset: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        OpsPaymentsDto: {
+            windowHours: number;
+            byStatus: components["schemas"]["OpsPaymentCountsDto"];
+            /** @description UNCERTAIN payments of any age, newest first (at most 10) */
+            uncertain: components["schemas"]["OpsUncertainPaymentDto"][];
+        };
+        OpsStatusResponseDto: {
+            /** @enum {string} */
+            overall: "ok" | "warning" | "critical";
+            /** Format: date-time */
+            checkedAt: string;
+            /** @description Worst first */
+            issues: components["schemas"]["OpsIssueDto"][];
+            dependencies: components["schemas"]["OpsDependencyDto"][];
+            chain: components["schemas"]["OpsChainDto"];
+            chainSync: components["schemas"]["OpsChainSyncDto"];
+            payments: components["schemas"]["OpsPaymentsDto"];
+        };
+        AgentVaultOnChainDto: {
+            chainId: number;
+            vaultAddress: string;
+            vaultPaused: boolean;
+            /** @enum {string} */
+            agentStatus: "NONE" | "ACTIVE" | "PAUSED" | "REVOKED";
+            revokedLocally: boolean;
+        };
+        AgentVaultPolicyDto: {
+            version: number;
+            dailyBudgetBaseUnits: string;
+            perTransactionMaxBaseUnits: string;
+        };
+        AgentVaultAssetDto: {
+            /** @example USDC */
+            symbol: string;
+            address: string;
+            /** @description Base units held for this agent */
+            balanceBaseUnits: string;
+            /** @description On-chain cap per UTC day, base units */
+            dailyLimitBaseUnits: string;
+            spentTodayBaseUnits: string;
+            remainingTodayBaseUnits: string;
+            /** @description The most one payment can move on chain right now: min(balance, remaining today) */
+            spendableNowBaseUnits: string;
+        };
+        AgentVaultIssueDto: {
+            /** @enum {string} */
+            severity: "critical" | "warning";
+            /** @example VAULT_EMPTY */
+            code: string;
+            /** @description Asset symbol, or null for the whole vault */
+            asset: string | null;
+            title: string;
+            /** @description What to do about it */
+            action: string;
+        };
+        AgentVaultResponseDto: {
+            agentId: string;
+            /** Format: date-time */
+            checkedAt: string;
             /**
-             * Format: uuid
-             * @description Correlation id for support and audit trails
+             * @description not_configured: payments do not use on-chain vaults here; unreachable: the chain could not be read
+             * @enum {string}
              */
-            correlationId: string;
-        };
-        ApiErrorResponseDto: {
-            error: components["schemas"]["ApiErrorDetailDto"];
-        };
-        CreateApiKeyDto: {
-            /** @example Trading bot production key */
-            name: string;
-            /** @example agent_123 */
-            agentId?: string | null;
-        };
-        CreatedApiKeyDto: {
-            id: string;
-            name: string;
-            agentId: string | null;
-            /** @example agk_live_a1b2c3d */
-            keyPrefix: string;
-            createdAt: string;
-            lastUsedAt: string | null;
-            revokedAt: string | null;
-            /** @description Full secret key. Shown once at creation and never persisted in plaintext. */
-            secretKey: string;
-        };
-        ApiKeySummaryDto: {
-            id: string;
-            name: string;
-            agentId: string | null;
-            /** @example agk_live_a1b2c3d */
-            keyPrefix: string;
-            createdAt: string;
-            lastUsedAt: string | null;
-            revokedAt: string | null;
+            availability: "ok" | "not_configured" | "unreachable";
+            /** @description Why the vault could not be read */
+            detail?: string;
+            vault: components["schemas"]["AgentVaultOnChainDto"] | null;
+            /** @description Active budget, or null when none */
+            policy: components["schemas"]["AgentVaultPolicyDto"] | null;
+            /** @description Per-agent top-up ceiling when automatic funding is on */
+            autoFundCapBaseUnits: string | null;
+            assets: components["schemas"]["AgentVaultAssetDto"][];
+            /** @description Worst first */
+            issues: components["schemas"]["AgentVaultIssueDto"][];
+            /**
+             * Format: date-time
+             * @description When the on-chain daily counter resets (00:00 UTC)
+             */
+            dailyResetAt: string | null;
         };
         CreateAgentDto: {
             /** @example ResearchBot */
@@ -885,7 +1146,7 @@ export interface components {
              * @example 0x70997970C51812dc3A010C7d01b50e0d17dc79C8
              */
             walletAddress?: string;
-            /** @example hardhat */
+            /** @example aegora-test-wallet */
             walletProvider?: string;
             /**
              * @example TEST_BOUNDED
@@ -922,14 +1183,14 @@ export interface components {
              * @example 0x70997970C51812dc3A010C7d01b50e0d17dc79C8
              */
             walletAddress?: string | null;
-            /** @example hardhat */
+            /** @example aegora-test-wallet */
             walletProvider?: string | null;
             /**
              * @example TEST_BOUNDED
              * @enum {string|null}
              */
             walletCustody?: "TEST_BOUNDED" | "SELF_CUSTODY" | "CUSTODIAL" | null;
-            /** @example hardhat */
+            /** @example Base Sepolia */
             network?: string | null;
         };
         PolicyRulesDto: {
@@ -1025,6 +1286,167 @@ export interface components {
             policyHash: string;
             evaluatedAt: string;
         };
+        CreateWorkspaceDto: {
+            /** @example Northwind finance */
+            name: string;
+        };
+        WorkspaceSummaryDto: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            role: "OWNER" | "ADMIN" | "DEVELOPER" | "REVIEWER";
+        };
+        WorkspaceQuotaDto: {
+            /** @description Workspaces the caller owns */
+            owned: number;
+            /** @description Most workspaces one person may own */
+            limit: number;
+        };
+        MembershipResponseDto: {
+            id: string;
+            workspaceId: string;
+            userSubject?: string | null;
+            email?: string | null;
+            /** @enum {string} */
+            role: "OWNER" | "ADMIN" | "DEVELOPER" | "REVIEWER";
+            /** @enum {string} */
+            status: "pending" | "active";
+            createdAt: string;
+            /**
+             * @description Only on member creation when an email was supplied. `sent` means the provider accepted the invite email (not that it was delivered); otherwise share the invite message manually.
+             * @enum {string}
+             */
+            inviteEmail?: "sent" | "skipped" | "failed";
+        };
+        AddMemberDto: {
+            /**
+             * Format: email
+             * @example ada@example.com
+             */
+            email: string;
+            /**
+             * @example DEVELOPER
+             * @enum {string}
+             */
+            role: "OWNER" | "ADMIN" | "DEVELOPER" | "REVIEWER";
+        };
+        UpdateMemberDto: {
+            /**
+             * @example ADMIN
+             * @enum {string}
+             */
+            role: "OWNER" | "ADMIN" | "DEVELOPER" | "REVIEWER";
+        };
+        CreateWalletChallengeDto: {
+            /**
+             * @description Optional EVM address to bind into the EIP-4361 message. When provided, the submitted signature must recover to this address.
+             * @example 0x70997970C51812dc3A010C7d01b50e0d17dc79C8
+             */
+            address?: string;
+        };
+        WalletChallengeResponseDto: {
+            /** @description One-time server nonce bound to this challenge */
+            nonce: string;
+            /** @description Exact EIP-4361 text to sign with personal_sign in the browser wallet */
+            message: string;
+            /** @description ISO-8601 timestamp when this challenge expires (10 minutes) */
+            expiresAt: string;
+        };
+        ApiErrorDetailDto: {
+            /**
+             * @description Stable machine-readable error code
+             * @example POLICY_NOT_FOUND
+             */
+            code: string;
+            /** @description Human-readable explanation (no stack traces) */
+            message: string;
+            /**
+             * Format: uuid
+             * @description Correlation id for support and audit trails
+             */
+            correlationId: string;
+        };
+        ApiErrorResponseDto: {
+            error: components["schemas"]["ApiErrorDetailDto"];
+        };
+        LinkWalletDto: {
+            /**
+             * @description Hex-encoded personal_sign signature over the challenge message
+             * @example 0x...
+             */
+            signature: string;
+            /** @description Optional challenge nonce. When omitted, verifies against the caller most recent challenge. */
+            nonce?: string;
+        };
+        LinkedWalletDto: {
+            /**
+             * @description EIP-55 checksummed EVM address linked to this user
+             * @example 0x70997970C51812dc3A010C7d01b50e0d17dc79C8
+             */
+            address: string;
+            /**
+             * @description On-chain approver registration status derived from chain-sync jobs
+             * @enum {string}
+             */
+            approverStatus: "none" | "pending" | "active" | "failed";
+        };
+        UnlinkWalletResponseDto: {
+            /** @description Whether a linked wallet was present and removed */
+            unlinked: boolean;
+        };
+        AccountStatusDto: {
+            /** @description IdP subject of the signed-in person */
+            subject: string;
+            /** @description Email the IdP holds for this person, verified or not; null when the IdP shares none */
+            email: string | null;
+            /** @description True only when the IdP says the email is verified, read live from the IdP when the access token does not already say so. Invites bind only to a verified email. */
+            emailVerified: boolean;
+            /** @description Workspaces this person belongs to, after binding any invites to a verified email */
+            workspaces: components["schemas"]["WorkspaceSummaryDto"][];
+            /** @description Linked approval wallet for EIP-712 REVIEW signatures, or null when none is linked */
+            wallet: components["schemas"]["LinkedWalletDto"] | null;
+        };
+        CreateApiKeyDto: {
+            /** @example Trading bot production key */
+            name: string;
+            /**
+             * @description When set, the key may only preflight and settle for this agent.
+             * @example agent_123
+             */
+            agentId?: string | null;
+            /**
+             * @description Permissions the key carries. The creator must hold each one. Human-only permissions cannot be granted.
+             * @example [
+             *       "preflight:run",
+             *       "payments:execute"
+             *     ]
+             */
+            scopes: ("preflight:run" | "payments:execute" | "payments:read" | "agents:read" | "policies:read" | "approvals:read")[];
+        };
+        CreatedApiKeyDto: {
+            id: string;
+            name: string;
+            agentId: string | null;
+            scopes: ("preflight:run" | "payments:execute" | "payments:read" | "agents:read" | "policies:read" | "approvals:read")[];
+            /** @example agk_live_a1b2c3d */
+            keyPrefix: string;
+            createdAt: string;
+            lastUsedAt: string | null;
+            revokedAt: string | null;
+            /** @description Full secret key. Shown once at creation and never persisted in plaintext. */
+            secretKey: string;
+        };
+        ApiKeySummaryDto: {
+            id: string;
+            name: string;
+            agentId: string | null;
+            scopes: ("preflight:run" | "payments:execute" | "payments:read" | "agents:read" | "policies:read" | "approvals:read")[];
+            /** @example agk_live_a1b2c3d */
+            keyPrefix: string;
+            createdAt: string;
+            lastUsedAt: string | null;
+            revokedAt: string | null;
+        };
         DecisionCountsResponseDto: {
             /** @description UTC day, YYYY-MM-DD */
             day: string;
@@ -1056,6 +1478,18 @@ export interface components {
             /** @example data */
             category?: string | null;
         };
+        ProviderTrustEvidenceDto: {
+            /** @description Fail-closed gate: ACTIVE catalog provider with admin verification. */
+            verified: boolean;
+            /** @description Workspace admin marked this provider verified in the catalog. */
+            adminVerified: boolean;
+            /** @description Successful settlements for this provider/service key. */
+            settledCount: number;
+            /** @description Failed settlements for this provider/service key. */
+            failedCount: number;
+            /** @description Catalog recipient binding present (non-empty payTo). Not a cryptographic ownership proof. */
+            ownershipBound: boolean;
+        };
         PreflightResponseDto: {
             requestId: string;
             decisionId: string;
@@ -1068,6 +1502,8 @@ export interface components {
             approvalId: string | null;
             evaluatedAt: string;
             correlationId: string | null;
+            /** @description Provider trust evidence profile snapshotted at decision time (null on legacy rows). */
+            trustEvidence?: components["schemas"]["ProviderTrustEvidenceDto"] | null;
         };
         CreateProviderDto: {
             /** @example Acme Data API */
@@ -1183,9 +1619,32 @@ export interface components {
             decisionNote: string | null;
             createdAt: string;
         };
+        ApprovalSigningPayloadResponseDto: {
+            domain: {
+                name: string;
+                version: string;
+                chainId: number;
+                verifyingContract: string;
+            };
+            /** @description EIP-712 type definitions for PaymentApproval */
+            types: {
+                [key: string]: unknown[];
+            };
+            /**
+             * @example PaymentApproval
+             * @enum {string}
+             */
+            primaryType: "PaymentApproval";
+            /** @description Exact EIP-712 PaymentApproval message (uint fields serialized as decimal strings) */
+            message: {
+                [key: string]: string;
+            };
+        };
         DecideApprovalDto: {
             /** @description Optional note recorded with the human decision */
             note?: string | null;
+            /** @description EIP-712 PaymentApproval signature from the approver wallet. Required in rpc-v2 mode for approve; ignored in other modes and for reject. */
+            signature?: string | null;
         };
         SettlePaymentDto: {
             /** @description Payment request id from preflight */
@@ -1278,6 +1737,50 @@ export interface components {
             policyHash: string | null;
             steps: components["schemas"]["AuditTimelineStepDto"][];
         };
+        CreateWebhookDto: {
+            /**
+             * Format: uri
+             * @example https://api.example.com/webhooks/aegora
+             */
+            url: string;
+            /**
+             * @example [
+             *       "approval.approved",
+             *       "payment.settled"
+             *     ]
+             */
+            events: ("approval.requested" | "approval.approved" | "approval.rejected" | "payment.settled")[];
+        };
+        CreatedWebhookDto: {
+            id: string;
+            url: string;
+            events: string[];
+            secretPrefix: string;
+            active: boolean;
+            createdAt: string;
+            /** @description HMAC-SHA256 signing secret. Shown once at creation. */
+            signingSecret: string;
+        };
+        WebhookSummaryDto: {
+            id: string;
+            url: string;
+            events: string[];
+            secretPrefix: string;
+            active: boolean;
+            createdAt: string;
+        };
+        WebhookDeliveryDto: {
+            id: string;
+            event: string;
+            /** @enum {string} */
+            status: "PENDING" | "DELIVERED" | "FAILED";
+            attempts: number;
+            lastStatusCode: number | null;
+            lastError: string | null;
+            nextAttemptAt: string | null;
+            createdAt: string;
+            deliveredAt: string | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -1287,6 +1790,46 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    ChainSyncController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChainSyncJobResponseDto"][];
+                };
+            };
+        };
+    };
+    ChainSyncController_retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChainSyncJobResponseDto"];
+                };
+            };
+        };
+    };
     HealthController_live: {
         parameters: {
             query?: never;
@@ -1325,7 +1868,7 @@ export interface operations {
             };
         };
     };
-    MembershipsController_listMyWorkspaces: {
+    OpsController_status: {
         parameters: {
             query?: never;
             header?: never;
@@ -1339,291 +1882,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WorkspaceSummaryDto"][];
+                    "application/json": components["schemas"]["OpsStatusResponseDto"];
                 };
             };
         };
     };
-    MembershipsController_createWorkspace: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateWorkspaceDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkspaceSummaryDto"];
-                };
-            };
-        };
-    };
-    MembershipsController_workspaceQuota: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkspaceQuotaDto"];
-                };
-            };
-        };
-    };
-    MembershipsController_deleteWorkspace: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspaceId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    MembershipsController_renameWorkspace: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspaceId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateWorkspaceDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkspaceSummaryDto"];
-                };
-            };
-        };
-    };
-    MembershipsController_listMembers: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspaceId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembershipResponseDto"][];
-                };
-            };
-        };
-    };
-    MembershipsController_addMember: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspaceId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AddMemberDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembershipResponseDto"];
-                };
-            };
-        };
-    };
-    MembershipsController_removeMember: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspaceId: string;
-                membershipId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    MembershipsController_updateMember: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspaceId: string;
-                membershipId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateMemberDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembershipResponseDto"];
-                };
-            };
-        };
-    };
-    MembershipsController_resendInvite: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspaceId: string;
-                membershipId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembershipResponseDto"];
-                };
-            };
-        };
-    };
-    AccountController_me: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AccountStatusDto"];
-                };
-            };
-            /** @description FORBIDDEN: called with an API key instead of a user token */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponseDto"];
-                };
-            };
-            /** @description IDENTITY_PROVIDER_UNAVAILABLE: the IdP could not confirm the account; retry. Never means "not verified". */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponseDto"];
-                };
-            };
-        };
-    };
-    ApiKeysController_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiKeySummaryDto"][];
-                };
-            };
-        };
-    };
-    ApiKeysController_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateApiKeyDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CreatedApiKeyDto"];
-                };
-            };
-        };
-    };
-    ApiKeysController_revoke: {
+    AgentVaultsController_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1634,11 +1898,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AgentVaultResponseDto"];
+                };
             };
         };
     };
@@ -1880,6 +2146,433 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PolicyResponseDto"];
                 };
+            };
+        };
+    };
+    MembershipsController_listMyWorkspaces: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceSummaryDto"][];
+                };
+            };
+        };
+    };
+    MembershipsController_createWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWorkspaceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceSummaryDto"];
+                };
+            };
+        };
+    };
+    MembershipsController_workspaceQuota: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceQuotaDto"];
+                };
+            };
+        };
+    };
+    MembershipsController_deleteWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MembershipsController_renameWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWorkspaceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceSummaryDto"];
+                };
+            };
+        };
+    };
+    MembershipsController_listMembers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipResponseDto"][];
+                };
+            };
+        };
+    };
+    MembershipsController_addMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddMemberDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipResponseDto"];
+                };
+            };
+        };
+    };
+    MembershipsController_removeMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                membershipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MembershipsController_updateMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                membershipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMemberDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipResponseDto"];
+                };
+            };
+        };
+    };
+    MembershipsController_resendInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                membershipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipResponseDto"];
+                };
+            };
+        };
+    };
+    WalletsController_createChallenge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWalletChallengeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletChallengeResponseDto"];
+                };
+            };
+            /** @description FORBIDDEN: called with an API key instead of a user token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponseDto"];
+                };
+            };
+        };
+    };
+    WalletsController_linkWallet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkWalletDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkedWalletDto"];
+                };
+            };
+            /** @description WALLET_CHALLENGE_NOT_FOUND, WALLET_CHALLENGE_EXPIRED, WALLET_CHALLENGE_USED, or WALLET_SIGNATURE_INVALID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponseDto"];
+                };
+            };
+            /** @description FORBIDDEN: called with an API key instead of a user token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponseDto"];
+                };
+            };
+            /** @description WALLET_ADDRESS_ALREADY_LINKED: address belongs to another user */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponseDto"];
+                };
+            };
+        };
+    };
+    WalletsController_unlinkWallet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnlinkWalletResponseDto"];
+                };
+            };
+            /** @description FORBIDDEN: called with an API key instead of a user token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponseDto"];
+                };
+            };
+        };
+    };
+    AccountController_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountStatusDto"];
+                };
+            };
+            /** @description FORBIDDEN: called with an API key instead of a user token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponseDto"];
+                };
+            };
+            /** @description IDENTITY_PROVIDER_UNAVAILABLE: the IdP could not confirm the account; retry. Never means "not verified". */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponseDto"];
+                };
+            };
+        };
+    };
+    ApiKeysController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeySummaryDto"][];
+                };
+            };
+        };
+    };
+    ApiKeysController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateApiKeyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedApiKeyDto"];
+                };
+            };
+        };
+    };
+    ApiKeysController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -2207,6 +2900,27 @@ export interface operations {
             };
         };
     };
+    ApprovalsController_getSigningPayload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalSigningPayloadResponseDto"];
+                };
+            };
+        };
+    };
     ApprovalsController_approve: {
         parameters: {
             query?: never;
@@ -2469,6 +3183,129 @@ export interface operations {
                         role?: string;
                     };
                 };
+            };
+        };
+    };
+    WebhooksController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookSummaryDto"][];
+                };
+            };
+        };
+    };
+    WebhooksController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWebhookDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedWebhookDto"];
+                };
+            };
+        };
+    };
+    WebhooksController_deliveries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookDeliveryDto"][];
+                };
+            };
+        };
+    };
+    WebhooksController_retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookDeliveryDto"];
+                };
+            };
+        };
+    };
+    WebhooksController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WebhooksController_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

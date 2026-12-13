@@ -430,6 +430,9 @@ export function AgentDetailPage({
         />
         <p className="text-xs text-brand-muted">
           Keys never reach this page. The backend signs and settles; this view only shows labels.
+          {agent.walletCustody === "TEST_BOUNDED"
+            ? " For a bounded test wallet, the wallet provider is demo metadata, not a custody vendor."
+            : null}
         </p>
       </Card>
     </section>
