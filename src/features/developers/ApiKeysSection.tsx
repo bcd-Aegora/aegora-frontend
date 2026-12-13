@@ -38,7 +38,7 @@ export function ApiKeysSection({
   const [selectedScopes, setSelectedScopes] = useState<ApiKeyScope[]>([...DEFAULT_API_KEY_SCOPES]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [revealedSecret, setRevealedSecret] = useState<string | null>(null);
+  const [revealed, setRevealed] = useState<{ id: string; secret: string } | null>(null);
 
   useEffect(() => {
     if (!live) return;
@@ -79,7 +79,7 @@ export function ApiKeysSection({
     }
     setBusy(true);
     setError(null);
-    setRevealedSecret(null);
+    setRevealed(null);
     try {
       const created = await api.createApiKey({
         name: trimmed,
@@ -87,7 +87,7 @@ export function ApiKeysSection({
         scopes: selectedScopes,
       });
       setKeys((prev) => [created, ...prev]);
-      setRevealedSecret(created.secretKey);
+      setRevealed({ id: created.id, secret: created.secretKey });
       setName("");
     } catch (err) {
       setError(err instanceof ApiClientError || err instanceof Error ? err.message : "Could not create key.");
@@ -102,6 +102,8 @@ export function ApiKeysSection({
     setError(null);
     try {
       await api.revokeApiKey(id);
+      // A revoked key's secret is useless, so stop showing it.
+      setRevealed((prev) => (prev?.id === id ? null : prev));
       setKeys((prev) =>
         prev.map((k) => (k.id === id ? { ...k, revokedAt: new Date().toISOString() } : k)),
       );
@@ -163,10 +165,10 @@ export function ApiKeysSection({
             </form>
           ) : null}
 
-          {revealedSecret ? (
+          {revealed ? (
             <Notice tone="success">
               <p className="font-semibold">Copy this secret now — it will not be shown again:</p>
-              <code className="mt-1 block break-all rounded bg-surface px-2 py-1 text-xs">{revealedSecret}</code>
+              <code className="mt-1 block break-all rounded bg-surface px-2 py-1 text-xs">{revealed.secret}</code>
             </Notice>
           ) : null}
 
