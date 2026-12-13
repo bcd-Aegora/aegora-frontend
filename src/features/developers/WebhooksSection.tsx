@@ -36,7 +36,7 @@ export function WebhooksSection({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [testNotice, setTestNotice] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
-  const [revealedSecret, setRevealedSecret] = useState<string | null>(null);
+  const [revealed, setRevealed] = useState<{ id: string; secret: string } | null>(null);
 
   useEffect(() => {
     if (!live) return;
@@ -77,11 +77,11 @@ export function WebhooksSection({
     }
     setBusy(true);
     setError(null);
-    setRevealedSecret(null);
+    setRevealed(null);
     try {
       const created = await api.createWebhook({ url: trimmed, events: selectedEvents });
       setHooks((prev) => [created, ...prev]);
-      setRevealedSecret(created.signingSecret);
+      setRevealed({ id: created.id, secret: created.signingSecret });
       setUrl("");
     } catch (err) {
       setError(err instanceof ApiClientError || err instanceof Error ? err.message : "Could not add webhook.");
@@ -120,6 +120,8 @@ export function WebhooksSection({
     setError(null);
     try {
       await api.deleteWebhook(id);
+      // A removed endpoint's signing secret is useless, so stop showing it.
+      setRevealed((prev) => (prev?.id === id ? null : prev));
       setHooks((prev) => prev.filter((h) => h.id !== id));
     } catch (err) {
       setError(err instanceof ApiClientError || err instanceof Error ? err.message : "Could not delete webhook.");
@@ -178,10 +180,10 @@ export function WebhooksSection({
             </form>
           ) : null}
 
-          {revealedSecret ? (
+          {revealed ? (
             <Notice tone="success">
               <p className="font-semibold">Copy this signing secret now — it will not be shown again:</p>
-              <code className="mt-1 block break-all rounded bg-surface px-2 py-1 text-xs">{revealedSecret}</code>
+              <code className="mt-1 block break-all rounded bg-surface px-2 py-1 text-xs">{revealed.secret}</code>
             </Notice>
           ) : null}
 
