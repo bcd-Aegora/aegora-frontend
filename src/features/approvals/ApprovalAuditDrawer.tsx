@@ -12,6 +12,7 @@ import type { ApiClient } from "@/lib/api/client";
 import { describeApiError } from "@/lib/api/describeApiError";
 import { formatAmount, formatUtc } from "@/lib/format";
 import { mapAuditTimeline } from "../transactions/mapAuditTimeline";
+import { preflightSummary } from "./preflightSummary";
 import type { ApprovalRequest } from "./types";
 import { REASON_COPY } from "@/lib/domain/decision";
 
@@ -54,9 +55,10 @@ export function ApprovalAuditDrawer({
             if (step.id === "preflight" && item.reasonCodes.length > 0) {
               return {
                 ...step,
-                summary: item.reasonCodes
-                  .map((code) => REASON_COPY[code] ?? code)
-                  .join(" "),
+                summary: preflightSummary(
+                  step.summary,
+                  item.reasonCodes.map((code) => REASON_COPY[code] ?? code),
+                ),
               };
             }
 
