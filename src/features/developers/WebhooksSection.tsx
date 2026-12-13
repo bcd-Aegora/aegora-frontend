@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Button, Field, Notice, StatusBadge } from "@/components/ui";
 import { ApiClient, ApiClientError } from "@/lib/api/client";
+import { WebhookDeliveries } from "./WebhookDeliveries";
 
 const ALL_EVENTS = [
   "approval.requested",
@@ -35,6 +36,7 @@ export function WebhooksSection({
   const [url, setUrl] = useState("");
   const [selectedEvents, setSelectedEvents] = useState<string[]>([...ALL_EVENTS]);
   const [busy, setBusy] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [testNotice, setTestNotice] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
   const [revealed, setRevealed] = useState<{ id: string; secret: string } | null>(null);
@@ -209,6 +211,14 @@ export function WebhooksSection({
                   <StatusBadge tone={hook.active ? "success" : "neutral"}>
                     {hook.active ? "Active" : "Paused"}
                   </StatusBadge>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    aria-expanded={openId === hook.id}
+                    onClick={() => setOpenId((id) => (id === hook.id ? null : hook.id))}
+                  >
+                    {openId === hook.id ? "Hide deliveries" : "Deliveries"}
+                  </Button>
                   {canWrite ? (
                     <>
                       <Button
@@ -228,6 +238,9 @@ export function WebhooksSection({
                         Remove
                       </Button>
                     </>
+                  ) : null}
+                  {openId === hook.id ? (
+                    <WebhookDeliveries api={api} webhookId={hook.id} canWrite={canWrite} />
                   ) : null}
                 </li>
               ))}
