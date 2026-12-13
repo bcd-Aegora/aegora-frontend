@@ -9,6 +9,7 @@ import {
   Notice,
   SectionHeading,
   SelectField,
+  Stepper,
 } from "@/components/ui";
 import { amountBaseUnitsHint } from "./amountHint";
 import { describePreflightError } from "./describePreflightError";
@@ -23,6 +24,7 @@ import {
   type PreflightForm,
 } from "./buildPreflightRequest";
 import type { Loaded } from "./loaded";
+import { PREFLIGHT_STEPS, preflightStep } from "./preflightStep";
 import { effectiveId, isSelectable } from "./selectable";
 import { SettleNow } from "./SettleNow";
 import { VaultCoverageNote } from "./VaultCoverageNote";
@@ -90,6 +92,7 @@ export function PreflightConsole({
   const [formError, setFormError] = useState<string | null>(null);
   const [key, setKey] = useState("");
   const [sending, setSending] = useState(false);
+  const [settledId, setSettledId] = useState<string | null>(null);
   const [result, setResult] = useState<Result>({ status: "idle" });
   const inFlight = useRef(false);
 
@@ -121,6 +124,16 @@ export function PreflightConsole({
     isSelectable(services.items, serviceId) &&
     key !== "" &&
     !sending;
+
+  const step = preflightStep(
+    result.status === "done"
+      ? {
+          status: "done",
+          decision: result.response.decision,
+          settled: settledId === result.response.requestId,
+        }
+      : { status: result.status },
+  );
 
   async function send() {
     if (inFlight.current) return;
@@ -180,6 +193,10 @@ export function PreflightConsole({
           Send creates a real payment request in this workspace. A REVIEW result appears in Approvals.
         </Notice>
       )}
+
+      {live && canSettle ? (
+        <Stepper label="Payment progress" steps={PREFLIGHT_STEPS} current={step} columns="sm:grid-cols-3" />
+      ) : null}
 
       {live ? (
         <div className="glass-strong rounded-2xl p-4 sm:p-6">
@@ -367,6 +384,8 @@ export function PreflightConsole({
                   <SettleNow
                     key={result.response.requestId}
                     api={api}
+                    onSettled={() => setSettledId(result.response.requestId)}
+                    oneStep
                     paymentRequestId={result.response.requestId}
                     amountBaseUnits={result.request.amountBaseUnits}
                     asset={result.request.asset}

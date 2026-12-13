@@ -27,6 +27,8 @@ export function SettleNow({
   asset,
   network,
   providerName,
+  onSettled,
+  oneStep = false,
 }: {
   api: ApiClient;
   paymentRequestId: string;
@@ -34,6 +36,10 @@ export function SettleNow({
   asset: string;
   network: string;
   providerName: string;
+  /** Called only once the funds have moved. */
+  onSettled?: () => void;
+  /** Pay on the first click: the button itself names the amount and payee, so there is no second prompt. */
+  oneStep?: boolean;
 }) {
   const [state, setState] = useState<State>({ status: "idle" });
   const inFlight = useRef(false);
@@ -44,7 +50,9 @@ export function SettleNow({
     inFlight.current = true;
     setState({ status: "settling" });
     try {
-      setState({ status: "done", tx: await api.settlePayment(paymentRequestId) });
+      const tx = await api.settlePayment(paymentRequestId);
+      setState({ status: "done", tx });
+      if (tx.status === "SETTLED") onSettled?.();
     } catch (error) {
       const answered = error instanceof ApiClientError && error.status < 500;
       setState({
@@ -111,11 +119,17 @@ export function SettleNow({
 
   return (
     <div className="glass-thin space-y-2 rounded-xl p-3">
+      <p className="text-sm font-semibold text-ink">Next step: settle the payment</p>
       <p className="text-sm">
         Pay <strong>{amount}</strong> on <code className="font-mono text-xs">{network}</code> to{" "}
-        <strong>{providerName}</strong>. This moves real funds from the agent&apos;s vault.
+        <strong>{providerName}</strong>. {oneStep ? "One click pays" : "Nothing is sent until you confirm, and confirming moves"}{" "}
+        real funds from the agent&apos;s vault.
       </p>
-      {state.status === "idle" ? (
+      {oneStep ? (
+        <Button variant="approve" onClick={() => void settle()} disabled={state.status === "settling"}>
+          {state.status === "settling" ? "Settling…" : `Pay ${amount} to ${providerName}`}
+        </Button>
+      ) : state.status === "idle" ? (
         <Button onClick={() => setState({ status: "confirming" })}>Settle now</Button>
       ) : (
         <div className="flex flex-wrap gap-2">

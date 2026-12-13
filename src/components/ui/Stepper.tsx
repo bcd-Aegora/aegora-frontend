@@ -3,12 +3,14 @@ type StepperProps = {
   /** Zero-based index of the current step. */
   current: number;
   label: string;
+  /** Grid columns, when there are not five steps. */
+  columns?: string;
 };
 
 /** Numbered progress list for guided flows. State is carried by text ("complete") as well as colour. */
-export function Stepper({ steps, current, label }: StepperProps) {
+export function Stepper({ steps, current, label, columns = "grid-cols-2 sm:grid-cols-5" }: StepperProps) {
   return (
-    <ol aria-label={label} className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+    <ol aria-label={label} className={`grid gap-2 ${columns}`}>
       {steps.map((step, index) => (
         <li
           key={step}

@@ -55,6 +55,13 @@ export const LockIcon = () => (
   </svg>
 );
 
+export const RegenerateIcon = () => (
+  <svg {...base}>
+    <path d="M13 8a5 5 0 1 1-1.5-3.55" />
+    <path d="M13 2.5v3h-3" />
+  </svg>
+);
+
 /** Quiet door-and-arrow mark for “session ended” status lines. */
 export const SessionEndIcon = () => (
   <svg {...base}>
