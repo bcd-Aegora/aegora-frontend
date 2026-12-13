@@ -241,6 +241,10 @@ export function StatusPage({
                       label: "Unknown outcome",
                       value: status.payments.uncertain.length,
                     },
+                    {
+                      label: "Stuck over 5 min",
+                      value: status.payments.stuckSubmitted ?? "—",
+                    },
                   ]}
                 />
               </div>
@@ -337,6 +341,28 @@ export function StatusPage({
               </p>
             ) : null}
           </Card>
+
+          {status.webhooks ? (
+            <Card>
+              <SectionHeading
+                title={`Webhook deliveries, last ${status.payments.windowHours}h`}
+                action={
+                  <ButtonLink href="/developers" variant="link">
+                    Open Developers
+                  </ButtonLink>
+                }
+              />
+              <div className="mt-4">
+                <Facts
+                  columns={3}
+                  items={[
+                    { label: "Retrying", value: status.webhooks.retrying },
+                    { label: "Gave up", value: status.webhooks.failed },
+                  ]}
+                />
+              </div>
+            </Card>
+          ) : null}
 
           <Card>
             <SectionHeading
