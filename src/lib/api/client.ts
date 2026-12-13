@@ -1,3 +1,4 @@
+import type { Delivery } from "@/features/developers/deliveryStatus";
 import type {
   ApiAgentVault,
   ApiAccountStatus,
@@ -305,6 +306,17 @@ export class ApiClient {
 
   async deleteWebhook(id: string): Promise<void> {
     await this.request("DELETE", `/v1/webhooks/${encodeURIComponent(id)}`);
+  }
+
+  async listWebhookDeliveries(webhookId: string): Promise<Delivery[]> {
+    return this.request("GET", `/v1/webhooks/${encodeURIComponent(webhookId)}/deliveries`);
+  }
+
+  async retryWebhookDelivery(webhookId: string, deliveryId: string): Promise<Delivery> {
+    return this.request(
+      "POST",
+      `/v1/webhooks/${encodeURIComponent(webhookId)}/deliveries/${encodeURIComponent(deliveryId)}/retry`,
+    );
   }
 
   async testWebhook(id: string): Promise<{
